@@ -1,0 +1,28 @@
+import {
+  ModelParser
+} from "@lib/index"
+import {OutputTestHelper} from "@test/support/OutputTestHelper"
+import fs from "fs"
+
+describe("ModelParser", () => {
+  describe("parser", () => {
+    it("should correctly parse various inputs", ()=>{
+      const helper = new OutputTestHelper({
+        outputDir: "build/test/parser/ModelParser",
+        expectedDir: "src/test/parser/ModelParser/expected",
+      })
+      const srcDir = "src/test/parser/ModelParser"
+
+      function runTest(input: string, output: string) {
+        const inputFile = `${srcDir}/${input}`
+        const inputStr = fs.readFileSync(inputFile).toString()
+        const result = ModelParser.parse(inputStr)
+        expect(helper.equalsExpectedJson(output, result)).toBe(true)
+      }
+
+      runTest("test1.imm", "test1.json")
+      runTest("test2.imm", "test2.json")
+      runTest("test3.imm", "test3.json")
+    })
+  })
+})

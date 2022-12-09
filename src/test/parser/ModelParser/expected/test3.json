@@ -1,0 +1,12 @@
+{
+  "defs": [
+    {
+      "type": "Entity",
+      "name": "abc"
+    },
+    {
+      "type": "Entity",
+      "name": "def"
+    }
+  ]
+}
