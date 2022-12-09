@@ -10,7 +10,7 @@ Defs = first:Def Space? rest:DefsRest*
 DefsRest = Space? ret:Def
   { return ret }
 
-Def = Package / Entity
+Def = Entity
 
 Package = "package" Space name:Identifier Space? "{" Space? defs:Defs? Space? "}"
   { return { type: "Package", name, defs: defs || []} }
