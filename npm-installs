@@ -15,4 +15,10 @@ rollup \
 rollup-plugin-typescript2 \
 ts-jest \
 typescript \
+npm-watch \
+
+
+npm install --save \
+pegjs \
+
 

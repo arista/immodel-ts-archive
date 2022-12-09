@@ -1,0 +1,42 @@
+// Grammar for a model definition file.  The parse result is defined
+// in model/ast
+
+DefsFile = Space? defs:Defs? Space?
+  { return { defs: defs || [] } }
+
+Defs = first:Def Space? rest:DefsRest*
+  { return [first, ...rest] }
+
+DefsRest = Space? ret:Def
+  { return ret }
+
+Def = Package / Entity
+
+Package = "package" Space name:Identifier Space? "{" Space? defs:Defs? Space? "}"
+  { return { type: "Package", name, defs: defs || []} }
+
+Entity = "entity" Space name:Identifier Space? "{" Space? "}"
+  { return { type: "Entity", name } }
+
+
+
+
+Identifier = start:IdentifierStart rest:IdentifierRest
+  { return start + rest }
+
+IdentifierStart = [A-Za-z_]
+
+IdentifierRest = chars:[A-Za-z0-9_]*
+  { return chars.join("") }
+
+QualName = start:Identifier rest:(QualNameRest*)
+  { return [start, ...rest].join(".") }
+
+QualNameRest = "." str:Identifier
+  { return str }
+
+Space = [ \n\r\t\v\b]+
+
+SpaceNoLineBreak = [ \t\v\b]+
+
+StatementSeparator = SpaceNoLineBreak? [;\n\r]+ Space?
