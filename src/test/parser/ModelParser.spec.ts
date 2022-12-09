@@ -20,8 +20,11 @@ describe("ModelParser", () => {
         expect(helper.equalsExpectedJson(output, result)).toBe(true)
       }
 
+      // Empty file
       runTest("test1.imm", "test1.json")
+      // Just one empty entity definition
       runTest("test2.imm", "test2.json")
+      // A couple empty entity definitions
       runTest("test3.imm", "test3.json")
     })
   })

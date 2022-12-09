@@ -71,7 +71,60 @@ export class OutputTestHelper {
   // Writes the given JSON object to the outputDir, then calls
   // equalsExpectedString
   equalsExpectedJson(name: string, obj: any):boolean {
-    const str = JSON.stringify(obj, null, 2)
+    const str = OutputTestHelper.normalizedJsonStringify(obj)
     return this.equalsExpectedString(name, str)
+  }
+
+  static toIndentStr(indent: number): string {
+    let ret = ""
+    for(let i = 0; i < indent; i++) {
+      ret += " "
+    }
+    return ret
+  }
+
+  // Generates a "normalized" version of a JSON object, which is effectively
+  static normalizedJsonStringify(val: any, indent: number = 0):string {
+    if (Array.isArray(val)) {
+      if (val.length == 0) {
+        return "[]"
+      }
+      else {
+        const indentStr = this.toIndentStr(indent + 2)
+        let ret = `[\n`
+        for(let i = 0; i < val.length; i++) {
+          ret += indentStr
+          ret += this.normalizedJsonStringify(val[i], indent + 2)
+          if (i < val.length - 1) {
+            ret += ","
+          }
+          ret += "\n"
+        }
+        ret += `${this.toIndentStr(indent)}]`
+        return ret
+      }
+    }
+    else if (typeof(val) === "object" && val != null) {
+      const keys = Object.keys(val).sort()
+      const indentStr = this.toIndentStr(indent + 2)
+      let ret = `{\n`
+      for(let i = 0; i < keys.length; i++) {
+        const key = keys[i]
+        const v = val[key]
+        ret += `${indentStr}${JSON.stringify(key)}: ${this.normalizedJsonStringify(v, indent + 2)}`
+        if (i < keys.length - 1) {
+          ret += ","
+        }
+        ret += "\n"
+      }
+      ret += `${this.toIndentStr(indent)}}`
+      return ret
+    }
+    else if (typeof(val) === "undefined") {
+      return "null"
+    }
+    else {
+      return JSON.stringify(val)
+    }
   }
 }
