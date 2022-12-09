@@ -83,7 +83,9 @@ export class OutputTestHelper {
     return ret
   }
 
-  // Generates a "normalized" version of a JSON object, which is effectively
+  // Generates a "normalized" version of a JSON object, which is
+  // effectively the same as a pretty-generated JSON string with an
+  // indent level of 2, except that object keys are sorted.
   static normalizedJsonStringify(val: any, indent: number = 0):string {
     if (Array.isArray(val)) {
       if (val.length == 0) {
