@@ -1,8 +1,8 @@
 {
   "defs": [
     {
-      "type": "Entity",
-      "name": "abc"
+      "name": "abc",
+      "type": "Entity"
     }
   ]
 }

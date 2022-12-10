@@ -39,7 +39,7 @@ export class OutputTestHelper {
       }
       else {
         const expectedBuf = fs.readFileSync(expectedFile)
-        if (!Buffer.compare(contentsBuf, expectedBuf)) {
+        if (Buffer.compare(contentsBuf, expectedBuf) != 0) {
           fs.mkdirSync(this.ctx.expectedDir, {recursive: true})
           fs.writeFileSync(expectedFile, contentsBuf)
           console.log(`RETRAIN_TESTS is true - overwrote file ${expectedFile} with new contents`)
