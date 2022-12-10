@@ -1,11 +1,25 @@
 // Grammar for a model definition file.  The parse result is defined
 // in model/ast
 
+// Mechanism for associating each parsed construct with its location,
+// without explilcitly including that location in the AST
+{
+  const locationByProduction = new Map()
+
+  function located(val) {
+    locationByProduction.set(val, location())
+    return val
+  }
+}
+
+GrammarRoot = root:DefsFile
+  { return { root, locationByProduction} }
+
 DefsFile = Space? defs:Defs? Space?
-  { return { defs: defs || [] } }
+  { return located({ defs: defs || [] }) }
 
 Defs = first:Def Space? rest:DefsRest*
-  { return [first, ...rest] }
+  { return located([first, ...rest]) }
 
 DefsRest = Space? ret:Def
   { return ret }
@@ -13,16 +27,16 @@ DefsRest = Space? ret:Def
 Def = Entity
 
 Package = "package" Space name:Identifier Space? "{" Space? defs:Defs? Space? "}"
-  { return { type: "Package", name, defs: defs || []} }
+  { return located({ type: "Package", name, defs: defs || []}) }
 
 Entity = "entity" Space name:Identifier Space? "{" Space? "}"
-  { return { type: "Entity", name } }
+  { return located({ type: "Entity", name }) }
 
 
 
 
 Identifier = start:IdentifierStart rest:IdentifierRest
-  { return start + rest }
+  { return located(start + rest) }
 
 IdentifierStart = [A-Za-z_]
 
@@ -30,7 +44,7 @@ IdentifierRest = chars:[A-Za-z0-9_]*
   { return chars.join("") }
 
 QualName = start:Identifier rest:(QualNameRest*)
-  { return [start, ...rest].join(".") }
+  { return located([start, ...rest].join(".")) }
 
 QualNameRest = "." str:Identifier
   { return str }

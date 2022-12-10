@@ -1,3 +1,19 @@
+export interface ParserLocation {
+  offset: number
+  line: number
+  column: number
+}
+
+export interface ParserLocationRange {
+  start: ParserLocation
+  end: ParserLocation
+}
+
+export interface ASTParsedFile {
+  locationByProduction: Map<any, ParserLocationRange>,
+  root: ASTDefsFile
+}
+
 export interface ASTDefsFile {
   defs: Array<ASTDef>
 }

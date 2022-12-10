@@ -106,6 +106,24 @@ export class OutputTestHelper {
         return ret
       }
     }
+    else if (val instanceof Map) {
+      const keys = [...val.keys()]
+      const strKeys = keys.map(e=>String(e)).sort()
+      const indentStr = this.toIndentStr(indent + 2)
+      let ret = `{\n`
+      for(let i = 0; i < strKeys.length; i++) {
+        const key = keys[i]
+        const strKey = strKeys[i]
+        const v = val.get(key)
+        ret += `${indentStr}${JSON.stringify(JSON.stringify(key))}: ${this.normalizedJsonStringify(v, indent + 2)}`
+        if (i < keys.length - 1) {
+          ret += ","
+        }
+        ret += "\n"
+      }
+      ret += `${this.toIndentStr(indent)}}`
+      return ret
+    }
     else if (typeof(val) === "object" && val != null) {
       const keys = Object.keys(val).sort()
       const indentStr = this.toIndentStr(indent + 2)

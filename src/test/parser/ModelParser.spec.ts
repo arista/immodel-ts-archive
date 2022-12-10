@@ -16,7 +16,7 @@ describe("ModelParser", () => {
       function runTest(input: string, output: string) {
         const inputFile = `${srcDir}/${input}`
         const inputStr = fs.readFileSync(inputFile).toString()
-        const result = ModelParser.parse(inputStr)
+        const result = ModelParser.parse(inputStr).root
         expect(helper.equalsExpectedJson(output, result)).toBe(true)
       }
 
