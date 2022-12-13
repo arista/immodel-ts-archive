@@ -1,0 +1,45 @@
+{
+  "root": {
+    "entries": [
+      {
+        "name": "abc",
+        "type": "Entity"
+      },
+      {
+        "entries": [
+          {
+            "name": "def",
+            "type": "Entity"
+          },
+          {
+            "name": "ghi",
+            "type": "Entity"
+          }
+        ],
+        "name": "nest1",
+        "type": "Package"
+      },
+      {
+        "entries": [
+          {
+            "name": "def",
+            "type": "Entity"
+          },
+          {
+            "entries": [
+              {
+                "name": "ghi",
+                "type": "Entity"
+              }
+            ],
+            "name": "nest3",
+            "type": "Package"
+          }
+        ],
+        "name": "nest2",
+        "type": "Package"
+      }
+    ],
+    "type": "Package"
+  }
+}

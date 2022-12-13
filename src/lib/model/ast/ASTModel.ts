@@ -24,6 +24,7 @@ export interface ASTDefsFile {
 }
 
 export type ASTDef =
+  ASTPackage |
   ASTEntity
 
 export interface ASTPackage {

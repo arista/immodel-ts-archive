@@ -1,0 +1,42 @@
+{
+  "defs": [
+    {
+      "name": "abc",
+      "type": "Entity"
+    },
+    {
+      "defs": [
+        {
+          "name": "def",
+          "type": "Entity"
+        },
+        {
+          "name": "ghi",
+          "type": "Entity"
+        }
+      ],
+      "name": "nest1",
+      "type": "Package"
+    },
+    {
+      "defs": [
+        {
+          "name": "def",
+          "type": "Entity"
+        },
+        {
+          "defs": [
+            {
+              "name": "ghi",
+              "type": "Entity"
+            }
+          ],
+          "name": "nest3",
+          "type": "Package"
+        }
+      ],
+      "name": "nest2",
+      "type": "Package"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+
+entity abc {
+}
+
+package nest1 {
+
+  entity def {
+  }
+
+  entity ghi {
+  }
+
+}
+
+package nest2 {
+
+  entity def {
+  }
+
+  package nest3 {
+
+    entity ghi {
+    }
+
+  }
+
+}

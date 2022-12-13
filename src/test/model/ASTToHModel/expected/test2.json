@@ -1,0 +1,11 @@
+{
+  "root": {
+    "entries": [
+      {
+        "name": "abc",
+        "type": "Entity"
+      }
+    ],
+    "type": "Package"
+  }
+}
