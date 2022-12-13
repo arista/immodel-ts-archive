@@ -1,5 +1,4 @@
 export interface ParserLocation {
-  filename: string|null
   offset: number
   line: number
   column: number
