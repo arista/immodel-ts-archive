@@ -1,4 +1,5 @@
 export interface ParserLocation {
+  filename: string|null
   offset: number
   line: number
   column: number
@@ -10,9 +11,14 @@ export interface ParserLocationRange {
 }
 
 export interface ASTParsedFile {
-  locationByProduction: Map<any, ParserLocationRange>,
+  locationByObject: Map<ASTObject, ParserLocationRange>,
   root: ASTDefsFile
 }
+
+export type ASTObject =
+  ASTDefsFile |
+  ASTDef |
+  Array<ASTDef>
 
 export interface ASTDefsFile {
   defs: Array<ASTDef>

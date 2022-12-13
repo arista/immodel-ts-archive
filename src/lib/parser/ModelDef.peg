@@ -4,16 +4,16 @@
 // Mechanism for associating each parsed construct with its location,
 // without explilcitly including that location in the AST
 {
-  const locationByProduction = new Map()
+  const locationByObject = new Map()
 
   function located(val) {
-    locationByProduction.set(val, location())
+    locationByObject.set(val, location())
     return val
   }
 }
 
 GrammarRoot = root:DefsFile
-  { return { root, locationByProduction} }
+  { return { root, locationByObject} }
 
 DefsFile = Space? defs:Defs? Space?
   { return located({ defs: defs || [] }) }
