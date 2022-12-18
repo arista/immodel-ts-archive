@@ -1,13 +1,10 @@
-import {
-  ModelParser,
-  ASTToHModel
-} from "@lib/index"
+import {ModelParser, ASTToHModel} from "@lib/index"
 import {OutputTestHelper} from "@test/support/OutputTestHelper"
 import fs from "fs"
 
 describe("ASTToHModel", () => {
   describe("parser", () => {
-    it("should correctly parse various inputs", ()=>{
+    it("should correctly parse various inputs", () => {
       const helper = new OutputTestHelper({
         outputDir: "build/test/model/ASTTOHModel",
         expectedDir: "src/test/model/ASTToHModel/expected",

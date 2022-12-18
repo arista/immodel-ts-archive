@@ -10,22 +10,17 @@ export interface ParserLocationRange {
 }
 
 export interface ASTParsedFile {
-  locationByObject: Map<ASTObject, ParserLocationRange>,
+  locationByObject: Map<ASTObject, ParserLocationRange>
   root: ASTDefsFile
 }
 
-export type ASTObject =
-  ASTDefsFile |
-  ASTDef |
-  Array<ASTDef>
+export type ASTObject = ASTDefsFile | ASTDef | Array<ASTDef>
 
 export interface ASTDefsFile {
   defs: Array<ASTDef>
 }
 
-export type ASTDef =
-  ASTPackage |
-  ASTEntity
+export type ASTDef = ASTPackage | ASTEntity
 
 export interface ASTPackage {
   type: "Package"

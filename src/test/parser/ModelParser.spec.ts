@@ -1,12 +1,10 @@
-import {
-  ModelParser
-} from "@lib/index"
+import {ModelParser} from "@lib/index"
 import {OutputTestHelper} from "@test/support/OutputTestHelper"
 import fs from "fs"
 
 describe("ModelParser", () => {
   describe("parser", () => {
-    it("should correctly parse various inputs", ()=>{
+    it("should correctly parse various inputs", () => {
       const helper = new OutputTestHelper({
         outputDir: "build/test/parser/ModelParser",
         expectedDir: "src/test/parser/ModelParser/expected",

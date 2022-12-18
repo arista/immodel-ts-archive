@@ -6,13 +6,11 @@ export interface HModel {
 
 export interface HPackage {
   type: "Package"
-  name?: string|null
+  name?: string | null
   entries?: Array<HPackageEntry>
 }
 
-export type HPackageEntry =
-  HPackage |
-  HEntity
+export type HPackageEntry = HPackage | HEntity
 
 export interface HEntity {
   type: "Entity"

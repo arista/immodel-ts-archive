@@ -6,7 +6,10 @@ export interface ModelParserContext {
 }
 
 export class ModelParser {
-  static parse(input:string, ctx: ModelParserContext|null = null): AST.ASTParsedFile {
+  static parse(
+    input: string,
+    ctx: ModelParserContext | null = null
+  ): AST.ASTParsedFile {
     const ret = parser.parse(input) as AST.ASTParsedFile
     return ret
   }
