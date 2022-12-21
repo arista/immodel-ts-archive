@@ -1,0 +1,17 @@
+{
+  "REntity": {
+  },
+  "RModel": {
+    "1": {
+      "id": 1,
+      "rootPackageId": 2
+    }
+  },
+  "RPackage": {
+    "2": {
+      "id": 2,
+      "name": "<root>",
+      "packageId": null
+    }
+  }
+}

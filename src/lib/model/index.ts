@@ -1,3 +1,5 @@
 export * as AST from "./ast/ASTModel"
 export * as HM from "./hmodel/HModel"
+export * as RM from "./rmodel/RModel"
 export {ASTToHModel} from "./ASTToHModel"
+export {HModelToRModel} from "./HModelToRModel"

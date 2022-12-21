@@ -1,0 +1,57 @@
+{
+  "REntity": {
+    "10": {
+      "id": 10,
+      "name": "ghi",
+      "packageId": 9
+    },
+    "3": {
+      "id": 3,
+      "name": "abc",
+      "packageId": 2
+    },
+    "5": {
+      "id": 5,
+      "name": "def",
+      "packageId": 4
+    },
+    "6": {
+      "id": 6,
+      "name": "ghi",
+      "packageId": 4
+    },
+    "8": {
+      "id": 8,
+      "name": "def",
+      "packageId": 7
+    }
+  },
+  "RModel": {
+    "1": {
+      "id": 1,
+      "rootPackageId": 2
+    }
+  },
+  "RPackage": {
+    "2": {
+      "id": 2,
+      "name": "<root>",
+      "packageId": null
+    },
+    "4": {
+      "id": 4,
+      "name": "nest1",
+      "packageId": 2
+    },
+    "7": {
+      "id": 7,
+      "name": "nest2",
+      "packageId": 2
+    },
+    "9": {
+      "id": 9,
+      "name": "nest3",
+      "packageId": 7
+    }
+  }
+}

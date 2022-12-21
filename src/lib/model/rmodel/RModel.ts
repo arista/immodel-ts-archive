@@ -1,0 +1,198 @@
+import {
+  sortIndex,
+  uniqueHashIndex,
+  manyHashIndex,
+  indexes,
+  HashIndex
+} from "crindex-ts"
+
+function generateId() {
+  return nextId++
+}
+let nextId = 1
+
+export function entitiesToJson() {
+  return {
+    RModel: entitiesByIdToJson(RModel.byId),
+    REntity: entitiesByIdToJson(REntity.byId),
+    RPackage: entitiesByIdToJson(RPackage.byId),
+  }
+}
+
+export function clearEntities() {
+  nextId = 1
+  RModelIndexes = createRModelIndexes()
+  REntityIndexes = createREntityIndexes()
+  RPackageIndexes = createRPackageIndexes()
+}
+
+export function entitiesByIdToJson<E>(ix:HashIndex<number,E>) {
+  const ret:{[key:string]:Object} = {}
+  for(const key of ix.keys.all) {
+    const value = ix.get(key)
+    if (typeof(value) === "object" && value != null) {
+      const valueJson = {...value}
+      ret[String(key)] = valueJson
+    }
+  }
+  return ret
+}
+
+//--------------------------------------------------
+export class RModelBase {
+  id: number
+
+  constructor() {
+    this.id = generateId()
+  }
+}
+
+//--------------------------------------------------
+export class RModel extends RModelBase {
+  rootPackageId: number|null = null
+  
+  constructor(init:RModelInit) {
+    super()
+    RModelIndexes.indexes.add(this)
+  }
+
+  get rootPackage():RPackage | null {
+    return this.rootPackageId == null ? null : RPackage.byId.get(this.rootPackageId)
+  }
+
+  set rootPackage(val:RPackage|null) {
+    this.update(()=>this.rootPackageId = (val == null) ? null : val.id)
+  }
+
+  update(f:()=>void) {
+    RModelIndexes.indexes.update(this, f)
+  }
+
+  static get byId() {
+    return RModelIndexes.byName.byId
+  }
+}
+
+export interface RModelInit {
+}
+
+
+function createRModelIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e:RModel)=>e.id),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName))
+  }
+}
+
+let RModelIndexes = createRModelIndexes()
+
+//--------------------------------------------------
+export class REntity extends RModelBase {
+  name: string
+  packageId: number|null = null
+
+  constructor(init:REntityInit) {
+    super()
+    this.name = init.name
+    REntityIndexes.indexes.add(this)
+  }
+
+  get package():RPackage|null {
+    return this.packageId ? RPackage.byId.get(this.packageId) : null
+  }
+
+  set package(val:RPackage|null) {
+    this.update(()=>this.packageId = (val == null) ? null : val.id)
+  }
+
+  update(f:()=>void) {
+    REntityIndexes.indexes.update(this, f)
+  }
+
+  static get byId() {
+    return REntityIndexes.byName.byId
+  }
+
+  static get byPackageId() {
+    return REntityIndexes.byName.byPackageId
+  }
+}
+
+export interface REntityInit {
+  name: string
+}
+
+function createREntityIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e:REntity)=>e.id),
+    byPackageId: manyHashIndex((e:REntity)=>e.packageId, ()=>sortIndex((e:REntity)=>[e.name, e.id])),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName))
+  }
+}
+
+let REntityIndexes = createREntityIndexes()
+
+//--------------------------------------------------
+export class RPackage extends RModelBase {
+  name: string
+  packageId: number|null = null
+
+  constructor(init:RPackageInit) {
+    super()
+    this.name = init.name
+    RPackageIndexes.indexes.add(this)
+  }
+
+  get package():RPackage|null {
+    return this.packageId ? RPackage.byId.get(this.packageId) : null
+  }
+
+  set package(val:RPackage|null) {
+    this.update(()=>this.packageId = (val == null) ? null : val.id)
+  }
+
+  get entities() {
+    return REntity.byPackageId.get(this.id)
+  }
+
+  get packages() {
+    return RPackage.byPackageId.get(this.id)
+  }
+
+  update(f:()=>void) {
+    RPackageIndexes.indexes.update(this, f)
+  }
+
+  static get byId() {
+    return RPackageIndexes.byName.byId
+  }
+
+  static get byPackageId() {
+    return RPackageIndexes.byName.byPackageId
+  }
+}
+
+export interface RPackageInit {
+  name: string
+}
+
+function createRPackageIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e:RPackage)=>e.id),
+    byPackageId: manyHashIndex((e:RPackage)=>e.packageId, ()=>sortIndex((e:RPackage)=>[e.name, e.id])),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName))
+  }
+}
+
+let RPackageIndexes = createRPackageIndexes()
+
+//--------------------------------------------------
