@@ -116,8 +116,8 @@ export class REntity extends RModelBase {
     return REntityIndexes.byName.byId
   }
 
-  static get byPackageId() {
-    return REntityIndexes.byName.byPackageId
+  static get byPackageIdAndName() {
+    return REntityIndexes.byName.byPackageIdAndName
   }
 }
 
@@ -128,7 +128,7 @@ export interface REntityInit {
 function createREntityIndexes() {
   const byName = {
     byId: uniqueHashIndex((e:REntity)=>e.id),
-    byPackageId: manyHashIndex((e:REntity)=>e.packageId, ()=>sortIndex((e:REntity)=>[e.name, e.id])),
+    byPackageIdAndName: manyHashIndex((e:REntity)=>e.packageId, ()=>uniqueHashIndex((e:REntity)=>e.name)),
   }
   return {
     byName,
@@ -158,11 +158,11 @@ export class RPackage extends RModelBase {
   }
 
   get entities() {
-    return REntity.byPackageId.get(this.id)
+    return REntity.byPackageIdAndName.get(this.id)
   }
 
   get packages() {
-    return RPackage.byPackageId.get(this.id)
+    return RPackage.byPackageIdAndName.get(this.id)
   }
 
   update(f:()=>void) {
@@ -173,8 +173,8 @@ export class RPackage extends RModelBase {
     return RPackageIndexes.byName.byId
   }
 
-  static get byPackageId() {
-    return RPackageIndexes.byName.byPackageId
+  static get byPackageIdAndName() {
+    return RPackageIndexes.byName.byPackageIdAndName
   }
 }
 
@@ -185,7 +185,7 @@ export interface RPackageInit {
 function createRPackageIndexes() {
   const byName = {
     byId: uniqueHashIndex((e:RPackage)=>e.id),
-    byPackageId: manyHashIndex((e:RPackage)=>e.packageId, ()=>sortIndex((e:RPackage)=>[e.name, e.id])),
+    byPackageIdAndName: manyHashIndex((e:RPackage)=>e.packageId, ()=>uniqueHashIndex((e:RPackage)=>e.name)),
   }
   return {
     byName,

@@ -3,6 +3,8 @@
 import {HM, RM} from "../index"
 
 export class HModelToRModel {
+  HEntityByREntity = new Map<RM.REntity,HM.HEntity>()
+  
   private constructor() {}
 
   static convertHModelToRModel(src: HM.HModel): RM.RModel {
@@ -55,6 +57,7 @@ export class HModelToRModel {
     }
     const ret = new RM.REntity(init)
 
+    this.HEntityByREntity.set(ret, src)
     return ret
   }
 }
