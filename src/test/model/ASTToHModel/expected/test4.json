@@ -2,16 +2,19 @@
   "root": {
     "entries": [
       {
+        "extendsEntity": null,
         "name": "abc",
         "type": "Entity"
       },
       {
         "entries": [
           {
+            "extendsEntity": null,
             "name": "def",
             "type": "Entity"
           },
           {
+            "extendsEntity": "def",
             "name": "ghi",
             "type": "Entity"
           }
@@ -22,12 +25,14 @@
       {
         "entries": [
           {
+            "extendsEntity": "nest2.nest3.ghi",
             "name": "def",
             "type": "Entity"
           },
           {
             "entries": [
               {
+                "extendsEntity": null,
                 "name": "ghi",
                 "type": "Entity"
               }

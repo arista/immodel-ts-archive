@@ -2,10 +2,12 @@
   "root": {
     "entries": [
       {
+        "extendsEntity": null,
         "name": "abc",
         "type": "Entity"
       },
       {
+        "extendsEntity": null,
         "name": "def",
         "type": "Entity"
       }

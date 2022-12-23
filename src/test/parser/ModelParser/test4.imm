@@ -7,14 +7,14 @@ package nest1 {
   entity def {
   }
 
-  entity ghi {
+  entity ghi extends def {
   }
 
 }
 
 package nest2 {
 
-  entity def {
+  entity def extends nest2.nest3.ghi {
   }
 
   package nest3 {

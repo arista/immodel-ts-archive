@@ -26,7 +26,8 @@ export class ASTToHModel {
     switch (src.type) {
       case "Entity": {
         const name = src.name
-        return {type: "Entity", name}
+        const extendsEntity = src.extendsEntity
+        return {type: "Entity", name, extendsEntity}
       }
       case "Package": {
         const name = src.name

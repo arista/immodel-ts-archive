@@ -1,16 +1,19 @@
 {
   "defs": [
     {
+      "extendsEntity": null,
       "name": "abc",
       "type": "Entity"
     },
     {
       "defs": [
         {
+          "extendsEntity": null,
           "name": "def",
           "type": "Entity"
         },
         {
+          "extendsEntity": "def",
           "name": "ghi",
           "type": "Entity"
         }
@@ -21,12 +24,14 @@
     {
       "defs": [
         {
+          "extendsEntity": "nest2.nest3.ghi",
           "name": "def",
           "type": "Entity"
         },
         {
           "defs": [
             {
+              "extendsEntity": null,
               "name": "ghi",
               "type": "Entity"
             }

@@ -29,9 +29,11 @@ Def = Package / Entity
 Package = "package" Space name:Identifier Space? "{" Space? defs:Defs? Space? "}"
   { return located({ type: "Package", name, defs: defs || []}) }
 
-Entity = "entity" Space name:Identifier Space? "{" Space? "}"
-  { return located({ type: "Entity", name }) }
+Entity = "entity" Space name:Identifier Space? extendsEntity:EntityExtends? Space? "{" Space? "}"
+{ return located({ type: "Entity", name, extendsEntity }) }
 
+EntityExtends = "extends" Space name:QualName
+  { return name }
 
 
 

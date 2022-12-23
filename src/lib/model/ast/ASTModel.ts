@@ -31,4 +31,5 @@ export interface ASTPackage {
 export interface ASTEntity {
   type: "Entity"
   name: string
+  extendsEntity: string|null
 }
