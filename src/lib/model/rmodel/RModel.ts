@@ -94,6 +94,7 @@ export class REntity extends RModelBase {
   name: string
   packageId: number|null = null
   fullName: string
+  extendsEntityId: number|null = null
 
   constructor(init:REntityInit) {
     super()
@@ -108,6 +109,18 @@ export class REntity extends RModelBase {
 
   set package(val:RPackage|null) {
     this.update(()=>this.packageId = (val == null) ? null : val.id)
+  }
+
+  get extendsEntity():REntity|null {
+    return this.extendsEntityId ? REntity.byId.get(this.extendsEntityId) : null
+  }
+
+  set extendsEntity(val:REntity|null) {
+    this.update(()=>this.extendsEntityId = (val == null) ? null : val.id)
+  }
+
+  get subclasses():Array<REntity> {
+    return REntity.byExtendsEntityId.get(this.id).toArray()
   }
 
   update(f:()=>void) {
@@ -125,6 +138,10 @@ export class REntity extends RModelBase {
   static get byFullName() {
     return REntityIndexes.byName.byFullName
   }
+
+  static get byExtendsEntityId() {
+    return REntityIndexes.byName.byExtendsEntityId
+  }
 }
 
 export interface REntityInit {
@@ -137,6 +154,7 @@ function createREntityIndexes() {
     byId: uniqueHashIndex((e:REntity)=>e.id),
     byPackageIdAndName: manyHashIndex((e:REntity)=>e.packageId, ()=>uniqueHashIndex((e:REntity)=>e.name)),
     byFullName: uniqueHashIndex((e:REntity)=>e.fullName),
+    byExtendsEntityId: manyHashIndex((e:REntity)=>e.extendsEntityId, ()=>sortIndex((e:REntity)=>e.fullName)),
   }
   return {
     byName,

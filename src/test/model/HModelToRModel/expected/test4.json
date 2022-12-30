@@ -1,30 +1,35 @@
 {
   "REntity": {
     "10": {
+      "extendsEntityId": null,
       "fullName": "nest2.nest3.ghi",
       "id": 10,
       "name": "ghi",
       "packageId": 9
     },
     "3": {
+      "extendsEntityId": null,
       "fullName": "abc",
       "id": 3,
       "name": "abc",
       "packageId": 2
     },
     "5": {
+      "extendsEntityId": null,
       "fullName": "nest1.def",
       "id": 5,
       "name": "def",
       "packageId": 4
     },
     "6": {
+      "extendsEntityId": 5,
       "fullName": "nest1.ghi",
       "id": 6,
       "name": "ghi",
       "packageId": 4
     },
     "8": {
+      "extendsEntityId": 10,
       "fullName": "nest2.def",
       "id": 8,
       "name": "def",

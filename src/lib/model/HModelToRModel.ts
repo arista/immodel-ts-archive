@@ -1,6 +1,7 @@
 // Converts a hierarchical HModel to a relational RModel
 
 import {HM, RM} from "../index"
+import {notNull} from "../notNull"
 
 export class HModelToRModel {
   HEntityByREntity = new Map<RM.REntity,HM.HEntity>()
@@ -22,12 +23,14 @@ export class HModelToRModel {
       ret.rootPackage = root
     }
 
+    this.resolveExtends()
+
     return ret
   }
 
   fromHPackage(src: HM.HPackage, parentFullName:string|null): RM.RPackage {
     const name = (src.name == null) ? "<root>" : src.name
-    const fullName = toFullName(parentFullName, name)
+    const fullName = this.toFullName(parentFullName, name)
     const init = { name, fullName }
     const ret = new RM.RPackage(init)
 
@@ -56,31 +59,59 @@ export class HModelToRModel {
 
   fromHEntity(src: HM.HEntity, parentFullName:string|null): RM.REntity {
     const name = src.name
-    const fullName = toFullName(parentFullName, name)
+    const fullName = this.toFullName(parentFullName, name)
     const init = { name, fullName }
     const ret = new RM.REntity(init)
 
     this.HEntityByREntity.set(ret, src)
     return ret
   }
-}
 
-function toFullName(parentFullName: string|null, name: string|null):string {
-  if (parentFullName == null || parentFullName === "<root>") {
-    if (name == null) {
-      return "<root>"
+  toFullName(parentFullName: string|null, name: string|null):string {
+    if (parentFullName == null || parentFullName === "<root>") {
+      if (name == null) {
+        return "<root>"
+      }
+      else {
+        return name
+      }
     }
     else {
-      return name
+      if (name == null) {
+        throw new Error(`Assertion failed: unexpected null value`)
+      }
+      else {
+        return `${parentFullName}.${name}`
+      }
     }
   }
-  else {
-    if (name == null) {
-      throw new Error(`Assertion failed: unexpected null value`)
+
+  resolveExtends() {
+    for(const fullName of RM.REntity.byFullName.sortedKeys.all) {
+      const entity = RM.REntity.byFullName.get(fullName)
+      const src = notNull(this.HEntityByREntity.get(entity))
+      if (src.extendsEntity != null) {
+        const extendsEntity = this.resolveEntityName(entity.package, src.extendsEntity)
+        if (extendsEntity == null) {
+          // FIXME - better error
+          throw new Error(`Cannot resolve ${src.extendsEntity}`)
+        }
+        entity.extendsEntity = extendsEntity
+      }
     }
-    else {
-      return `${parentFullName}.${name}`
+  }
+
+  resolveEntityName(p:RM.RPackage|null, name:string):RM.REntity|null {
+    // First search the package
+    if (p != null && name.indexOf(".") < 0) {
+      const ret = p.entities.tryGet(name)
+      if(ret != null) {
+        return ret
+      }
     }
+
+    // Then search for full names
+    const ret = RM.REntity.byFullName.tryGet(name)
+    return ret
   }
 }
-

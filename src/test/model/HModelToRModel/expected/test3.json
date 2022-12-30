@@ -1,12 +1,14 @@
 {
   "REntity": {
     "3": {
+      "extendsEntityId": null,
       "fullName": "abc",
       "id": 3,
       "name": "abc",
       "packageId": 2
     },
     "4": {
+      "extendsEntityId": null,
       "fullName": "def",
       "id": 4,
       "name": "def",

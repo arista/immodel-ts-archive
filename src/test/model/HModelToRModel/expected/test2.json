@@ -1,6 +1,7 @@
 {
   "REntity": {
     "3": {
+      "extendsEntityId": null,
       "fullName": "abc",
       "id": 3,
       "name": "abc",
