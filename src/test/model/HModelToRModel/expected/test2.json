@@ -8,6 +8,14 @@
       "packageId": 2
     }
   },
+  "REntityInheritance": {
+    "4": {
+      "ancestorId": 3,
+      "descendantId": 3,
+      "distance": 0,
+      "id": 4
+    }
+  },
   "RModel": {
     "1": {
       "id": 1,

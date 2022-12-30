@@ -4,8 +4,8 @@ import {HM, RM} from "../index"
 import {notNull} from "../notNull"
 
 export class HModelToRModel {
-  HEntityByREntity = new Map<RM.REntity,HM.HEntity>()
-  
+  HEntityByREntity = new Map<RM.REntity, HM.HEntity>()
+
   private constructor() {}
 
   static convertHModelToRModel(src: HM.HModel): RM.RModel {
@@ -24,32 +24,33 @@ export class HModelToRModel {
     }
 
     this.resolveExtends()
+    this.generateInheritance()
 
     return ret
   }
 
-  fromHPackage(src: HM.HPackage, parentFullName:string|null): RM.RPackage {
-    const name = (src.name == null) ? "<root>" : src.name
+  fromHPackage(src: HM.HPackage, parentFullName: string | null): RM.RPackage {
+    const name = src.name == null ? "<root>" : src.name
     const fullName = this.toFullName(parentFullName, name)
-    const init = { name, fullName }
+    const init = {name, fullName}
     const ret = new RM.RPackage(init)
 
     if (src.entries != null) {
-      for(const entry of src.entries) {
-        switch(entry.type) {
-        case "Package": {
-          const e = this.fromHPackage(entry, fullName)
-          e.package = ret
-          break
-        }
-        case "Entity": {
-          const e = this.fromHEntity(entry, fullName)
-          e.package = ret
-          break
-        }
-        default:
-          const unmatched:never = entry
-          throw new Error("Unmatched")
+      for (const entry of src.entries) {
+        switch (entry.type) {
+          case "Package": {
+            const e = this.fromHPackage(entry, fullName)
+            e.package = ret
+            break
+          }
+          case "Entity": {
+            const e = this.fromHEntity(entry, fullName)
+            e.package = ret
+            break
+          }
+          default:
+            const unmatched: never = entry
+            throw new Error("Unmatched")
         }
       }
     }
@@ -57,41 +58,41 @@ export class HModelToRModel {
     return ret
   }
 
-  fromHEntity(src: HM.HEntity, parentFullName:string|null): RM.REntity {
+  fromHEntity(src: HM.HEntity, parentFullName: string | null): RM.REntity {
     const name = src.name
     const fullName = this.toFullName(parentFullName, name)
-    const init = { name, fullName }
+    const init = {name, fullName}
     const ret = new RM.REntity(init)
 
     this.HEntityByREntity.set(ret, src)
     return ret
   }
 
-  toFullName(parentFullName: string|null, name: string|null):string {
+  toFullName(parentFullName: string | null, name: string | null): string {
     if (parentFullName == null || parentFullName === "<root>") {
       if (name == null) {
         return "<root>"
-      }
-      else {
+      } else {
         return name
       }
-    }
-    else {
+    } else {
       if (name == null) {
         throw new Error(`Assertion failed: unexpected null value`)
-      }
-      else {
+      } else {
         return `${parentFullName}.${name}`
       }
     }
   }
 
   resolveExtends() {
-    for(const fullName of RM.REntity.byFullName.sortedKeys.all) {
+    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
       const entity = RM.REntity.byFullName.get(fullName)
       const src = notNull(this.HEntityByREntity.get(entity))
       if (src.extendsEntity != null) {
-        const extendsEntity = this.resolveEntityName(entity.package, src.extendsEntity)
+        const extendsEntity = this.resolveEntityName(
+          entity.package,
+          src.extendsEntity
+        )
         if (extendsEntity == null) {
           // FIXME - better error
           throw new Error(`Cannot resolve ${src.extendsEntity}`)
@@ -101,11 +102,11 @@ export class HModelToRModel {
     }
   }
 
-  resolveEntityName(p:RM.RPackage|null, name:string):RM.REntity|null {
+  resolveEntityName(p: RM.RPackage | null, name: string): RM.REntity | null {
     // First search the package
     if (p != null && name.indexOf(".") < 0) {
       const ret = p.entities.tryGet(name)
-      if(ret != null) {
+      if (ret != null) {
         return ret
       }
     }
@@ -113,5 +114,33 @@ export class HModelToRModel {
     // Then search for full names
     const ret = RM.REntity.byFullName.tryGet(name)
     return ret
+  }
+
+  generateInheritance() {
+    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
+      const entity = RM.REntity.byFullName.get(fullName)
+      this.generateInheritanceForEntity(entity)
+    }
+  }
+
+  generateInheritanceForEntity(e: RM.REntity) {
+    let distance = 0
+    const descendant = e
+    let ancestor: RM.REntity | null = descendant
+    while (ancestor != null) {
+      new RM.REntityInheritance({
+        ancestorId: ancestor.id,
+        descendantId: descendant.id,
+        distance,
+      })
+      ancestor = ancestor.extendsEntity
+      if (ancestor == e) {
+        // fIXME - better error handling
+        throw new Error(
+          `Entity ${e.fullName} directly or indirectly extends itself`
+        )
+      }
+      distance++
+    }
   }
 }

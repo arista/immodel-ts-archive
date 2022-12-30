@@ -3,7 +3,7 @@ import {
   uniqueHashIndex,
   manyHashIndex,
   indexes,
-  HashIndexWithSortedKeys
+  HashIndexWithSortedKeys,
 } from "crindex-ts"
 
 function generateId() {
@@ -16,6 +16,7 @@ export function entitiesToJson() {
     RModel: entitiesByIdToJson(RModel.byId),
     REntity: entitiesByIdToJson(REntity.byId),
     RPackage: entitiesByIdToJson(RPackage.byId),
+    REntityInheritance: entitiesByIdToJson(REntityInheritance.byId),
   }
 }
 
@@ -26,11 +27,11 @@ export function clearEntities() {
   RPackageIndexes = createRPackageIndexes()
 }
 
-export function entitiesByIdToJson<E>(ix:HashIndexWithSortedKeys<number,E>) {
-  const ret:{[key:string]:Object} = {}
-  for(const key of ix.sortedKeys.all) {
+export function entitiesByIdToJson<E>(ix: HashIndexWithSortedKeys<number, E>) {
+  const ret: {[key: string]: Object} = {}
+  for (const key of ix.sortedKeys.all) {
     const value = ix.get(key)
-    if (typeof(value) === "object" && value != null) {
+    if (typeof value === "object" && value != null) {
       const valueJson = {...value}
       ret[String(key)] = valueJson
     }
@@ -49,22 +50,24 @@ export class RModelBase {
 
 //--------------------------------------------------
 export class RModel extends RModelBase {
-  rootPackageId: number|null = null
-  
-  constructor(init:RModelInit) {
+  rootPackageId: number | null = null
+
+  constructor(init: RModelInit) {
     super()
     RModelIndexes.indexes.add(this)
   }
 
-  get rootPackage():RPackage | null {
-    return this.rootPackageId == null ? null : RPackage.byId.get(this.rootPackageId)
+  get rootPackage(): RPackage | null {
+    return this.rootPackageId == null
+      ? null
+      : RPackage.byId.get(this.rootPackageId)
   }
 
-  set rootPackage(val:RPackage|null) {
-    this.update(()=>this.rootPackageId = (val == null) ? null : val.id)
+  set rootPackage(val: RPackage | null) {
+    this.update(() => (this.rootPackageId = val == null ? null : val.id))
   }
 
-  update(f:()=>void) {
+  update(f: () => void) {
     RModelIndexes.indexes.update(this, f)
   }
 
@@ -73,17 +76,15 @@ export class RModel extends RModelBase {
   }
 }
 
-export interface RModelInit {
-}
-
+export interface RModelInit {}
 
 function createRModelIndexes() {
   const byName = {
-    byId: uniqueHashIndex((e:RModel)=>e.id),
+    byId: uniqueHashIndex((e: RModel) => e.id),
   }
   return {
     byName,
-    indexes: indexes(Object.values(byName))
+    indexes: indexes(Object.values(byName)),
   }
 }
 
@@ -92,38 +93,38 @@ let RModelIndexes = createRModelIndexes()
 //--------------------------------------------------
 export class REntity extends RModelBase {
   name: string
-  packageId: number|null = null
+  packageId: number | null = null
   fullName: string
-  extendsEntityId: number|null = null
+  extendsEntityId: number | null = null
 
-  constructor(init:REntityInit) {
+  constructor(init: REntityInit) {
     super()
     this.name = init.name
     this.fullName = init.fullName
     REntityIndexes.indexes.add(this)
   }
 
-  get package():RPackage|null {
+  get package(): RPackage | null {
     return this.packageId ? RPackage.byId.get(this.packageId) : null
   }
 
-  set package(val:RPackage|null) {
-    this.update(()=>this.packageId = (val == null) ? null : val.id)
+  set package(val: RPackage | null) {
+    this.update(() => (this.packageId = val == null ? null : val.id))
   }
 
-  get extendsEntity():REntity|null {
+  get extendsEntity(): REntity | null {
     return this.extendsEntityId ? REntity.byId.get(this.extendsEntityId) : null
   }
 
-  set extendsEntity(val:REntity|null) {
-    this.update(()=>this.extendsEntityId = (val == null) ? null : val.id)
+  set extendsEntity(val: REntity | null) {
+    this.update(() => (this.extendsEntityId = val == null ? null : val.id))
   }
 
-  get subclasses():Array<REntity> {
+  get subclasses(): Array<REntity> {
     return REntity.byExtendsEntityId.get(this.id).toArray()
   }
 
-  update(f:()=>void) {
+  update(f: () => void) {
     REntityIndexes.indexes.update(this, f)
   }
 
@@ -151,14 +152,20 @@ export interface REntityInit {
 
 function createREntityIndexes() {
   const byName = {
-    byId: uniqueHashIndex((e:REntity)=>e.id),
-    byPackageIdAndName: manyHashIndex((e:REntity)=>e.packageId, ()=>uniqueHashIndex((e:REntity)=>e.name)),
-    byFullName: uniqueHashIndex((e:REntity)=>e.fullName),
-    byExtendsEntityId: manyHashIndex((e:REntity)=>e.extendsEntityId, ()=>sortIndex((e:REntity)=>e.fullName)),
+    byId: uniqueHashIndex((e: REntity) => e.id),
+    byPackageIdAndName: manyHashIndex(
+      (e: REntity) => e.packageId,
+      () => uniqueHashIndex((e: REntity) => e.name)
+    ),
+    byFullName: uniqueHashIndex((e: REntity) => e.fullName),
+    byExtendsEntityId: manyHashIndex(
+      (e: REntity) => e.extendsEntityId,
+      () => sortIndex((e: REntity) => e.fullName)
+    ),
   }
   return {
     byName,
-    indexes: indexes(Object.values(byName))
+    indexes: indexes(Object.values(byName)),
   }
 }
 
@@ -167,22 +174,22 @@ let REntityIndexes = createREntityIndexes()
 //--------------------------------------------------
 export class RPackage extends RModelBase {
   name: string
-  packageId: number|null = null
+  packageId: number | null = null
   fullName: string
 
-  constructor(init:RPackageInit) {
+  constructor(init: RPackageInit) {
     super()
     this.name = init.name
     this.fullName = init.fullName
     RPackageIndexes.indexes.add(this)
   }
 
-  get package():RPackage|null {
+  get package(): RPackage | null {
     return this.packageId ? RPackage.byId.get(this.packageId) : null
   }
 
-  set package(val:RPackage|null) {
-    this.update(()=>this.packageId = (val == null) ? null : val.id)
+  set package(val: RPackage | null) {
+    this.update(() => (this.packageId = val == null ? null : val.id))
   }
 
   get entities() {
@@ -193,7 +200,7 @@ export class RPackage extends RModelBase {
     return RPackage.byPackageIdAndName.get(this.id)
   }
 
-  update(f:()=>void) {
+  update(f: () => void) {
     RPackageIndexes.indexes.update(this, f)
   }
 
@@ -217,16 +224,80 @@ export interface RPackageInit {
 
 function createRPackageIndexes() {
   const byName = {
-    byId: uniqueHashIndex((e:RPackage)=>e.id),
-    byPackageIdAndName: manyHashIndex((e:RPackage)=>e.packageId, ()=>uniqueHashIndex((e:RPackage)=>e.name)),
-    byFullName: uniqueHashIndex((e:RPackage)=>e.fullName),
+    byId: uniqueHashIndex((e: RPackage) => e.id),
+    byPackageIdAndName: manyHashIndex(
+      (e: RPackage) => e.packageId,
+      () => uniqueHashIndex((e: RPackage) => e.name)
+    ),
+    byFullName: uniqueHashIndex((e: RPackage) => e.fullName),
   }
   return {
     byName,
-    indexes: indexes(Object.values(byName))
+    indexes: indexes(Object.values(byName)),
   }
 }
 
 let RPackageIndexes = createRPackageIndexes()
+
+//--------------------------------------------------
+export class REntityInheritance extends RModelBase {
+  ancestorId: number
+  descendantId: number
+  distance: number
+
+  constructor(init: REntityInheritanceInit) {
+    super()
+    this.ancestorId = init.ancestorId
+    this.descendantId = init.descendantId
+    this.distance = init.distance
+    REntityInheritanceIndexes.indexes.add(this)
+  }
+
+  get ancestor(): REntity {
+    return REntity.byId.get(this.ancestorId)
+  }
+
+  get descendant(): REntity {
+    return REntity.byId.get(this.descendantId)
+  }
+
+  static get byId() {
+    return REntityInheritanceIndexes.byName.byId
+  }
+
+  static get byAncestor() {
+    return REntityInheritanceIndexes.byName.byAncestor
+  }
+
+  static get byDescendant() {
+    return REntityInheritanceIndexes.byName.byDescendant
+  }
+}
+
+export interface REntityInheritanceInit {
+  ancestorId: number
+  descendantId: number
+  distance: number
+}
+
+function createREntityInheritanceIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: REntityInheritance) => e.id),
+    byAncestor: manyHashIndex(
+      (e: REntityInheritance) => e.ancestorId,
+      () => sortIndex((e: REntityInheritance) => e.distance)
+    ),
+    byDescendant: manyHashIndex(
+      (e: REntityInheritance) => e.descendantId,
+      () => sortIndex((e: REntityInheritance) => e.distance)
+    ),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let REntityInheritanceIndexes = createREntityInheritanceIndexes()
 
 //--------------------------------------------------
