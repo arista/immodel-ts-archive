@@ -1,26 +1,31 @@
 {
   "REntity": {
     "10": {
+      "fullName": "nest2.nest3.ghi",
       "id": 10,
       "name": "ghi",
       "packageId": 9
     },
     "3": {
+      "fullName": "abc",
       "id": 3,
       "name": "abc",
       "packageId": 2
     },
     "5": {
+      "fullName": "nest1.def",
       "id": 5,
       "name": "def",
       "packageId": 4
     },
     "6": {
+      "fullName": "nest1.ghi",
       "id": 6,
       "name": "ghi",
       "packageId": 4
     },
     "8": {
+      "fullName": "nest2.def",
       "id": 8,
       "name": "def",
       "packageId": 7
@@ -34,21 +39,25 @@
   },
   "RPackage": {
     "2": {
+      "fullName": "<root>",
       "id": 2,
       "name": "<root>",
       "packageId": null
     },
     "4": {
+      "fullName": "nest1",
       "id": 4,
       "name": "nest1",
       "packageId": 2
     },
     "7": {
+      "fullName": "nest2",
       "id": 7,
       "name": "nest2",
       "packageId": 2
     },
     "9": {
+      "fullName": "nest2.nest3",
       "id": 9,
       "name": "nest3",
       "packageId": 7

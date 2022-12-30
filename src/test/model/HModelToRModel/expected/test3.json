@@ -1,11 +1,13 @@
 {
   "REntity": {
     "3": {
+      "fullName": "abc",
       "id": 3,
       "name": "abc",
       "packageId": 2
     },
     "4": {
+      "fullName": "def",
       "id": 4,
       "name": "def",
       "packageId": 2
@@ -19,6 +21,7 @@
   },
   "RPackage": {
     "2": {
+      "fullName": "<root>",
       "id": 2,
       "name": "<root>",
       "packageId": null

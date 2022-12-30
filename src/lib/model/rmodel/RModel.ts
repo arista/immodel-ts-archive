@@ -3,7 +3,7 @@ import {
   uniqueHashIndex,
   manyHashIndex,
   indexes,
-  HashIndex
+  HashIndexWithSortedKeys
 } from "crindex-ts"
 
 function generateId() {
@@ -26,9 +26,9 @@ export function clearEntities() {
   RPackageIndexes = createRPackageIndexes()
 }
 
-export function entitiesByIdToJson<E>(ix:HashIndex<number,E>) {
+export function entitiesByIdToJson<E>(ix:HashIndexWithSortedKeys<number,E>) {
   const ret:{[key:string]:Object} = {}
-  for(const key of ix.keys.all) {
+  for(const key of ix.sortedKeys.all) {
     const value = ix.get(key)
     if (typeof(value) === "object" && value != null) {
       const valueJson = {...value}
@@ -93,10 +93,12 @@ let RModelIndexes = createRModelIndexes()
 export class REntity extends RModelBase {
   name: string
   packageId: number|null = null
+  fullName: string
 
   constructor(init:REntityInit) {
     super()
     this.name = init.name
+    this.fullName = init.fullName
     REntityIndexes.indexes.add(this)
   }
 
@@ -119,16 +121,22 @@ export class REntity extends RModelBase {
   static get byPackageIdAndName() {
     return REntityIndexes.byName.byPackageIdAndName
   }
+
+  static get byFullName() {
+    return REntityIndexes.byName.byFullName
+  }
 }
 
 export interface REntityInit {
   name: string
+  fullName: string
 }
 
 function createREntityIndexes() {
   const byName = {
     byId: uniqueHashIndex((e:REntity)=>e.id),
     byPackageIdAndName: manyHashIndex((e:REntity)=>e.packageId, ()=>uniqueHashIndex((e:REntity)=>e.name)),
+    byFullName: uniqueHashIndex((e:REntity)=>e.fullName),
   }
   return {
     byName,
@@ -142,10 +150,12 @@ let REntityIndexes = createREntityIndexes()
 export class RPackage extends RModelBase {
   name: string
   packageId: number|null = null
+  fullName: string
 
   constructor(init:RPackageInit) {
     super()
     this.name = init.name
+    this.fullName = init.fullName
     RPackageIndexes.indexes.add(this)
   }
 
@@ -176,16 +186,22 @@ export class RPackage extends RModelBase {
   static get byPackageIdAndName() {
     return RPackageIndexes.byName.byPackageIdAndName
   }
+
+  static get byFullName() {
+    return RPackageIndexes.byName.byFullName
+  }
 }
 
 export interface RPackageInit {
   name: string
+  fullName: string
 }
 
 function createRPackageIndexes() {
   const byName = {
     byId: uniqueHashIndex((e:RPackage)=>e.id),
     byPackageIdAndName: manyHashIndex((e:RPackage)=>e.packageId, ()=>uniqueHashIndex((e:RPackage)=>e.name)),
+    byFullName: uniqueHashIndex((e:RPackage)=>e.fullName),
   }
   return {
     byName,

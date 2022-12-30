@@ -73,7 +73,7 @@
     }
   },
   "dependencies": {
-    "crindex-ts": "^0.0.1",
+    "crindex-ts": "^0.0.2",
     "pegjs": "^0.10.0"
   }
 }
