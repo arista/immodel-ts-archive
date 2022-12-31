@@ -17,6 +17,8 @@ export function entitiesToJson() {
     REntity: entitiesByIdToJson(REntity.byId),
     RPackage: entitiesByIdToJson(RPackage.byId),
     REntityInheritance: entitiesByIdToJson(REntityInheritance.byId),
+    RDeclaredProperty: entitiesByIdToJson(RDeclaredProperty.byId),
+    RProperty: entitiesByIdToJson(RProperty.byId),
   }
 }
 
@@ -25,6 +27,9 @@ export function clearEntities() {
   RModelIndexes = createRModelIndexes()
   REntityIndexes = createREntityIndexes()
   RPackageIndexes = createRPackageIndexes()
+  REntityInheritanceIndexes = createREntityInheritanceIndexes()
+  RDeclaredPropertyIndexes = createRDeclaredPropertyIndexes()
+  RPropertyIndexes = createRPropertyIndexes()
 }
 
 export function entitiesByIdToJson<E>(ix: HashIndexWithSortedKeys<number, E>) {
@@ -122,6 +127,22 @@ export class REntity extends RModelBase {
 
   get subclasses(): Array<REntity> {
     return REntity.byExtendsEntityId.get(this.id).toArray()
+  }
+
+  get declaredProperties() {
+    return RDeclaredProperty.byEntityAndName.get(this.id)
+  }
+
+  get properties() {
+    return RProperty.byEntityAndName.get(this.id)
+  }
+
+  get ancestors() {
+    return REntityInheritance.byDescendant.get(this.id)
+  }
+
+  get descendants() {
+    return REntityInheritance.byAncestor.get(this.id)
   }
 
   update(f: () => void) {
@@ -299,5 +320,110 @@ function createREntityInheritanceIndexes() {
 }
 
 let REntityInheritanceIndexes = createREntityInheritanceIndexes()
+
+//--------------------------------------------------
+export class RDeclaredProperty extends RModelBase {
+  entityId: number
+  name: string
+  propertyType: string
+  optional: boolean
+
+  constructor(init: RDeclaredPropertyInit) {
+    super()
+    this.entityId = init.entityId
+    this.name = init.name
+    this.propertyType = init.propertyType
+    this.optional = init.optional
+    RDeclaredPropertyIndexes.indexes.add(this)
+  }
+
+  get entity(): REntity {
+    return REntity.byId.get(this.entityId)
+  }
+
+  static get byId() {
+    return RDeclaredPropertyIndexes.byName.byId
+  }
+
+  static get byEntityAndName() {
+    return RDeclaredPropertyIndexes.byName.byEntityAndName
+  }
+}
+
+export interface RDeclaredPropertyInit {
+  entityId: number
+  name: string
+  propertyType: string
+  optional: boolean
+}
+
+function createRDeclaredPropertyIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RDeclaredProperty) => e.id),
+    byEntityAndName: manyHashIndex(
+      (e: RDeclaredProperty) => e.entityId,
+      () => uniqueHashIndex((e: RDeclaredProperty) => e.name)
+    ),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RDeclaredPropertyIndexes = createRDeclaredPropertyIndexes()
+
+//--------------------------------------------------
+export class RProperty extends RModelBase {
+  entityId: number
+  declaredPropertyId: number
+  name: string
+
+  constructor(init: RPropertyInit) {
+    super()
+    this.entityId = init.entityId
+    this.declaredPropertyId = init.declaredPropertyId
+    this.name = init.name
+    RPropertyIndexes.indexes.add(this)
+  }
+
+  get entity(): REntity {
+    return REntity.byId.get(this.entityId)
+  }
+
+  get property(): RDeclaredProperty {
+    return RDeclaredProperty.byId.get(this.declaredPropertyId)
+  }
+
+  static get byId() {
+    return RPropertyIndexes.byName.byId
+  }
+
+  static get byEntityAndName() {
+    return RPropertyIndexes.byName.byEntityAndName
+  }
+}
+
+export interface RPropertyInit {
+  entityId: number
+  declaredPropertyId: number
+  name: string
+}
+
+function createRPropertyIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RProperty) => e.id),
+    byEntityAndName: manyHashIndex(
+      (e: RProperty) => e.entityId,
+      () => uniqueHashIndex((e: RProperty) => e.name)
+    ),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RPropertyIndexes = createRPropertyIndexes()
 
 //--------------------------------------------------

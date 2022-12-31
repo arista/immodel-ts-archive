@@ -25,6 +25,7 @@ export class HModelToRModel {
 
     this.resolveExtends()
     this.generateInheritance()
+    this.generateProperties()
 
     return ret
   }
@@ -64,7 +65,29 @@ export class HModelToRModel {
     const init = {name, fullName}
     const ret = new RM.REntity(init)
 
+    for (const psrc of src.properties) {
+      this.fromHProperty(psrc, ret)
+    }
+
     this.HEntityByREntity.set(ret, src)
+    return ret
+  }
+
+  fromHProperty(src: HM.HProperty, entity: RM.REntity): RM.RDeclaredProperty {
+    if (entity.declaredProperties.has(src.name)) {
+      // FIXME - better error reporting
+      throw new Error(
+        `Property ${src.name} is declared multiple times in entity ${entity.fullName}`
+      )
+    }
+
+    const ret = new RM.RDeclaredProperty({
+      entityId: entity.id,
+      name: src.name,
+      propertyType: src.propertyType,
+      optional: src.optional,
+    })
+
     return ret
   }
 
@@ -141,6 +164,38 @@ export class HModelToRModel {
         )
       }
       distance++
+    }
+  }
+
+  // Generates the full property list for each Entity from its
+  // declared properties, taking inheritance into account
+  generateProperties() {
+    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
+      const entity = RM.REntity.byFullName.get(fullName)
+      this.generatePropertiesForEntity(entity)
+    }
+  }
+
+  generatePropertiesForEntity(e: RM.REntity) {
+    for (const ancestor of e.ancestors.all) {
+      const declaredProperties = ancestor.ancestor.declaredProperties
+      for (const name of declaredProperties.sortedKeys.all) {
+        const dp = declaredProperties.get(name)
+
+        if (e.properties.has(name)) {
+          const dp2 = e.declaredProperties.get(name)
+          // fIXME - better error handling
+          throw new Error(
+            `Entity ${e.fullName} contains property ${name} multiple times in its inheritance chain (from ${dp2.entity.name} and ${dp.entity.name}`
+          )
+        }
+
+        const p = new RM.RProperty({
+          entityId: e.id,
+          declaredPropertyId: dp.id,
+          name,
+        })
+      }
     }
   }
 }

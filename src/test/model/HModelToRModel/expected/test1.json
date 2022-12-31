@@ -1,4 +1,5 @@
 {
+  "RDeclaredProperty": {},
   "REntity": {},
   "REntityInheritance": {},
   "RModel": {
@@ -14,5 +15,6 @@
       "name": "<root>",
       "packageId": null
     }
-  }
+  },
+  "RProperty": {}
 }

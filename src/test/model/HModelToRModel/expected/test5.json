@@ -1,0 +1,145 @@
+{
+  "RDeclaredProperty": {
+    "4": {
+      "entityId": 3,
+      "id": 4,
+      "name": "p1_a1",
+      "optional": false,
+      "propertyType": "boolean"
+    },
+    "7": {
+      "entityId": 6,
+      "id": 7,
+      "name": "p1_a3",
+      "optional": false,
+      "propertyType": "number"
+    },
+    "8": {
+      "entityId": 6,
+      "id": 8,
+      "name": "p2_a3",
+      "optional": true,
+      "propertyType": "string"
+    },
+    "9": {
+      "entityId": 6,
+      "id": 9,
+      "name": "p3_a3",
+      "optional": false,
+      "propertyType": "a.A1"
+    }
+  },
+  "REntity": {
+    "3": {
+      "extendsEntityId": null,
+      "fullName": "A1",
+      "id": 3,
+      "name": "A1",
+      "packageId": 2
+    },
+    "5": {
+      "extendsEntityId": 3,
+      "fullName": "A2",
+      "id": 5,
+      "name": "A2",
+      "packageId": 2
+    },
+    "6": {
+      "extendsEntityId": 5,
+      "fullName": "A3",
+      "id": 6,
+      "name": "A3",
+      "packageId": 2
+    }
+  },
+  "REntityInheritance": {
+    "10": {
+      "ancestorId": 3,
+      "descendantId": 3,
+      "distance": 0,
+      "id": 10
+    },
+    "11": {
+      "ancestorId": 5,
+      "descendantId": 5,
+      "distance": 0,
+      "id": 11
+    },
+    "12": {
+      "ancestorId": 3,
+      "descendantId": 5,
+      "distance": 1,
+      "id": 12
+    },
+    "13": {
+      "ancestorId": 6,
+      "descendantId": 6,
+      "distance": 0,
+      "id": 13
+    },
+    "14": {
+      "ancestorId": 5,
+      "descendantId": 6,
+      "distance": 1,
+      "id": 14
+    },
+    "15": {
+      "ancestorId": 3,
+      "descendantId": 6,
+      "distance": 2,
+      "id": 15
+    }
+  },
+  "RModel": {
+    "1": {
+      "id": 1,
+      "rootPackageId": 2
+    }
+  },
+  "RPackage": {
+    "2": {
+      "fullName": "<root>",
+      "id": 2,
+      "name": "<root>",
+      "packageId": null
+    }
+  },
+  "RProperty": {
+    "16": {
+      "declaredPropertyId": 4,
+      "entityId": 3,
+      "id": 16,
+      "name": "p1_a1"
+    },
+    "17": {
+      "declaredPropertyId": 4,
+      "entityId": 5,
+      "id": 17,
+      "name": "p1_a1"
+    },
+    "18": {
+      "declaredPropertyId": 7,
+      "entityId": 6,
+      "id": 18,
+      "name": "p1_a3"
+    },
+    "19": {
+      "declaredPropertyId": 8,
+      "entityId": 6,
+      "id": 19,
+      "name": "p2_a3"
+    },
+    "20": {
+      "declaredPropertyId": 9,
+      "entityId": 6,
+      "id": 20,
+      "name": "p3_a3"
+    },
+    "21": {
+      "declaredPropertyId": 4,
+      "entityId": 6,
+      "id": 21,
+      "name": "p1_a1"
+    }
+  }
+}

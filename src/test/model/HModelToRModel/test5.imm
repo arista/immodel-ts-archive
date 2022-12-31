@@ -1,0 +1,13 @@
+
+entity A1 {
+  p1_a1: boolean
+}
+
+entity A2 extends A1 {
+}
+
+entity A3 extends A2 {
+  p1_a3: number
+  p2_a3?: string
+  p3_a3: a.A1
+}

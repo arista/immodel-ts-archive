@@ -1,4 +1,5 @@
 {
+  "RDeclaredProperty": {},
   "REntity": {
     "3": {
       "extendsEntityId": null,
@@ -16,12 +17,6 @@
     }
   },
   "REntityInheritance": {
-    "4": {
-      "ancestorId": 3,
-      "descendantId": 3,
-      "distance": 0,
-      "id": 4
-    },
     "5": {
       "ancestorId": 3,
       "descendantId": 3,
@@ -48,5 +43,6 @@
       "name": "<root>",
       "packageId": null
     }
-  }
+  },
+  "RProperty": {}
 }
