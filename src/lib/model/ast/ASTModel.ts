@@ -32,4 +32,14 @@ export interface ASTEntity {
   type: "Entity"
   name: string
   extendsEntity: string | null
+  entityDecls: Array<ASTEntityDecl> | null
+}
+
+export type ASTEntityDecl = ASTPropertyDecl
+
+export interface ASTPropertyDecl {
+  type: "PropertyDecl"
+  name: string
+  optional: boolean
+  propertyType: string
 }

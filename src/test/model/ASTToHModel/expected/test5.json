@@ -1,0 +1,47 @@
+{
+  "root": {
+    "entries": [
+      {
+        "extendsEntity": null,
+        "name": "A1",
+        "properties": [
+          {
+            "name": "p1_a1",
+            "optional": false,
+            "propertyType": "boolean"
+          }
+        ],
+        "type": "Entity"
+      },
+      {
+        "extendsEntity": "A1",
+        "name": "A2",
+        "properties": [],
+        "type": "Entity"
+      },
+      {
+        "extendsEntity": "A2",
+        "name": "A3",
+        "properties": [
+          {
+            "name": "p1_a3",
+            "optional": false,
+            "propertyType": "number"
+          },
+          {
+            "name": "p2_a3",
+            "optional": true,
+            "propertyType": "string"
+          },
+          {
+            "name": "p3_a3",
+            "optional": false,
+            "propertyType": "a.A1"
+          }
+        ],
+        "type": "Entity"
+      }
+    ],
+    "type": "Package"
+  }
+}

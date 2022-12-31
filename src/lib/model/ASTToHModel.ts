@@ -27,7 +27,8 @@ export class ASTToHModel {
       case "Entity": {
         const name = src.name
         const extendsEntity = src.extendsEntity
-        return {type: "Entity", name, extendsEntity}
+        const properties = this.propertiesFromEntityDecls(src.entityDecls)
+        return {type: "Entity", name, extendsEntity, properties}
       }
       case "Package": {
         const name = src.name
@@ -40,5 +41,23 @@ export class ASTToHModel {
         throw new Error(`Unhandled value`)
       }
     }
+  }
+
+  propertiesFromEntityDecls(
+    src: Array<AST.ASTEntityDecl> | null
+  ): Array<HM.HProperty> {
+    const ret: Array<HM.HProperty> = []
+    if (src != null) {
+      for (const entityDecl of src) {
+        if (entityDecl.type === "PropertyDecl") {
+          ret.push({
+            name: entityDecl.name,
+            propertyType: entityDecl.propertyType,
+            optional: entityDecl.optional,
+          })
+        }
+      }
+    }
+    return ret
   }
 }

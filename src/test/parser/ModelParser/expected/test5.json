@@ -1,0 +1,48 @@
+{
+  "defs": [
+    {
+      "entityDecls": [
+        {
+          "name": "p1_a1",
+          "optional": false,
+          "propertyType": "boolean",
+          "type": "PropertyDecl"
+        }
+      ],
+      "extendsEntity": null,
+      "name": "A1",
+      "type": "Entity"
+    },
+    {
+      "entityDecls": null,
+      "extendsEntity": "A1",
+      "name": "A2",
+      "type": "Entity"
+    },
+    {
+      "entityDecls": [
+        {
+          "name": "p1_a3",
+          "optional": false,
+          "propertyType": "number",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "p2_a3",
+          "optional": true,
+          "propertyType": "string",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "p3_a3",
+          "optional": false,
+          "propertyType": "a.A1",
+          "type": "PropertyDecl"
+        }
+      ],
+      "extendsEntity": "A2",
+      "name": "A3",
+      "type": "Entity"
+    }
+  ]
+}

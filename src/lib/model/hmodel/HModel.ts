@@ -16,4 +16,11 @@ export interface HEntity {
   type: "Entity"
   name: string
   extendsEntity: string | null
+  properties: Array<HProperty>
+}
+
+export interface HProperty {
+  name: string
+  propertyType: string
+  optional: boolean
 }

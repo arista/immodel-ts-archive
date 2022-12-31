@@ -26,6 +26,8 @@ describe("ModelParser", () => {
       runTest("test3.imm", "test3.json")
       // Some nested packages
       runTest("test4.imm", "test4.json")
+      // Some properties
+      runTest("test5.imm", "test5.json")
     })
   })
 })

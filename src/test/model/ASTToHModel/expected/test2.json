@@ -4,6 +4,7 @@
       {
         "extendsEntity": null,
         "name": "abc",
+        "properties": [],
         "type": "Entity"
       }
     ],

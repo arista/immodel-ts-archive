@@ -29,12 +29,25 @@ Def = Package / Entity
 Package = "package" Space name:Identifier Space? "{" Space? defs:Defs? Space? "}"
   { return located({ type: "Package", name, defs: defs || []}) }
 
-Entity = "entity" Space name:Identifier Space? extendsEntity:EntityExtends? Space? "{" Space? "}"
-{ return located({ type: "Entity", name, extendsEntity }) }
+Entity = "entity" Space name:Identifier Space? extendsEntity:EntityExtends? Space? "{" Space? entityDecls:EntityDecls? Space? "}"
+{ return located({ type: "Entity", name, extendsEntity, entityDecls }) }
 
 EntityExtends = "extends" Space name:QualName
   { return name }
 
+EntityDecls = first:EntityDecl rest:EntityDeclRest*
+  { return [first, ...rest] }
+
+EntityDeclRest = StatementSeparator* ret:EntityDecl
+  { return ret }
+
+EntityDecl = PropertyDecl
+
+PropertyDecl = name:Identifier Space? optional:PropertyOptional Space? ":" Space? propertyType:QualName
+  { return { type: "PropertyDecl", name, optional, propertyType } }
+
+PropertyOptional = optional: "?"?
+  { return (optional == null) ? false : true }
 
 
 Identifier = start:IdentifierStart rest:IdentifierRest
@@ -58,21 +71,9 @@ SpaceNoLineBreak = [ \t\v\b]+
 StatementSeparator = SpaceNoLineBreak? [;\n\r]+ Space?
 
 
+//EntityDecl = PropertyDecl / IndexDecl
 
 /*
-EntityDecls = first:EntityDecl rest:EntityDeclRest*
-  { return [first, ...rest] }
-
-EntityDeclRest = StatementSeparator* ret:EntityDecl
-  { return ret }
-
-EntityDecl = PropertyDecl / IndexDecl
-
-PropertyDecl = name:Identifier Space? optional:PropertyOptional Space? ":" Space? propertyType:QualName
-  { return { type: "PropertyDecl", name, optional, propertyType } }
-
-PropertyOptional = optional: "?"?
-  { return (optional == null) ? false : true }
 
 IndexDecl = "index" Space? name:Identifier Space? "(" Space? properties:IndexProperties Space? ")"
   { return { type: "IndexDecl", name, properties } }

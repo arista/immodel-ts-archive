@@ -1,11 +1,13 @@
 {
   "defs": [
     {
+      "entityDecls": null,
       "extendsEntity": null,
       "name": "abc",
       "type": "Entity"
     },
     {
+      "entityDecls": null,
       "extendsEntity": null,
       "name": "def",
       "type": "Entity"

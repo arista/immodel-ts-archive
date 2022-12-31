@@ -1,6 +1,7 @@
 {
   "defs": [
     {
+      "entityDecls": null,
       "extendsEntity": null,
       "name": "abc",
       "type": "Entity"

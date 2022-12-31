@@ -4,11 +4,13 @@
       {
         "extendsEntity": null,
         "name": "abc",
+        "properties": [],
         "type": "Entity"
       },
       {
         "extendsEntity": null,
         "name": "def",
+        "properties": [],
         "type": "Entity"
       }
     ],

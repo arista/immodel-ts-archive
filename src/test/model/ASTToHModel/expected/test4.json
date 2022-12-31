@@ -4,6 +4,7 @@
       {
         "extendsEntity": null,
         "name": "abc",
+        "properties": [],
         "type": "Entity"
       },
       {
@@ -11,11 +12,13 @@
           {
             "extendsEntity": null,
             "name": "def",
+            "properties": [],
             "type": "Entity"
           },
           {
             "extendsEntity": "def",
             "name": "ghi",
+            "properties": [],
             "type": "Entity"
           }
         ],
@@ -27,6 +30,7 @@
           {
             "extendsEntity": "nest2.nest3.ghi",
             "name": "def",
+            "properties": [],
             "type": "Entity"
           },
           {
@@ -34,6 +38,7 @@
               {
                 "extendsEntity": null,
                 "name": "ghi",
+                "properties": [],
                 "type": "Entity"
               }
             ],

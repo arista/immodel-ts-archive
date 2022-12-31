@@ -1,6 +1,7 @@
 {
   "defs": [
     {
+      "entityDecls": null,
       "extendsEntity": null,
       "name": "abc",
       "type": "Entity"
@@ -8,11 +9,13 @@
     {
       "defs": [
         {
+          "entityDecls": null,
           "extendsEntity": null,
           "name": "def",
           "type": "Entity"
         },
         {
+          "entityDecls": null,
           "extendsEntity": "def",
           "name": "ghi",
           "type": "Entity"
@@ -24,6 +27,7 @@
     {
       "defs": [
         {
+          "entityDecls": null,
           "extendsEntity": "nest2.nest3.ghi",
           "name": "def",
           "type": "Entity"
@@ -31,6 +35,7 @@
         {
           "defs": [
             {
+              "entityDecls": null,
               "extendsEntity": null,
               "name": "ghi",
               "type": "Entity"
