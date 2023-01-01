@@ -1,0 +1,11 @@
+entity A1 {
+  name: string
+  age: number
+  address: string
+  job: string
+
+  index i1(name(hash uniq))
+  index i2(age)
+  index i3(age(desc))
+  index i3(job(hash null-last sort-keys) job(hash, null-first), age(null-last),address)
+}

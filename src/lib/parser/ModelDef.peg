@@ -41,13 +41,35 @@ EntityDecls = first:EntityDecl rest:EntityDeclRest*
 EntityDeclRest = StatementSeparator* ret:EntityDecl
   { return ret }
 
-EntityDecl = PropertyDecl
+EntityDecl = PropertyDecl / IndexDecl
 
 PropertyDecl = name:Identifier Space? optional:PropertyOptional Space? ":" Space? propertyType:QualName
   { return { type: "PropertyDecl", name, optional, propertyType } }
 
 PropertyOptional = optional: "?"?
   { return (optional == null) ? false : true }
+
+IndexDecl = "index" Space? name:Identifier Space? properties:IndexProperties?
+  { return { type: "IndexDecl", name, properties } }
+
+IndexProperties = "(" Space? first:IndexProperty rest:IndexPropertiesRest* Space? ")"
+  { return [first, ...rest] }
+
+IndexPropertiesRest = CommaOrSpace ret:IndexProperty
+  { return ret }
+
+IndexProperty = name:Identifier params:IndexPropertyParams?
+  { return { name, params } }
+
+IndexPropertyParams = "(" Space? first:IndexPropertyParam rest:IndexPropertyParamsRest* Space? ")"
+  { return [first, ...rest] }
+
+IndexPropertyParamsRest = CommaOrSpace ret:IndexPropertyParam
+  { return ret }
+
+IndexPropertyParam = "hash" / "uniq" / "sort-keys" / "asc" / "desc" / "with-null" / "null-first" / "null-last"
+
+
 
 
 Identifier = start:IdentifierStart rest:IdentifierRest
@@ -70,51 +92,5 @@ SpaceNoLineBreak = [ \t\v\b]+
 
 StatementSeparator = SpaceNoLineBreak? [;\n\r]+ Space?
 
+CommaOrSpace = ("," Space?) / Space
 
-//EntityDecl = PropertyDecl / IndexDecl
-
-/*
-
-IndexDecl = "index" Space? name:Identifier Space? "(" Space? properties:IndexProperties Space? ")"
-  { return { type: "IndexDecl", name, properties } }
-
-IndexProperties = first:IndexProperty Space? rest:IndexPropertiesRest*
-  { return [first, ...rest] }
-
-IndexPropertiesRest = "," Space? ret:IndexProperty Space?
-  { return ret }
-
-IndexProperty = direction:IndexPropertyDirection Space? name:Identifier params:IndexPropertyParams
-  { return { name, direction, params } }
-
-IndexPropertyParams = IndexPropertyParamRest*
-
-IndexPropertyParamRest = Space ret:IndexPropertyParam
-  { return ret }
-
-IndexPropertyParam = IndexPropertyParamSortKeys / IndexPropertyParamNoNull / IndexPropertyParamNullFirst / IndexPropertyParamNullLast
-
-IndexPropertyParamSortKeys = "sort-keys"
-  { return { type: "SortKeys" } }
-
-IndexPropertyParamNoNull = "no-null"
-  { return { type: "NoNull" } }
-
-IndexPropertyParamNullFirst = "null-first"
-  { return { type: "NullFirst" } }
-
-IndexPropertyParamNullLast = "null-last"
-  { return { type: "NullLast" } }
-
-
-IndexPropertyDirection = IndexPropertyDirectionHash / IndexPropertyDirectionSortAscending / IndexPropertyDirectionSortDescending
-
-IndexPropertyDirectionHash = "="
-  { return "hash" }
-
-IndexPropertyDirectionSortAscending = "+"
-  { return "sortAscending" }
-  
-IndexPropertyDirectionSortDescending = "-"
-  { return "sortDescending" }
-*/

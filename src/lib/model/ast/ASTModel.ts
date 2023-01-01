@@ -35,7 +35,7 @@ export interface ASTEntity {
   entityDecls: Array<ASTEntityDecl> | null
 }
 
-export type ASTEntityDecl = ASTPropertyDecl
+export type ASTEntityDecl = ASTPropertyDecl | ASTIndexDecl
 
 export interface ASTPropertyDecl {
   type: "PropertyDecl"
@@ -43,3 +43,24 @@ export interface ASTPropertyDecl {
   optional: boolean
   propertyType: string
 }
+
+export interface ASTIndexDecl {
+  type: "IndexDecl"
+  name: string
+  properties?: Array<ASTIndexProperty>
+}
+
+export interface ASTIndexProperty {
+  name: string
+  params?: Array<ASTIndexPropertyParam>
+}
+
+export type ASTIndexPropertyParam =
+  | "hash"
+  | "uniq"
+  | "sort-keys"
+  | "asc"
+  | "desc"
+  | "with-null"
+  | "null-first"
+  | "null-last"

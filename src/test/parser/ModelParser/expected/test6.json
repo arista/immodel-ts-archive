@@ -1,0 +1,101 @@
+{
+  "defs": [
+    {
+      "entityDecls": [
+        {
+          "name": "name",
+          "optional": false,
+          "propertyType": "string",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "age",
+          "optional": false,
+          "propertyType": "number",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "address",
+          "optional": false,
+          "propertyType": "string",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "job",
+          "optional": false,
+          "propertyType": "string",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "i1",
+          "properties": [
+            {
+              "name": "name",
+              "params": [
+                "hash",
+                "uniq"
+              ]
+            }
+          ],
+          "type": "IndexDecl"
+        },
+        {
+          "name": "i2",
+          "properties": [
+            {
+              "name": "age",
+              "params": null
+            }
+          ],
+          "type": "IndexDecl"
+        },
+        {
+          "name": "i3",
+          "properties": [
+            {
+              "name": "age",
+              "params": [
+                "desc"
+              ]
+            }
+          ],
+          "type": "IndexDecl"
+        },
+        {
+          "name": "i3",
+          "properties": [
+            {
+              "name": "job",
+              "params": [
+                "hash",
+                "null-last",
+                "sort-keys"
+              ]
+            },
+            {
+              "name": "job",
+              "params": [
+                "hash",
+                "null-first"
+              ]
+            },
+            {
+              "name": "age",
+              "params": [
+                "null-last"
+              ]
+            },
+            {
+              "name": "address",
+              "params": null
+            }
+          ],
+          "type": "IndexDecl"
+        }
+      ],
+      "extendsEntity": null,
+      "name": "A1",
+      "type": "Entity"
+    }
+  ]
+}
