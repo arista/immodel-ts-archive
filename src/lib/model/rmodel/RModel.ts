@@ -20,6 +20,8 @@ export function entitiesToJson() {
     RProperty: entitiesByIdToJson(RProperty.byId),
     RDeclaredMember: entitiesByIdToJson(RDeclaredMember.byId),
     RMember: entitiesByIdToJson(RMember.byId),
+    RDeclaredClassMember: entitiesByIdToJson(RDeclaredClassMember.byId),
+    RClassMember: entitiesByIdToJson(RClassMember.byId),
   }
 }
 
@@ -32,6 +34,8 @@ export function clearEntities() {
   RPropertyIndexes = createRPropertyIndexes()
   RDeclaredMemberIndexes = createRDeclaredMemberIndexes()
   RMemberIndexes = createRMemberIndexes()
+  RDeclaredClassMemberIndexes = createRDeclaredClassMemberIndexes()
+  RClassMemberIndexes = createRClassMemberIndexes()
 }
 
 export function entitiesByIdToJson<E>(ix: HashIndexWithSortedKeys<number, E>) {
@@ -137,6 +141,14 @@ export class REntity extends RModelBase {
 
   get members() {
     return RMember.byEntityAndName.get(this.id)
+  }
+
+  get declaredClassMembers() {
+    return RDeclaredClassMember.byEntityAndName.get(this.id)
+  }
+
+  get classMembers() {
+    return RClassMember.byEntityAndName.get(this.id)
   }
 
   get ancestors() {
@@ -467,5 +479,104 @@ function createRMemberIndexes() {
 }
 
 let RMemberIndexes = createRMemberIndexes()
+
+//--------------------------------------------------
+export class RDeclaredClassMember extends RModelBase {
+  entityId: number
+  name: string
+
+  constructor(init: RDeclaredClassMemberInit) {
+    super()
+    this.entityId = init.entityId
+    this.name = init.name
+    RDeclaredClassMemberIndexes.indexes.add(this)
+  }
+
+  get entity(): REntity {
+    return REntity.byId.get(this.entityId)
+  }
+
+  static get byId() {
+    return RDeclaredClassMemberIndexes.byName.byId
+  }
+
+  static get byEntityAndName() {
+    return RDeclaredClassMemberIndexes.byName.byEntityAndName
+  }
+}
+
+export interface RDeclaredClassMemberInit {
+  entityId: number
+  name: string
+}
+
+function createRDeclaredClassMemberIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RDeclaredClassMember) => e.id),
+    byEntityAndName: manyHashIndex(
+      (e: RDeclaredClassMember) => e.entityId,
+      () => uniqueHashIndex((e: RDeclaredClassMember) => e.name)
+    ),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RDeclaredClassMemberIndexes = createRDeclaredClassMemberIndexes()
+
+//--------------------------------------------------
+export class RClassMember extends RModelBase {
+  entityId: number
+  declaredClassMemberId: number
+  name: string
+
+  constructor(init: RClassMemberInit) {
+    super()
+    this.entityId = init.entityId
+    this.declaredClassMemberId = init.declaredClassMemberId
+    this.name = init.name
+    RClassMemberIndexes.indexes.add(this)
+  }
+
+  get entity(): REntity {
+    return REntity.byId.get(this.entityId)
+  }
+
+  get classMember(): RDeclaredClassMember {
+    return RDeclaredClassMember.byId.get(this.declaredClassMemberId)
+  }
+
+  static get byId() {
+    return RClassMemberIndexes.byName.byId
+  }
+
+  static get byEntityAndName() {
+    return RClassMemberIndexes.byName.byEntityAndName
+  }
+}
+
+export interface RClassMemberInit {
+  entityId: number
+  declaredClassMemberId: number
+  name: string
+}
+
+function createRClassMemberIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RClassMember) => e.id),
+    byEntityAndName: manyHashIndex(
+      (e: RClassMember) => e.entityId,
+      () => uniqueHashIndex((e: RClassMember) => e.name)
+    ),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RClassMemberIndexes = createRClassMemberIndexes()
 
 //--------------------------------------------------
