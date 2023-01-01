@@ -1,7 +1,12 @@
 {
-  "RDeclaredProperty": {},
-  "REntity": {},
-  "REntityInheritance": {},
+  "RDeclaredMember": {
+  },
+  "REntity": {
+  },
+  "REntityInheritance": {
+  },
+  "RMember": {
+  },
   "RModel": {
     "1": {
       "id": 1,
@@ -16,5 +21,6 @@
       "packageId": null
     }
   },
-  "RProperty": {}
+  "RProperty": {
+  }
 }

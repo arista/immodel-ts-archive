@@ -25,7 +25,7 @@ export class HModelToRModel {
 
     this.resolveExtends()
     this.generateInheritance()
-    this.generateProperties()
+    this.generateMembers()
 
     return ret
   }
@@ -73,22 +73,24 @@ export class HModelToRModel {
     return ret
   }
 
-  fromHProperty(src: HM.HProperty, entity: RM.REntity): RM.RDeclaredProperty {
-    if (entity.declaredProperties.has(src.name)) {
+  fromHProperty(src: HM.HProperty, entity: RM.REntity) {
+    if (entity.declaredMembers.has(src.name)) {
       // FIXME - better error reporting
       throw new Error(
-        `Property ${src.name} is declared multiple times in entity ${entity.fullName}`
+        `Member ${src.name} is declared multiple times in entity ${entity.fullName}`
       )
     }
 
-    const ret = new RM.RDeclaredProperty({
-      entityId: entity.id,
-      name: src.name,
+    const p = new RM.RProperty({
       propertyType: src.propertyType,
       optional: src.optional,
     })
 
-    return ret
+    const dm = new RM.RDeclaredMember({
+      entityId: entity.id,
+      name: src.name,
+      propertyId: p.id,
+    })
   }
 
   toFullName(parentFullName: string | null, name: string | null): string {
@@ -167,33 +169,33 @@ export class HModelToRModel {
     }
   }
 
-  // Generates the full property list for each Entity from its
-  // declared properties, taking inheritance into account
-  generateProperties() {
+  // Generates the full member list for each Entity from its declared
+  // members, taking inheritance into account
+  generateMembers() {
     for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
       const entity = RM.REntity.byFullName.get(fullName)
-      this.generatePropertiesForEntity(entity)
+      this.generateMembersForEntity(entity)
     }
   }
 
-  generatePropertiesForEntity(e: RM.REntity) {
+  generateMembersForEntity(e: RM.REntity) {
     for (const ancestor of e.ancestors.all) {
-      const declaredProperties = ancestor.ancestor.declaredProperties
-      for (const name of declaredProperties.sortedKeys.all) {
-        const dp = declaredProperties.get(name)
+      const declaredMembers = ancestor.ancestor.declaredMembers
+      for (const name of declaredMembers.sortedKeys.all) {
+        const dm = declaredMembers.get(name)
 
-        if (e.properties.has(name)) {
-          const dp2 = e.declaredProperties.get(name)
+        if (e.members.has(name)) {
+          const dm2 = e.declaredMembers.get(name)
           // fIXME - better error handling
           throw new Error(
-            `Entity ${e.fullName} contains property ${name} multiple times in its inheritance chain (from ${dp2.entity.name} and ${dp.entity.name}`
+            `Entity ${e.fullName} contains member ${name} multiple times in its inheritance chain (from ${dm2.entity.name} and ${dm.entity.name}`
           )
         }
 
-        const p = new RM.RProperty({
+        const p = new RM.RMember({
           entityId: e.id,
-          declaredPropertyId: dp.id,
           name,
+          declaredMemberId: dm.id,
         })
       }
     }

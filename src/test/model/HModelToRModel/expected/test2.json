@@ -1,5 +1,6 @@
 {
-  "RDeclaredProperty": {},
+  "RDeclaredMember": {
+  },
   "REntity": {
     "3": {
       "extendsEntityId": null,
@@ -17,6 +18,8 @@
       "id": 4
     }
   },
+  "RMember": {
+  },
   "RModel": {
     "1": {
       "id": 1,
@@ -31,5 +34,6 @@
       "packageId": null
     }
   },
-  "RProperty": {}
+  "RProperty": {
+  }
 }

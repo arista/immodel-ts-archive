@@ -17,8 +17,9 @@ export function entitiesToJson() {
     REntity: entitiesByIdToJson(REntity.byId),
     RPackage: entitiesByIdToJson(RPackage.byId),
     REntityInheritance: entitiesByIdToJson(REntityInheritance.byId),
-    RDeclaredProperty: entitiesByIdToJson(RDeclaredProperty.byId),
     RProperty: entitiesByIdToJson(RProperty.byId),
+    RDeclaredMember: entitiesByIdToJson(RDeclaredMember.byId),
+    RMember: entitiesByIdToJson(RMember.byId),
   }
 }
 
@@ -28,8 +29,9 @@ export function clearEntities() {
   REntityIndexes = createREntityIndexes()
   RPackageIndexes = createRPackageIndexes()
   REntityInheritanceIndexes = createREntityInheritanceIndexes()
-  RDeclaredPropertyIndexes = createRDeclaredPropertyIndexes()
   RPropertyIndexes = createRPropertyIndexes()
+  RDeclaredMemberIndexes = createRDeclaredMemberIndexes()
+  RMemberIndexes = createRMemberIndexes()
 }
 
 export function entitiesByIdToJson<E>(ix: HashIndexWithSortedKeys<number, E>) {
@@ -129,12 +131,12 @@ export class REntity extends RModelBase {
     return REntity.byExtendsEntityId.get(this.id).toArray()
   }
 
-  get declaredProperties() {
-    return RDeclaredProperty.byEntityAndName.get(this.id)
+  get declaredMembers() {
+    return RDeclaredMember.byEntityAndName.get(this.id)
   }
 
-  get properties() {
-    return RProperty.byEntityAndName.get(this.id)
+  get members() {
+    return RMember.byEntityAndName.get(this.id)
   }
 
   get ancestors() {
@@ -322,101 +324,34 @@ function createREntityInheritanceIndexes() {
 let REntityInheritanceIndexes = createREntityInheritanceIndexes()
 
 //--------------------------------------------------
-export class RDeclaredProperty extends RModelBase {
-  entityId: number
-  name: string
-  propertyType: string
-  optional: boolean
-
-  constructor(init: RDeclaredPropertyInit) {
-    super()
-    this.entityId = init.entityId
-    this.name = init.name
-    this.propertyType = init.propertyType
-    this.optional = init.optional
-    RDeclaredPropertyIndexes.indexes.add(this)
-  }
-
-  get entity(): REntity {
-    return REntity.byId.get(this.entityId)
-  }
-
-  static get byId() {
-    return RDeclaredPropertyIndexes.byName.byId
-  }
-
-  static get byEntityAndName() {
-    return RDeclaredPropertyIndexes.byName.byEntityAndName
-  }
-}
-
-export interface RDeclaredPropertyInit {
-  entityId: number
-  name: string
-  propertyType: string
-  optional: boolean
-}
-
-function createRDeclaredPropertyIndexes() {
-  const byName = {
-    byId: uniqueHashIndex((e: RDeclaredProperty) => e.id),
-    byEntityAndName: manyHashIndex(
-      (e: RDeclaredProperty) => e.entityId,
-      () => uniqueHashIndex((e: RDeclaredProperty) => e.name)
-    ),
-  }
-  return {
-    byName,
-    indexes: indexes(Object.values(byName)),
-  }
-}
-
-let RDeclaredPropertyIndexes = createRDeclaredPropertyIndexes()
-
-//--------------------------------------------------
 export class RProperty extends RModelBase {
-  entityId: number
-  declaredPropertyId: number
-  name: string
+  propertyType: string
+  optional: boolean
 
   constructor(init: RPropertyInit) {
     super()
-    this.entityId = init.entityId
-    this.declaredPropertyId = init.declaredPropertyId
-    this.name = init.name
+    this.propertyType = init.propertyType
+    this.optional = init.optional
     RPropertyIndexes.indexes.add(this)
   }
 
-  get entity(): REntity {
-    return REntity.byId.get(this.entityId)
-  }
-
-  get property(): RDeclaredProperty {
-    return RDeclaredProperty.byId.get(this.declaredPropertyId)
+  get declaredMember(): RDeclaredMember {
+    return RDeclaredMember.byPropertyId.get(this.id)
   }
 
   static get byId() {
     return RPropertyIndexes.byName.byId
   }
-
-  static get byEntityAndName() {
-    return RPropertyIndexes.byName.byEntityAndName
-  }
 }
 
 export interface RPropertyInit {
-  entityId: number
-  declaredPropertyId: number
-  name: string
+  propertyType: string
+  optional: boolean
 }
 
 function createRPropertyIndexes() {
   const byName = {
     byId: uniqueHashIndex((e: RProperty) => e.id),
-    byEntityAndName: manyHashIndex(
-      (e: RProperty) => e.entityId,
-      () => uniqueHashIndex((e: RProperty) => e.name)
-    ),
   }
   return {
     byName,
@@ -425,5 +360,112 @@ function createRPropertyIndexes() {
 }
 
 let RPropertyIndexes = createRPropertyIndexes()
+
+//--------------------------------------------------
+export class RDeclaredMember extends RModelBase {
+  entityId: number
+  name: string
+  propertyId: number | null
+
+  constructor(init: RDeclaredMemberInit) {
+    super()
+    this.entityId = init.entityId
+    this.name = init.name
+    this.propertyId = init.propertyId
+    RDeclaredMemberIndexes.indexes.add(this)
+  }
+
+  get entity(): REntity {
+    return REntity.byId.get(this.entityId)
+  }
+
+  static get byId() {
+    return RDeclaredMemberIndexes.byName.byId
+  }
+
+  static get byEntityAndName() {
+    return RDeclaredMemberIndexes.byName.byEntityAndName
+  }
+
+  static get byPropertyId() {
+    return RDeclaredMemberIndexes.byName.byPropertyId
+  }
+}
+
+export interface RDeclaredMemberInit {
+  entityId: number
+  name: string
+  propertyId: number | null
+}
+
+function createRDeclaredMemberIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RDeclaredMember) => e.id),
+    byEntityAndName: manyHashIndex(
+      (e: RDeclaredMember) => e.entityId,
+      () => uniqueHashIndex((e: RDeclaredMember) => e.name)
+    ),
+    byPropertyId: uniqueHashIndex((e: RDeclaredMember) => e.propertyId),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RDeclaredMemberIndexes = createRDeclaredMemberIndexes()
+
+//--------------------------------------------------
+export class RMember extends RModelBase {
+  entityId: number
+  declaredMemberId: number
+  name: string
+
+  constructor(init: RMemberInit) {
+    super()
+    this.entityId = init.entityId
+    this.declaredMemberId = init.declaredMemberId
+    this.name = init.name
+    RMemberIndexes.indexes.add(this)
+  }
+
+  get entity(): REntity {
+    return REntity.byId.get(this.entityId)
+  }
+
+  get member(): RDeclaredMember {
+    return RDeclaredMember.byId.get(this.declaredMemberId)
+  }
+
+  static get byId() {
+    return RMemberIndexes.byName.byId
+  }
+
+  static get byEntityAndName() {
+    return RMemberIndexes.byName.byEntityAndName
+  }
+}
+
+export interface RMemberInit {
+  entityId: number
+  declaredMemberId: number
+  name: string
+}
+
+function createRMemberIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RMember) => e.id),
+    byEntityAndName: manyHashIndex(
+      (e: RMember) => e.entityId,
+      () => uniqueHashIndex((e: RMember) => e.name)
+    ),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RMemberIndexes = createRMemberIndexes()
 
 //--------------------------------------------------
