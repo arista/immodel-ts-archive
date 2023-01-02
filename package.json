@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "clean": "rm -rf dist",
-    "prettier": "npx prettier --write src/**/*.{ts,tsx,css,scss,html,json,js}",
+    "prettier": "npx prettier --write src",
     "tsc": "npx tsc",
     "tsc-watch": "npx tsc -w",
     "build": "npx rollup -c rollup.config.mjs",
