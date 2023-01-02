@@ -62,7 +62,7 @@
           "type": "IndexDecl"
         },
         {
-          "name": "i3",
+          "name": "i4",
           "properties": [
             {
               "name": "job",

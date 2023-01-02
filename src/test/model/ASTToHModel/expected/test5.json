@@ -3,6 +3,7 @@
     "entries": [
       {
         "extendsEntity": null,
+        "indexes": [],
         "name": "A1",
         "properties": [
           {
@@ -15,12 +16,14 @@
       },
       {
         "extendsEntity": "A1",
+        "indexes": [],
         "name": "A2",
         "properties": [],
         "type": "Entity"
       },
       {
         "extendsEntity": "A2",
+        "indexes": [],
         "name": "A3",
         "properties": [
           {

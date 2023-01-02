@@ -47,12 +47,12 @@ export interface ASTPropertyDecl {
 export interface ASTIndexDecl {
   type: "IndexDecl"
   name: string
-  properties?: Array<ASTIndexProperty>
+  properties: Array<ASTIndexProperty> | null
 }
 
 export interface ASTIndexProperty {
   name: string
-  params?: Array<ASTIndexPropertyParam>
+  params: Array<ASTIndexPropertyParam> | null
 }
 
 export type ASTIndexPropertyParam =

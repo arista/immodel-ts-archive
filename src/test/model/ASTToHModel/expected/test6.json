@@ -1,0 +1,105 @@
+{
+  "root": {
+    "entries": [
+      {
+        "extendsEntity": null,
+        "indexes": [
+          {
+            "name": "i1",
+            "properties": [
+              {
+                "indexType": "UniqueHash",
+                "nullPolicy": "IgnoreNull",
+                "propertyName": "name",
+                "sortDirection": "Ascending",
+                "withSortedKeys": false
+              }
+            ]
+          },
+          {
+            "name": "i2",
+            "properties": [
+              {
+                "indexType": "Sort",
+                "nullPolicy": "IgnoreNull",
+                "propertyName": "age",
+                "sortDirection": "Ascending",
+                "withSortedKeys": false
+              }
+            ]
+          },
+          {
+            "name": "i3",
+            "properties": [
+              {
+                "indexType": "Sort",
+                "nullPolicy": "IgnoreNull",
+                "propertyName": "age",
+                "sortDirection": "Descending",
+                "withSortedKeys": false
+              }
+            ]
+          },
+          {
+            "name": "i4",
+            "properties": [
+              {
+                "indexType": "Hash",
+                "nullPolicy": "NullLast",
+                "propertyName": "job",
+                "sortDirection": "Ascending",
+                "withSortedKeys": true
+              },
+              {
+                "indexType": "Hash",
+                "nullPolicy": "NullFirst",
+                "propertyName": "job",
+                "sortDirection": "Ascending",
+                "withSortedKeys": false
+              },
+              {
+                "indexType": "Sort",
+                "nullPolicy": "NullLast",
+                "propertyName": "age",
+                "sortDirection": "Ascending",
+                "withSortedKeys": false
+              },
+              {
+                "indexType": "Sort",
+                "nullPolicy": "IgnoreNull",
+                "propertyName": "address",
+                "sortDirection": "Ascending",
+                "withSortedKeys": false
+              }
+            ]
+          }
+        ],
+        "name": "A1",
+        "properties": [
+          {
+            "name": "name",
+            "optional": false,
+            "propertyType": "string"
+          },
+          {
+            "name": "age",
+            "optional": false,
+            "propertyType": "number"
+          },
+          {
+            "name": "address",
+            "optional": false,
+            "propertyType": "string"
+          },
+          {
+            "name": "job",
+            "optional": false,
+            "propertyType": "string"
+          }
+        ],
+        "type": "Entity"
+      }
+    ],
+    "type": "Package"
+  }
+}

@@ -17,6 +17,7 @@ export interface HEntity {
   name: string
   extendsEntity: string | null
   properties: Array<HProperty>
+  indexes: Array<HIndex>
 }
 
 export interface HProperty {
@@ -24,3 +25,22 @@ export interface HProperty {
   propertyType: string
   optional: boolean
 }
+
+export interface HIndex {
+  name: string
+  properties: Array<HIndexProperty>
+}
+
+export interface HIndexProperty {
+  propertyName: string
+  indexType: HIndexType
+  withSortedKeys: boolean
+  sortDirection: HIndexSortDirection
+  nullPolicy: HIndexNullPolicy
+}
+
+export type HIndexType = "Hash" | "UniqueHash" | "Sort"
+
+export type HIndexSortDirection = "Ascending" | "Descending"
+
+export type HIndexNullPolicy = "IgnoreNull" | "NullFirst" | "NullLast"

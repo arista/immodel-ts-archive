@@ -3,12 +3,14 @@
     "entries": [
       {
         "extendsEntity": null,
+        "indexes": [],
         "name": "abc",
         "properties": [],
         "type": "Entity"
       },
       {
         "extendsEntity": null,
+        "indexes": [],
         "name": "def",
         "properties": [],
         "type": "Entity"
