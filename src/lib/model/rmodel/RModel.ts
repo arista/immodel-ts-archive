@@ -22,6 +22,8 @@ export function entitiesToJson() {
     RMember: entitiesByIdToJson(RMember.byId),
     RDeclaredClassMember: entitiesByIdToJson(RDeclaredClassMember.byId),
     RClassMember: entitiesByIdToJson(RClassMember.byId),
+    RIndex: entitiesByIdToJson(RIndex.byId),
+    RIndexProperty: entitiesByIdToJson(RIndexProperty.byId),
   }
 }
 
@@ -36,6 +38,8 @@ export function clearEntities() {
   RMemberIndexes = createRMemberIndexes()
   RDeclaredClassMemberIndexes = createRDeclaredClassMemberIndexes()
   RClassMemberIndexes = createRClassMemberIndexes()
+  RIndexIndexes = createRIndexIndexes()
+  RIndexPropertyIndexes = createRIndexPropertyIndexes()
 }
 
 export function entitiesByIdToJson<E>(ix: HashIndexWithSortedKeys<number, E>) {
@@ -484,11 +488,13 @@ let RMemberIndexes = createRMemberIndexes()
 export class RDeclaredClassMember extends RModelBase {
   entityId: number
   name: string
+  indexId: number | null
 
   constructor(init: RDeclaredClassMemberInit) {
     super()
     this.entityId = init.entityId
     this.name = init.name
+    this.indexId = init.indexId
     RDeclaredClassMemberIndexes.indexes.add(this)
   }
 
@@ -503,11 +509,16 @@ export class RDeclaredClassMember extends RModelBase {
   static get byEntityAndName() {
     return RDeclaredClassMemberIndexes.byName.byEntityAndName
   }
+
+  static get byIndexId() {
+    return RDeclaredClassMemberIndexes.byName.byIndexId
+  }
 }
 
 export interface RDeclaredClassMemberInit {
   entityId: number
   name: string
+  indexId: number | null
 }
 
 function createRDeclaredClassMemberIndexes() {
@@ -517,6 +528,7 @@ function createRDeclaredClassMemberIndexes() {
       (e: RDeclaredClassMember) => e.entityId,
       () => uniqueHashIndex((e: RDeclaredClassMember) => e.name)
     ),
+    byIndexId: uniqueHashIndex((e: RDeclaredClassMember) => e.indexId),
   }
   return {
     byName,
@@ -578,5 +590,80 @@ function createRClassMemberIndexes() {
 }
 
 let RClassMemberIndexes = createRClassMemberIndexes()
+
+//--------------------------------------------------
+export class RIndex extends RModelBase {
+
+  constructor(init: RIndexInit) {
+    super()
+    RIndexIndexes.indexes.add(this)
+  }
+
+  get properties() {
+    return RIndexProperty.byIndexIdAndOrd.get(this.id)
+  }
+
+  get declaredClassMember(): RDeclaredClassMember {
+    return RDeclaredClassMember.byIndexId.get(this.id)
+  }
+
+  static get byId() {
+    return RIndexIndexes.byName.byId
+  }
+}
+
+export interface RIndexInit {
+}
+
+function createRIndexIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RIndex) => e.id),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RIndexIndexes = createRIndexIndexes()
+
+//--------------------------------------------------
+export class RIndexProperty extends RModelBase {
+  indexId: number
+  ord: number
+
+  constructor(init: RIndexPropertyInit) {
+    super()
+    this.indexId = init.indexId
+    this.ord = init.ord
+    RIndexPropertyIndexes.indexes.add(this)
+  }
+
+  static get byId() {
+    return RIndexPropertyIndexes.byName.byId
+  }
+
+  static get byIndexIdAndOrd() {
+    return RIndexPropertyIndexes.byName.byIndexIdAndOrd
+  }
+}
+
+export interface RIndexPropertyInit {
+  indexId: number
+  ord: number
+}
+
+function createRIndexPropertyIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RIndexProperty) => e.id),
+    byIndexIdAndOrd: manyHashIndex((e: RIndexProperty) => e.indexId, ()=>sortIndex((e:RIndexProperty)=>e.ord)),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RIndexPropertyIndexes = createRIndexPropertyIndexes()
 
 //--------------------------------------------------
