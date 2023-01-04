@@ -236,11 +236,16 @@ export class HModelToRModel {
         ord++
       }
 
-      // FIXME - check the index properties for the rules
-      //   all sort properties must be at the end
-      //   uniq hash must be the last property
+      const props = rindex.properties.toArray()
 
-      // FIXME - add uniqueifying property if necessary
+      if (!this.indexPropertiesMatchPattern(props)) {
+        // FIXME - better error message
+        throw new Error(
+          `The properties of index ${e.name}.${hindex.name} must either be all many hashes, or an optional set of many hashes followed by a single unique hash, or an optional set of many hashes followed by a set of sort indexes`
+        )
+      }
+
+      // FIXME - add final uniqueifying property if necessary
 
       if (e.declaredClassMembers.has(hindex.name)) {
         // FIXME - better error message
@@ -254,6 +259,81 @@ export class HModelToRModel {
         name: hindex.name,
         indexId: rindex.id,
       })
+    }
+  }
+
+  indexPropertiesMatchPattern(props: Array<RM.RIndexProperty>): boolean {
+    // The props must match one of these patterns:
+    //
+    // ManyHash+
+    // ManyHash* UniqHash
+    // ManyHash* Sort+
+
+    let s: number = 0
+    for (const p of props) {
+      const t = p.indexType
+      switch (s) {
+        // Start state
+        case 0: {
+          switch (t) {
+            case "ManyHash":
+              s = 1
+              break
+            case "UniqueHash":
+              s = 2
+              break
+            case "Sort":
+              s = 3
+              break
+          }
+          break
+        }
+        // Saw a ManyHash, followed by 0 or more ManyHash
+        case 1: {
+          switch (t) {
+            case "ManyHash":
+              s = 1
+              break
+            case "UniqueHash":
+              s = 2
+              break
+            case "Sort":
+              s = 3
+              break
+          }
+          break
+        }
+        // Saw 0 or more ManyHash, followed by UniqueHash
+        case 2: {
+          return false
+        }
+        // Saw 0 or more ManyHash, followed by 1 or more Sort
+        case 3: {
+          switch (t) {
+            case "ManyHash":
+              return false
+            case "UniqueHash":
+              return false
+            case "Sort":
+              s = 3
+              break
+          }
+          break
+        }
+      }
+    }
+
+    switch (s) {
+      case 0:
+        return false
+      case 1:
+        return true
+      case 2:
+        return true
+      case 3:
+        return true
+      default:
+        return false
     }
   }
 
