@@ -395,6 +395,10 @@ export class RDeclaredMember extends RModelBase {
     return REntity.byId.get(this.entityId)
   }
 
+  get property(): RProperty | null {
+    return this.propertyId == null ? null : RProperty.byId.get(this.propertyId)
+  }
+
   static get byId() {
     return RDeclaredMemberIndexes.byName.byId
   }
@@ -593,7 +597,6 @@ let RClassMemberIndexes = createRClassMemberIndexes()
 
 //--------------------------------------------------
 export class RIndex extends RModelBase {
-
   constructor(init: RIndexInit) {
     super()
     RIndexIndexes.indexes.add(this)
@@ -612,8 +615,7 @@ export class RIndex extends RModelBase {
   }
 }
 
-export interface RIndexInit {
-}
+export interface RIndexInit {}
 
 function createRIndexIndexes() {
   const byName = {
@@ -631,12 +633,26 @@ let RIndexIndexes = createRIndexIndexes()
 export class RIndexProperty extends RModelBase {
   indexId: number
   ord: number
+  propertyMemberId: number
+  indexType: RIndexType
+  withSortedKeys: boolean
+  sortDirection: RIndexSortDirection
+  nullPolicy: RIndexNullPolicy
 
   constructor(init: RIndexPropertyInit) {
     super()
     this.indexId = init.indexId
     this.ord = init.ord
+    this.propertyMemberId = init.propertyMemberId
+    this.indexType = init.indexType
+    this.withSortedKeys = init.withSortedKeys
+    this.sortDirection = init.sortDirection
+    this.nullPolicy = init.nullPolicy
     RIndexPropertyIndexes.indexes.add(this)
+  }
+
+  get propertyMember(): RMember {
+    return RMember.byId.get(this.propertyMemberId)
   }
 
   static get byId() {
@@ -651,12 +667,20 @@ export class RIndexProperty extends RModelBase {
 export interface RIndexPropertyInit {
   indexId: number
   ord: number
+  propertyMemberId: number
+  indexType: RIndexType
+  withSortedKeys: boolean
+  sortDirection: RIndexSortDirection
+  nullPolicy: RIndexNullPolicy
 }
 
 function createRIndexPropertyIndexes() {
   const byName = {
     byId: uniqueHashIndex((e: RIndexProperty) => e.id),
-    byIndexIdAndOrd: manyHashIndex((e: RIndexProperty) => e.indexId, ()=>sortIndex((e:RIndexProperty)=>e.ord)),
+    byIndexIdAndOrd: manyHashIndex(
+      (e: RIndexProperty) => e.indexId,
+      () => sortIndex((e: RIndexProperty) => e.ord)
+    ),
   }
   return {
     byName,
@@ -665,5 +689,11 @@ function createRIndexPropertyIndexes() {
 }
 
 let RIndexPropertyIndexes = createRIndexPropertyIndexes()
+
+export type RIndexType = "Hash" | "UniqueHash" | "Sort"
+
+export type RIndexSortDirection = "Ascending" | "Descending"
+
+export type RIndexNullPolicy = "IgnoreNull" | "NullFirst" | "NullLast"
 
 //--------------------------------------------------

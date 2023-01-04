@@ -33,6 +33,8 @@ describe("HModelToRModel", () => {
       runTest("test4.imm", "test4.json")
       // Properties
       runTest("test5.imm", "test5.json")
+      // Indexes
+      runTest("test6.imm", "test6.json")
     })
   })
 })

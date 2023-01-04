@@ -26,6 +26,8 @@ export class HModelToRModel {
     this.resolveExtends()
     this.generateInheritance()
     this.generateMembers()
+    this.generateIndexes()
+    this.generateClassMembers()
 
     return ret
   }
@@ -196,6 +198,95 @@ export class HModelToRModel {
           entityId: e.id,
           name,
           declaredMemberId: dm.id,
+        })
+      }
+    }
+  }
+
+  generateIndexes() {
+    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
+      const entity = RM.REntity.byFullName.get(fullName)
+      const hentity = notNull(this.HEntityByREntity.get(entity))
+      this.generateIndexesForEntity(hentity, entity)
+    }
+  }
+
+  generateIndexesForEntity(src: HM.HEntity, e: RM.REntity) {
+    for (const hindex of src.indexes) {
+      const rindex = new RM.RIndex({})
+      let ord: number = 0
+      for (const hprop of hindex.properties) {
+        const propName = hprop.propertyName
+        const propMember = this.getEntityPropertyMember(e, propName)
+        if (propMember == null) {
+          // FIXME - better error
+          throw new Error(
+            `Index ${src.name}.${hindex.name} references nonexistent property ${propName}`
+          )
+        }
+        const iprop = new RM.RIndexProperty({
+          indexId: rindex.id,
+          ord,
+          propertyMemberId: propMember.id,
+          indexType: hprop.indexType,
+          withSortedKeys: hprop.withSortedKeys,
+          sortDirection: hprop.sortDirection,
+          nullPolicy: hprop.nullPolicy,
+        })
+        ord++
+      }
+
+      if (e.declaredClassMembers.has(hindex.name)) {
+        // FIXME - better error message
+        throw new Error(
+          `Entity ${e.name} defines multiple class members named ${hindex.name}`
+        )
+      }
+
+      const dm = new RM.RDeclaredClassMember({
+        entityId: e.id,
+        name: hindex.name,
+        indexId: rindex.id,
+      })
+    }
+  }
+
+  getEntityPropertyMember(entity: RM.REntity, name: string): RM.RMember | null {
+    const member = entity.members.tryGet(name)
+    if (member == null) {
+      return null
+    }
+    if (member.member.property == null) {
+      return null
+    }
+    return member
+  }
+
+  generateClassMembers() {
+    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
+      const entity = RM.REntity.byFullName.get(fullName)
+      this.generateClassMembersForEntity(entity)
+    }
+  }
+
+  generateClassMembersForEntity(e: RM.REntity) {
+    for (const ancestor of e.ancestors.all) {
+      const declaredClassMembers = ancestor.ancestor.declaredClassMembers
+      for (const name of declaredClassMembers.sortedKeys.all) {
+        const dm = declaredClassMembers.get(name)
+
+        if (e.classMembers.has(name)) {
+          const dm2 = e.declaredClassMembers.get(name)
+          // fIXME - better error handling
+          throw new Error(
+            `Entity ${e.fullName} contains member ${name} multiple times in its inheritance chain (from ${dm2.entity.name} and ${dm.entity.name}`
+          )
+        }
+
+        const p = new RM.RClassMember({
+          entityId: e.id,
+          name,
+          declaredClassMemberId: dm.id,
         })
       }
     }

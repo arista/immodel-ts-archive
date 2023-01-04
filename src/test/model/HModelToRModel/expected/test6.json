@@ -1,0 +1,245 @@
+{
+  "RClassMember": {
+    "32": {
+      "declaredClassMemberId": 19,
+      "entityId": 3,
+      "id": 32,
+      "name": "i1"
+    },
+    "33": {
+      "declaredClassMemberId": 22,
+      "entityId": 3,
+      "id": 33,
+      "name": "i2"
+    },
+    "34": {
+      "declaredClassMemberId": 25,
+      "entityId": 3,
+      "id": 34,
+      "name": "i3"
+    },
+    "35": {
+      "declaredClassMemberId": 31,
+      "entityId": 3,
+      "id": 35,
+      "name": "i4"
+    }
+  },
+  "RDeclaredClassMember": {
+    "19": {
+      "entityId": 3,
+      "id": 19,
+      "indexId": 17,
+      "name": "i1"
+    },
+    "22": {
+      "entityId": 3,
+      "id": 22,
+      "indexId": 20,
+      "name": "i2"
+    },
+    "25": {
+      "entityId": 3,
+      "id": 25,
+      "indexId": 23,
+      "name": "i3"
+    },
+    "31": {
+      "entityId": 3,
+      "id": 31,
+      "indexId": 26,
+      "name": "i4"
+    }
+  },
+  "RDeclaredMember": {
+    "11": {
+      "entityId": 3,
+      "id": 11,
+      "name": "job",
+      "propertyId": 10
+    },
+    "5": {
+      "entityId": 3,
+      "id": 5,
+      "name": "name",
+      "propertyId": 4
+    },
+    "7": {
+      "entityId": 3,
+      "id": 7,
+      "name": "age",
+      "propertyId": 6
+    },
+    "9": {
+      "entityId": 3,
+      "id": 9,
+      "name": "address",
+      "propertyId": 8
+    }
+  },
+  "REntity": {
+    "3": {
+      "extendsEntityId": null,
+      "fullName": "A1",
+      "id": 3,
+      "name": "A1",
+      "packageId": 2
+    }
+  },
+  "REntityInheritance": {
+    "12": {
+      "ancestorId": 3,
+      "descendantId": 3,
+      "distance": 0,
+      "id": 12
+    }
+  },
+  "RIndex": {
+    "17": {
+      "id": 17
+    },
+    "20": {
+      "id": 20
+    },
+    "23": {
+      "id": 23
+    },
+    "26": {
+      "id": 26
+    }
+  },
+  "RIndexProperty": {
+    "18": {
+      "id": 18,
+      "indexId": 17,
+      "indexType": "UniqueHash",
+      "nullPolicy": "IgnoreNull",
+      "ord": 0,
+      "propertyMemberId": 16,
+      "sortDirection": "Ascending",
+      "withSortedKeys": false
+    },
+    "21": {
+      "id": 21,
+      "indexId": 20,
+      "indexType": "Sort",
+      "nullPolicy": "IgnoreNull",
+      "ord": 0,
+      "propertyMemberId": 14,
+      "sortDirection": "Ascending",
+      "withSortedKeys": false
+    },
+    "24": {
+      "id": 24,
+      "indexId": 23,
+      "indexType": "Sort",
+      "nullPolicy": "IgnoreNull",
+      "ord": 0,
+      "propertyMemberId": 14,
+      "sortDirection": "Descending",
+      "withSortedKeys": false
+    },
+    "27": {
+      "id": 27,
+      "indexId": 26,
+      "indexType": "Hash",
+      "nullPolicy": "NullLast",
+      "ord": 0,
+      "propertyMemberId": 15,
+      "sortDirection": "Ascending",
+      "withSortedKeys": true
+    },
+    "28": {
+      "id": 28,
+      "indexId": 26,
+      "indexType": "Hash",
+      "nullPolicy": "NullFirst",
+      "ord": 1,
+      "propertyMemberId": 15,
+      "sortDirection": "Ascending",
+      "withSortedKeys": false
+    },
+    "29": {
+      "id": 29,
+      "indexId": 26,
+      "indexType": "Sort",
+      "nullPolicy": "NullLast",
+      "ord": 2,
+      "propertyMemberId": 14,
+      "sortDirection": "Ascending",
+      "withSortedKeys": false
+    },
+    "30": {
+      "id": 30,
+      "indexId": 26,
+      "indexType": "Sort",
+      "nullPolicy": "IgnoreNull",
+      "ord": 3,
+      "propertyMemberId": 13,
+      "sortDirection": "Ascending",
+      "withSortedKeys": false
+    }
+  },
+  "RMember": {
+    "13": {
+      "declaredMemberId": 9,
+      "entityId": 3,
+      "id": 13,
+      "name": "address"
+    },
+    "14": {
+      "declaredMemberId": 7,
+      "entityId": 3,
+      "id": 14,
+      "name": "age"
+    },
+    "15": {
+      "declaredMemberId": 11,
+      "entityId": 3,
+      "id": 15,
+      "name": "job"
+    },
+    "16": {
+      "declaredMemberId": 5,
+      "entityId": 3,
+      "id": 16,
+      "name": "name"
+    }
+  },
+  "RModel": {
+    "1": {
+      "id": 1,
+      "rootPackageId": 2
+    }
+  },
+  "RPackage": {
+    "2": {
+      "fullName": "<root>",
+      "id": 2,
+      "name": "<root>",
+      "packageId": null
+    }
+  },
+  "RProperty": {
+    "10": {
+      "id": 10,
+      "optional": false,
+      "propertyType": "string"
+    },
+    "4": {
+      "id": 4,
+      "optional": false,
+      "propertyType": "string"
+    },
+    "6": {
+      "id": 6,
+      "optional": false,
+      "propertyType": "number"
+    },
+    "8": {
+      "id": 8,
+      "optional": false,
+      "propertyType": "string"
+    }
+  }
+}
