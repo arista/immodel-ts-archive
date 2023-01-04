@@ -39,7 +39,7 @@ export interface HIndexProperty {
   nullPolicy: HIndexNullPolicy
 }
 
-export type HIndexType = "Hash" | "UniqueHash" | "Sort"
+export type HIndexType = "ManyHash" | "UniqueHash" | "Sort"
 
 export type HIndexSortDirection = "Ascending" | "Descending"
 

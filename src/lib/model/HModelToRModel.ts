@@ -236,6 +236,12 @@ export class HModelToRModel {
         ord++
       }
 
+      // FIXME - check the index properties for the rules
+      //   all sort properties must be at the end
+      //   uniq hash must be the last property
+
+      // FIXME - add uniqueifying property if necessary
+
       if (e.declaredClassMembers.has(hindex.name)) {
         // FIXME - better error message
         throw new Error(

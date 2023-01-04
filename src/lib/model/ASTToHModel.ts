@@ -136,11 +136,10 @@ export class ASTToHModel {
       }
     }
 
-    let indexType: HM.HIndexType = "Hash"
+    let indexType: HM.HIndexType = "ManyHash"
     if (!sortKeys && (asc || desc)) {
       indexType = "Sort"
-    }
-    else if (uniq) {
+    } else if (uniq) {
       indexType = "UniqueHash"
     }
 
@@ -168,7 +167,9 @@ export class ASTToHModel {
     }
     if (hash && !sortKeys && (asc || desc)) {
       // FIXME - error message
-      throw new Error(`A hash index may not specify asc or desc unless sort-keys is also specified`)
+      throw new Error(
+        `A hash index may not specify asc or desc unless sort-keys is also specified`
+      )
     }
     if (desc) {
       sortDirection = "Descending"

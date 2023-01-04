@@ -690,7 +690,7 @@ function createRIndexPropertyIndexes() {
 
 let RIndexPropertyIndexes = createRIndexPropertyIndexes()
 
-export type RIndexType = "Hash" | "UniqueHash" | "Sort"
+export type RIndexType = "ManyHash" | "UniqueHash" | "Sort"
 
 export type RIndexSortDirection = "Ascending" | "Descending"
 

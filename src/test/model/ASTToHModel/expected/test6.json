@@ -20,7 +20,7 @@
             "name": "i2",
             "properties": [
               {
-                "indexType": "Hash",
+                "indexType": "ManyHash",
                 "nullPolicy": "IgnoreNull",
                 "propertyName": "age",
                 "sortDirection": "Ascending",
@@ -44,28 +44,28 @@
             "name": "i4",
             "properties": [
               {
-                "indexType": "Hash",
+                "indexType": "ManyHash",
                 "nullPolicy": "NullLast",
                 "propertyName": "job",
                 "sortDirection": "Ascending",
                 "withSortedKeys": true
               },
               {
-                "indexType": "Hash",
+                "indexType": "ManyHash",
                 "nullPolicy": "NullFirst",
                 "propertyName": "job",
                 "sortDirection": "Ascending",
                 "withSortedKeys": false
               },
               {
-                "indexType": "Hash",
+                "indexType": "ManyHash",
                 "nullPolicy": "NullLast",
                 "propertyName": "age",
                 "sortDirection": "Ascending",
                 "withSortedKeys": false
               },
               {
-                "indexType": "Hash",
+                "indexType": "ManyHash",
                 "nullPolicy": "IgnoreNull",
                 "propertyName": "address",
                 "sortDirection": "Ascending",
