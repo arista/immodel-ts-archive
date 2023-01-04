@@ -32,23 +32,24 @@ export class HModelToRModel {
     return ret
   }
 
-  fromHPackage(src: HM.HPackage, parentFullName: string | null): RM.RPackage {
+  fromHPackage(src: HM.HPackage, parent: RM.RPackage|null): RM.RPackage {
     const name = src.name == null ? "<root>" : src.name
+    // FIXME - test that the name isn't already PackageMember of the parent
+    const parentFullName = (parent == null) ? null : parent.fullName
+    const parentPackageId = (parent == null) ? null : parent.id
     const fullName = this.toFullName(parentFullName, name)
-    const init = {name, fullName}
+    const init = {name, fullName, packageId: parentPackageId}
     const ret = new RM.RPackage(init)
 
     if (src.entries != null) {
       for (const entry of src.entries) {
         switch (entry.type) {
           case "Package": {
-            const e = this.fromHPackage(entry, fullName)
-            e.package = ret
+            const e = this.fromHPackage(entry, ret)
             break
           }
           case "Entity": {
-            const e = this.fromHEntity(entry, fullName)
-            e.package = ret
+            const e = this.fromHEntity(entry, ret)
             break
           }
           default:
@@ -61,10 +62,11 @@ export class HModelToRModel {
     return ret
   }
 
-  fromHEntity(src: HM.HEntity, parentFullName: string | null): RM.REntity {
+  fromHEntity(src: HM.HEntity, parent: RM.RPackage): RM.REntity {
     const name = src.name
-    const fullName = this.toFullName(parentFullName, name)
-    const init = {name, fullName}
+    // FIXME - test that the name isn't already PackageMember of the parent
+    const fullName = this.toFullName(parent.fullName, name)
+    const init = {name, fullName, packageId: parent.id}
     const ret = new RM.REntity(init)
 
     for (const psrc of src.properties) {

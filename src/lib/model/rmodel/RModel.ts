@@ -110,23 +110,20 @@ let RModelIndexes = createRModelIndexes()
 //--------------------------------------------------
 export class REntity extends RModelBase {
   name: string
-  packageId: number | null = null
+  packageId: number
   fullName: string
   extendsEntityId: number | null = null
 
   constructor(init: REntityInit) {
     super()
     this.name = init.name
+    this.packageId = init.packageId
     this.fullName = init.fullName
     REntityIndexes.indexes.add(this)
   }
 
-  get package(): RPackage | null {
-    return this.packageId ? RPackage.byId.get(this.packageId) : null
-  }
-
-  set package(val: RPackage | null) {
-    this.update(() => (this.packageId = val == null ? null : val.id))
+  get package(): RPackage {
+    return RPackage.byId.get(this.packageId)
   }
 
   get extendsEntity(): REntity | null {
@@ -188,6 +185,7 @@ export class REntity extends RModelBase {
 
 export interface REntityInit {
   name: string
+  packageId: number
   fullName: string
 }
 
@@ -221,16 +219,13 @@ export class RPackage extends RModelBase {
   constructor(init: RPackageInit) {
     super()
     this.name = init.name
+    this.packageId = init.packageId
     this.fullName = init.fullName
     RPackageIndexes.indexes.add(this)
   }
 
   get package(): RPackage | null {
     return this.packageId ? RPackage.byId.get(this.packageId) : null
-  }
-
-  set package(val: RPackage | null) {
-    this.update(() => (this.packageId = val == null ? null : val.id))
   }
 
   get members() {
@@ -264,6 +259,7 @@ export class RPackage extends RModelBase {
 
 export interface RPackageInit {
   name: string
+  packageId: number | null
   fullName: string
 }
 
@@ -307,7 +303,7 @@ export class RPackageMember extends RModelBase {
   }
 
   static get byId() {
-    return RPackageIndexes.byName.byId
+    return RPackageMemberIndexes.byName.byId
   }
 
   get package(): RPackage | null {

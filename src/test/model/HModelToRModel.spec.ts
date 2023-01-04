@@ -6,7 +6,7 @@ describe("HModelToRModel", () => {
   describe("convertHModelToRModel", () => {
     it("should correctly parse various inputs", () => {
       const helper = new OutputTestHelper({
-        outputDir: "build/test/model/ASTTOHModel",
+        outputDir: "build/test/model/HModelToRModel",
         expectedDir: "src/test/model/HModelToRModel/expected",
       })
       const srcDir = "src/test/model/HModelToRModel"

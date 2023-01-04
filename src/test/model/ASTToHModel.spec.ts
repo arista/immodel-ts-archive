@@ -6,7 +6,7 @@ describe("ASTToHModel", () => {
   describe("parser", () => {
     it("should correctly parse various inputs", () => {
       const helper = new OutputTestHelper({
-        outputDir: "build/test/model/ASTTOHModel",
+        outputDir: "build/test/model/ASTToHModel",
         expectedDir: "src/test/model/ASTToHModel/expected",
       })
       const srcDir = "src/test/model/ASTToHModel"
