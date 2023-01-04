@@ -1,53 +1,53 @@
 {
   "RClassMember": {
-    "32": {
-      "declaredClassMemberId": 19,
-      "entityId": 3,
-      "id": 32,
-      "name": "i1"
-    },
     "33": {
-      "declaredClassMemberId": 22,
+      "declaredClassMemberId": 20,
       "entityId": 3,
       "id": 33,
-      "name": "i2"
+      "name": "i1"
     },
     "34": {
-      "declaredClassMemberId": 25,
+      "declaredClassMemberId": 23,
       "entityId": 3,
       "id": 34,
-      "name": "i3"
+      "name": "i2"
     },
     "35": {
-      "declaredClassMemberId": 31,
+      "declaredClassMemberId": 26,
       "entityId": 3,
       "id": 35,
+      "name": "i3"
+    },
+    "36": {
+      "declaredClassMemberId": 32,
+      "entityId": 3,
+      "id": 36,
       "name": "i4"
     }
   },
   "RDeclaredClassMember": {
-    "19": {
+    "20": {
       "entityId": 3,
-      "id": 19,
-      "indexId": 17,
+      "id": 20,
+      "indexId": 18,
       "name": "i1"
     },
-    "22": {
+    "23": {
       "entityId": 3,
-      "id": 22,
-      "indexId": 20,
+      "id": 23,
+      "indexId": 21,
       "name": "i2"
     },
-    "25": {
+    "26": {
       "entityId": 3,
-      "id": 25,
-      "indexId": 23,
+      "id": 26,
+      "indexId": 24,
       "name": "i3"
     },
-    "31": {
+    "32": {
       "entityId": 3,
-      "id": 31,
-      "indexId": 26,
+      "id": 32,
+      "indexId": 27,
       "name": "i4"
     }
   },
@@ -87,122 +87,122 @@
     }
   },
   "REntityInheritance": {
-    "12": {
+    "13": {
       "ancestorId": 3,
       "descendantId": 3,
       "distance": 0,
-      "id": 12
+      "id": 13
     }
   },
   "RIndex": {
-    "17": {
-      "id": 17
+    "18": {
+      "id": 18
     },
-    "20": {
-      "id": 20
+    "21": {
+      "id": 21
     },
-    "23": {
-      "id": 23
+    "24": {
+      "id": 24
     },
-    "26": {
-      "id": 26
+    "27": {
+      "id": 27
     }
   },
   "RIndexProperty": {
-    "18": {
-      "id": 18,
-      "indexId": 17,
+    "19": {
+      "id": 19,
+      "indexId": 18,
       "indexType": "UniqueHash",
       "nullPolicy": "IgnoreNull",
       "ord": 0,
-      "propertyMemberId": 16,
+      "propertyMemberId": 17,
       "sortDirection": "Ascending",
       "withSortedKeys": false
     },
-    "21": {
-      "id": 21,
-      "indexId": 20,
+    "22": {
+      "id": 22,
+      "indexId": 21,
       "indexType": "ManyHash",
       "nullPolicy": "IgnoreNull",
       "ord": 0,
-      "propertyMemberId": 14,
+      "propertyMemberId": 15,
       "sortDirection": "Ascending",
       "withSortedKeys": false
     },
-    "24": {
-      "id": 24,
-      "indexId": 23,
+    "25": {
+      "id": 25,
+      "indexId": 24,
       "indexType": "Sort",
       "nullPolicy": "IgnoreNull",
       "ord": 0,
-      "propertyMemberId": 14,
+      "propertyMemberId": 15,
       "sortDirection": "Descending",
       "withSortedKeys": false
     },
-    "27": {
-      "id": 27,
-      "indexId": 26,
+    "28": {
+      "id": 28,
+      "indexId": 27,
       "indexType": "ManyHash",
       "nullPolicy": "NullLast",
       "ord": 0,
-      "propertyMemberId": 15,
+      "propertyMemberId": 16,
       "sortDirection": "Ascending",
       "withSortedKeys": true
     },
-    "28": {
-      "id": 28,
-      "indexId": 26,
+    "29": {
+      "id": 29,
+      "indexId": 27,
       "indexType": "ManyHash",
       "nullPolicy": "NullFirst",
       "ord": 1,
-      "propertyMemberId": 15,
-      "sortDirection": "Ascending",
-      "withSortedKeys": false
-    },
-    "29": {
-      "id": 29,
-      "indexId": 26,
-      "indexType": "ManyHash",
-      "nullPolicy": "NullLast",
-      "ord": 2,
-      "propertyMemberId": 14,
+      "propertyMemberId": 16,
       "sortDirection": "Ascending",
       "withSortedKeys": false
     },
     "30": {
       "id": 30,
-      "indexId": 26,
+      "indexId": 27,
+      "indexType": "ManyHash",
+      "nullPolicy": "NullLast",
+      "ord": 2,
+      "propertyMemberId": 15,
+      "sortDirection": "Ascending",
+      "withSortedKeys": false
+    },
+    "31": {
+      "id": 31,
+      "indexId": 27,
       "indexType": "ManyHash",
       "nullPolicy": "IgnoreNull",
       "ord": 3,
-      "propertyMemberId": 13,
+      "propertyMemberId": 14,
       "sortDirection": "Ascending",
       "withSortedKeys": false
     }
   },
   "RMember": {
-    "13": {
+    "14": {
       "declaredMemberId": 9,
       "entityId": 3,
-      "id": 13,
+      "id": 14,
       "name": "address"
     },
-    "14": {
+    "15": {
       "declaredMemberId": 7,
       "entityId": 3,
-      "id": 14,
+      "id": 15,
       "name": "age"
     },
-    "15": {
+    "16": {
       "declaredMemberId": 11,
       "entityId": 3,
-      "id": 15,
+      "id": 16,
       "name": "job"
     },
-    "16": {
+    "17": {
       "declaredMemberId": 5,
       "entityId": 3,
-      "id": 16,
+      "id": 17,
       "name": "name"
     }
   },
@@ -221,6 +221,14 @@
     }
   },
   "RPackageMember": {
+    "12": {
+      "entityId": 3,
+      "fullName": "A1",
+      "id": 12,
+      "name": "A1",
+      "packageId": null,
+      "parentPackageId": 2
+    }
   },
   "RProperty": {
     "10": {

@@ -5,28 +5,28 @@
   },
   "RDeclaredMember": {
     "11": {
-      "entityId": 7,
+      "entityId": 9,
       "id": 11,
-      "name": "p2_a3",
+      "name": "p1_a3",
       "propertyId": 10
     },
     "13": {
-      "entityId": 7,
+      "entityId": 9,
       "id": 13,
-      "name": "p3_a3",
+      "name": "p2_a3",
       "propertyId": 12
+    },
+    "15": {
+      "entityId": 9,
+      "id": 15,
+      "name": "p3_a3",
+      "propertyId": 14
     },
     "5": {
       "entityId": 3,
       "id": 5,
       "name": "p1_a1",
       "propertyId": 4
-    },
-    "9": {
-      "entityId": 7,
-      "id": 9,
-      "name": "p1_a3",
-      "propertyId": 8
     }
   },
   "REntity": {
@@ -37,57 +37,57 @@
       "name": "A1",
       "packageId": 2
     },
-    "6": {
+    "7": {
       "extendsEntityId": 3,
       "fullName": "A2",
-      "id": 6,
+      "id": 7,
       "name": "A2",
       "packageId": 2
     },
-    "7": {
-      "extendsEntityId": 6,
+    "9": {
+      "extendsEntityId": 7,
       "fullName": "A3",
-      "id": 7,
+      "id": 9,
       "name": "A3",
       "packageId": 2
     }
   },
   "REntityInheritance": {
-    "14": {
+    "17": {
       "ancestorId": 3,
       "descendantId": 3,
-      "distance": 0,
-      "id": 14
-    },
-    "15": {
-      "ancestorId": 6,
-      "descendantId": 6,
-      "distance": 0,
-      "id": 15
-    },
-    "16": {
-      "ancestorId": 3,
-      "descendantId": 6,
-      "distance": 1,
-      "id": 16
-    },
-    "17": {
-      "ancestorId": 7,
-      "descendantId": 7,
       "distance": 0,
       "id": 17
     },
     "18": {
-      "ancestorId": 6,
+      "ancestorId": 7,
       "descendantId": 7,
-      "distance": 1,
+      "distance": 0,
       "id": 18
     },
     "19": {
       "ancestorId": 3,
       "descendantId": 7,
-      "distance": 2,
+      "distance": 1,
       "id": 19
+    },
+    "20": {
+      "ancestorId": 9,
+      "descendantId": 9,
+      "distance": 0,
+      "id": 20
+    },
+    "21": {
+      "ancestorId": 7,
+      "descendantId": 9,
+      "distance": 1,
+      "id": 21
+    },
+    "22": {
+      "ancestorId": 3,
+      "descendantId": 9,
+      "distance": 2,
+      "id": 22
     }
   },
   "RIndex": {
@@ -95,40 +95,40 @@
   "RIndexProperty": {
   },
   "RMember": {
-    "20": {
+    "23": {
       "declaredMemberId": 5,
       "entityId": 3,
-      "id": 20,
-      "name": "p1_a1"
-    },
-    "21": {
-      "declaredMemberId": 5,
-      "entityId": 6,
-      "id": 21,
-      "name": "p1_a1"
-    },
-    "22": {
-      "declaredMemberId": 9,
-      "entityId": 7,
-      "id": 22,
-      "name": "p1_a3"
-    },
-    "23": {
-      "declaredMemberId": 11,
-      "entityId": 7,
       "id": 23,
-      "name": "p2_a3"
+      "name": "p1_a1"
     },
     "24": {
-      "declaredMemberId": 13,
-      "entityId": 7,
-      "id": 24,
-      "name": "p3_a3"
-    },
-    "25": {
       "declaredMemberId": 5,
       "entityId": 7,
+      "id": 24,
+      "name": "p1_a1"
+    },
+    "25": {
+      "declaredMemberId": 11,
+      "entityId": 9,
       "id": 25,
+      "name": "p1_a3"
+    },
+    "26": {
+      "declaredMemberId": 13,
+      "entityId": 9,
+      "id": 26,
+      "name": "p2_a3"
+    },
+    "27": {
+      "declaredMemberId": 15,
+      "entityId": 9,
+      "id": 27,
+      "name": "p3_a3"
+    },
+    "28": {
+      "declaredMemberId": 5,
+      "entityId": 9,
+      "id": 28,
       "name": "p1_a1"
     }
   },
@@ -147,15 +147,44 @@
     }
   },
   "RPackageMember": {
+    "16": {
+      "entityId": 9,
+      "fullName": "A3",
+      "id": 16,
+      "name": "A3",
+      "packageId": null,
+      "parentPackageId": 2
+    },
+    "6": {
+      "entityId": 3,
+      "fullName": "A1",
+      "id": 6,
+      "name": "A1",
+      "packageId": null,
+      "parentPackageId": 2
+    },
+    "8": {
+      "entityId": 7,
+      "fullName": "A2",
+      "id": 8,
+      "name": "A2",
+      "packageId": null,
+      "parentPackageId": 2
+    }
   },
   "RProperty": {
     "10": {
       "id": 10,
-      "optional": true,
-      "propertyType": "string"
+      "optional": false,
+      "propertyType": "number"
     },
     "12": {
       "id": 12,
+      "optional": true,
+      "propertyType": "string"
+    },
+    "14": {
+      "id": 14,
       "optional": false,
       "propertyType": "a.A1"
     },
@@ -163,11 +192,6 @@
       "id": 4,
       "optional": false,
       "propertyType": "boolean"
-    },
-    "8": {
-      "id": 8,
-      "optional": false,
-      "propertyType": "number"
     }
   }
 }

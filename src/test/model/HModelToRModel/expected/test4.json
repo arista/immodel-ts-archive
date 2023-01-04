@@ -6,12 +6,19 @@
   "RDeclaredMember": {
   },
   "REntity": {
-    "10": {
+    "12": {
+      "extendsEntityId": 15,
+      "fullName": "nest2.def",
+      "id": 12,
+      "name": "def",
+      "packageId": 11
+    },
+    "15": {
       "extendsEntityId": null,
       "fullName": "nest2.nest3.ghi",
-      "id": 10,
+      "id": 15,
       "name": "ghi",
-      "packageId": 9
+      "packageId": 14
     },
     "3": {
       "extendsEntityId": null,
@@ -20,70 +27,63 @@
       "name": "abc",
       "packageId": 2
     },
-    "5": {
+    "6": {
       "extendsEntityId": null,
       "fullName": "nest1.def",
-      "id": 5,
-      "name": "def",
-      "packageId": 4
-    },
-    "6": {
-      "extendsEntityId": 5,
-      "fullName": "nest1.ghi",
       "id": 6,
-      "name": "ghi",
-      "packageId": 4
+      "name": "def",
+      "packageId": 5
     },
     "8": {
-      "extendsEntityId": 10,
-      "fullName": "nest2.def",
+      "extendsEntityId": 6,
+      "fullName": "nest1.ghi",
       "id": 8,
-      "name": "def",
-      "packageId": 7
+      "name": "ghi",
+      "packageId": 5
     }
   },
   "REntityInheritance": {
-    "11": {
+    "19": {
       "ancestorId": 3,
       "descendantId": 3,
       "distance": 0,
-      "id": 11
+      "id": 19
     },
-    "12": {
-      "ancestorId": 5,
-      "descendantId": 5,
-      "distance": 0,
-      "id": 12
-    },
-    "13": {
+    "20": {
       "ancestorId": 6,
       "descendantId": 6,
       "distance": 0,
-      "id": 13
+      "id": 20
     },
-    "14": {
-      "ancestorId": 5,
-      "descendantId": 6,
-      "distance": 1,
-      "id": 14
-    },
-    "15": {
+    "21": {
       "ancestorId": 8,
       "descendantId": 8,
       "distance": 0,
-      "id": 15
+      "id": 21
     },
-    "16": {
-      "ancestorId": 10,
+    "22": {
+      "ancestorId": 6,
       "descendantId": 8,
       "distance": 1,
-      "id": 16
+      "id": 22
     },
-    "17": {
-      "ancestorId": 10,
-      "descendantId": 10,
+    "23": {
+      "ancestorId": 12,
+      "descendantId": 12,
       "distance": 0,
-      "id": 17
+      "id": 23
+    },
+    "24": {
+      "ancestorId": 15,
+      "descendantId": 12,
+      "distance": 1,
+      "id": 24
+    },
+    "25": {
+      "ancestorId": 15,
+      "descendantId": 15,
+      "distance": 0,
+      "id": 25
     }
   },
   "RIndex": {
@@ -99,32 +99,96 @@
     }
   },
   "RPackage": {
+    "11": {
+      "fullName": "nest2",
+      "id": 11,
+      "name": "nest2",
+      "packageId": 2
+    },
+    "14": {
+      "fullName": "nest2.nest3",
+      "id": 14,
+      "name": "nest3",
+      "packageId": 11
+    },
     "2": {
       "fullName": "<root>",
       "id": 2,
       "name": "<root>",
       "packageId": null
     },
-    "4": {
+    "5": {
       "fullName": "nest1",
-      "id": 4,
+      "id": 5,
       "name": "nest1",
       "packageId": 2
-    },
-    "7": {
-      "fullName": "nest2",
-      "id": 7,
-      "name": "nest2",
-      "packageId": 2
-    },
-    "9": {
-      "fullName": "nest2.nest3",
-      "id": 9,
-      "name": "nest3",
-      "packageId": 7
     }
   },
   "RPackageMember": {
+    "10": {
+      "entityId": null,
+      "fullName": "nest1",
+      "id": 10,
+      "name": "nest1",
+      "packageId": 5,
+      "parentPackageId": 2
+    },
+    "13": {
+      "entityId": 12,
+      "fullName": "nest2.def",
+      "id": 13,
+      "name": "def",
+      "packageId": null,
+      "parentPackageId": 11
+    },
+    "16": {
+      "entityId": 15,
+      "fullName": "nest2.nest3.ghi",
+      "id": 16,
+      "name": "ghi",
+      "packageId": null,
+      "parentPackageId": 14
+    },
+    "17": {
+      "entityId": null,
+      "fullName": "nest2.nest3",
+      "id": 17,
+      "name": "nest3",
+      "packageId": 14,
+      "parentPackageId": 11
+    },
+    "18": {
+      "entityId": null,
+      "fullName": "nest2",
+      "id": 18,
+      "name": "nest2",
+      "packageId": 11,
+      "parentPackageId": 2
+    },
+    "4": {
+      "entityId": 3,
+      "fullName": "abc",
+      "id": 4,
+      "name": "abc",
+      "packageId": null,
+      "parentPackageId": 2
+    },
+    "7": {
+      "entityId": 6,
+      "fullName": "nest1.def",
+      "id": 7,
+      "name": "def",
+      "packageId": null,
+      "parentPackageId": 5
+    },
+    "9": {
+      "entityId": 8,
+      "fullName": "nest1.ghi",
+      "id": 9,
+      "name": "ghi",
+      "packageId": null,
+      "parentPackageId": 5
+    }
   },
   "RProperty": {
   }

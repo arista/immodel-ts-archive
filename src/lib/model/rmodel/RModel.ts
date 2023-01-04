@@ -285,8 +285,8 @@ export class RPackageMember extends RModelBase {
   name: string
   parentPackageId: number
   fullName: string
-  packageId: number|null
-  entityId: number|null
+  packageId: number | null
+  entityId: number | null
 
   constructor(init: RPackageMemberInit) {
     super()
@@ -307,11 +307,11 @@ export class RPackageMember extends RModelBase {
   }
 
   get package(): RPackage | null {
-    return (this.packageId == null) ? null : RPackage.byId.get(this.packageId)
+    return this.packageId == null ? null : RPackage.byId.get(this.packageId)
   }
 
   get entity(): REntity | null {
-    return (this.entityId == null) ? null : REntity.byId.get(this.entityId)
+    return this.entityId == null ? null : REntity.byId.get(this.entityId)
   }
 
   static get byParentPackageId() {
@@ -331,8 +331,8 @@ export interface RPackageMemberInit {
   name: string
   parentPackageId: number
   fullName: string
-  packageId: number|null
-  entityId: number|null
+  packageId: number | null
+  entityId: number | null
 }
 
 function createRPackageMemberIndexes() {

@@ -13,26 +13,26 @@
       "name": "abc",
       "packageId": 2
     },
-    "4": {
+    "5": {
       "extendsEntityId": null,
       "fullName": "def",
-      "id": 4,
+      "id": 5,
       "name": "def",
       "packageId": 2
     }
   },
   "REntityInheritance": {
-    "5": {
+    "7": {
       "ancestorId": 3,
       "descendantId": 3,
       "distance": 0,
-      "id": 5
+      "id": 7
     },
-    "6": {
-      "ancestorId": 4,
-      "descendantId": 4,
+    "8": {
+      "ancestorId": 5,
+      "descendantId": 5,
       "distance": 0,
-      "id": 6
+      "id": 8
     }
   },
   "RIndex": {
@@ -56,6 +56,22 @@
     }
   },
   "RPackageMember": {
+    "4": {
+      "entityId": 3,
+      "fullName": "abc",
+      "id": 4,
+      "name": "abc",
+      "packageId": null,
+      "parentPackageId": 2
+    },
+    "6": {
+      "entityId": 5,
+      "fullName": "def",
+      "id": 6,
+      "name": "def",
+      "packageId": null,
+      "parentPackageId": 2
+    }
   },
   "RProperty": {
   }

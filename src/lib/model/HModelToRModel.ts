@@ -32,11 +32,11 @@ export class HModelToRModel {
     return ret
   }
 
-  fromHPackage(src: HM.HPackage, parent: RM.RPackage|null): RM.RPackage {
+  fromHPackage(src: HM.HPackage, parent: RM.RPackage | null): RM.RPackage {
     const name = src.name == null ? "<root>" : src.name
     // FIXME - test that the name isn't already PackageMember of the parent
-    const parentFullName = (parent == null) ? null : parent.fullName
-    const parentPackageId = (parent == null) ? null : parent.id
+    const parentFullName = parent == null ? null : parent.fullName
+    const parentPackageId = parent == null ? null : parent.id
     const fullName = this.toFullName(parentFullName, name)
     const init = {name, fullName, packageId: parentPackageId}
     const ret = new RM.RPackage(init)
@@ -45,11 +45,37 @@ export class HModelToRModel {
       for (const entry of src.entries) {
         switch (entry.type) {
           case "Package": {
+            if (entry.name != null && ret.members.has(entry.name)) {
+              // FIXME - better error reporting
+              throw new Error(
+                `${entry.name} is defined multiple times in package ${ret.fullName}`
+              )
+            }
             const e = this.fromHPackage(entry, ret)
+            new RM.RPackageMember({
+              name: e.name,
+              parentPackageId: ret.id,
+              fullName: e.fullName,
+              packageId: e.id,
+              entityId: null,
+            })
             break
           }
           case "Entity": {
+            if (entry.name != null && ret.members.has(entry.name)) {
+              // FIXME - better error reporting
+              throw new Error(
+                `${entry.name} is defined multiple times in package ${ret.fullName}`
+              )
+            }
             const e = this.fromHEntity(entry, ret)
+            new RM.RPackageMember({
+              name: e.name,
+              parentPackageId: ret.id,
+              fullName: e.fullName,
+              packageId: null,
+              entityId: e.id,
+            })
             break
           }
           default:
