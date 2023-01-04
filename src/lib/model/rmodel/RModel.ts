@@ -16,6 +16,7 @@ export function entitiesToJson() {
     RModel: entitiesByIdToJson(RModel.byId),
     REntity: entitiesByIdToJson(REntity.byId),
     RPackage: entitiesByIdToJson(RPackage.byId),
+    RPackageMember: entitiesByIdToJson(RPackageMember.byId),
     REntityInheritance: entitiesByIdToJson(REntityInheritance.byId),
     RProperty: entitiesByIdToJson(RProperty.byId),
     RDeclaredMember: entitiesByIdToJson(RDeclaredMember.byId),
@@ -32,6 +33,7 @@ export function clearEntities() {
   RModelIndexes = createRModelIndexes()
   REntityIndexes = createREntityIndexes()
   RPackageIndexes = createRPackageIndexes()
+  RPackageMemberIndexes = createRPackageMemberIndexes()
   REntityInheritanceIndexes = createREntityInheritanceIndexes()
   RPropertyIndexes = createRPropertyIndexes()
   RDeclaredMemberIndexes = createRDeclaredMemberIndexes()
@@ -231,6 +233,10 @@ export class RPackage extends RModelBase {
     this.update(() => (this.packageId = val == null ? null : val.id))
   }
 
+  get members() {
+    return RPackageMember.byParentPackageIdAndName.get(this.id)
+  }
+
   get entities() {
     return REntity.byPackageIdAndName.get(this.id)
   }
@@ -277,6 +283,82 @@ function createRPackageIndexes() {
 }
 
 let RPackageIndexes = createRPackageIndexes()
+
+//--------------------------------------------------
+export class RPackageMember extends RModelBase {
+  name: string
+  parentPackageId: number
+  fullName: string
+  packageId: number|null
+  entityId: number|null
+
+  constructor(init: RPackageMemberInit) {
+    super()
+    this.name = init.name
+    this.parentPackageId = init.parentPackageId
+    this.fullName = init.fullName
+    this.packageId = init.packageId
+    this.entityId = init.entityId
+    RPackageMemberIndexes.indexes.add(this)
+  }
+
+  get parentPackage(): RPackage | null {
+    return RPackage.byId.get(this.parentPackageId)
+  }
+
+  static get byId() {
+    return RPackageIndexes.byName.byId
+  }
+
+  get package(): RPackage | null {
+    return (this.packageId == null) ? null : RPackage.byId.get(this.packageId)
+  }
+
+  get entity(): REntity | null {
+    return (this.entityId == null) ? null : REntity.byId.get(this.entityId)
+  }
+
+  static get byParentPackageId() {
+    return RPackageMemberIndexes.byName.byParentPackageId
+  }
+
+  static get byParentPackageIdAndName() {
+    return RPackageMemberIndexes.byName.byParentPackageIdAndName
+  }
+
+  static get byFullName() {
+    return RPackageMemberIndexes.byName.byFullName
+  }
+}
+
+export interface RPackageMemberInit {
+  name: string
+  parentPackageId: number
+  fullName: string
+  packageId: number|null
+  entityId: number|null
+}
+
+function createRPackageMemberIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RPackageMember) => e.id),
+    byParentPackageId: manyHashIndex(
+      (e: RPackageMember) => e.parentPackageId,
+      () => sortIndex((e: RPackageMember) => e.name)
+    ),
+    byParentPackageIdAndName: manyHashIndex(
+      (e: RPackageMember) => e.parentPackageId,
+      () => uniqueHashIndex((e: RPackageMember) => e.name)
+    ),
+    byFullName: uniqueHashIndex((e: RPackageMember) => e.fullName),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RPackageMemberIndexes = createRPackageMemberIndexes()
 
 //--------------------------------------------------
 export class REntityInheritance extends RModelBase {
