@@ -584,6 +584,10 @@ export class RDeclaredClassMember extends RModelBase {
     return REntity.byId.get(this.entityId)
   }
 
+  get index(): RIndex|null {
+    return (this.indexId == null) ? null : RIndex.byId.get(this.indexId)
+  }
+
   static get byId() {
     return RDeclaredClassMemberIndexes.byName.byId
   }

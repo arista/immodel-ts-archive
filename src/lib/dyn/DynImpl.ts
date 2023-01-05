@@ -252,9 +252,77 @@ export class DynEntityClass {
       set: setter,
     })
   }
+
+  createIndexes() {
+    for(const m of this.src.declaredClassMembers.values) {
+      if (m.index != null) {
+        this.createIndex(m.index)
+      }
+    }
+  }
+
+  createIndex(src:RM.RIndex) {
+    const indexes:Array<DynIndex> = []
+    
+    for (const ip of src.properties.all) {
+      const prev = (indexes.length > 0) ? indexes[indexes.length - 1] : null
+      switch(ip.indexType) {
+      case "ManyHash":
+        if (prev == null || prev instanceof DynManyHashIndex) {
+          indexes.push(new DynManyHashIndex(ip))
+        }
+        else {
+          throw new Error(`ManyHash can only start an index or follow another ManyHash`)
+        }
+        break
+      case "UniqueHash":
+        if (prev == null || prev instanceof DynManyHashIndex) {
+          indexes.push(new DynUniqueHashIndex(ip))
+        }
+        else {
+          throw new Error(`UniqueHash can only start an index or follow a ManyHash`)
+        }
+        break
+      case "Sort":
+        if (prev == null || prev instanceof DynManyHashIndex) {
+          indexes.push(new DynSortIndex([ip]))
+        }
+        else if (prev instanceof DynSortIndex) {
+          prev.src.push(ip)
+        }
+        else {
+          throw new Error(`Sort cannot follow a UniqueHash`)
+        }
+        break
+      }
+    }
+  }
 }
 
 export class DynEntityProperty {
   constructor(public name:string, public src:RM.RProperty) {
+  }
+}
+
+export class DynIndex {
+  constructor() {
+  }
+}
+
+export class DynUniqueHashIndex extends DynIndex {
+  constructor(public src:RM.RIndexProperty) {
+    super()
+  }
+}
+
+export class DynManyHashIndex extends DynIndex {
+  constructor(public src:RM.RIndexProperty) {
+    super()
+  }
+}
+
+export class DynSortIndex extends DynIndex {
+  constructor(public src:Array<RM.RIndexProperty>) {
+    super()
   }
 }
