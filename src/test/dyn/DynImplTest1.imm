@@ -1,0 +1,10 @@
+package users {
+  entity User {
+    name: string
+    age?: number
+  }
+
+  entity Administrator extends User {
+    departmentName:string
+  }
+}
