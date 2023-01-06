@@ -1,5 +1,6 @@
 import {RM} from "@lib/index"
 import {notNull} from "@lib/notNull"
+import * as I from "crindex-ts"
 
 export interface DynDb {
   entities: DynDbPackage
@@ -306,8 +307,46 @@ export class DynIndexLevel {
 }
 
 export class DynUniqueHashIndexLevel extends DynIndexLevel {
-  constructor(public prop: RM.RIndexProperty) {
+  prop: DynIndexProperty
+  indexConfig: I.UniqueHashIndexConfig<any,any>|null = null
+  sortedIndexConfig: I.UniqueHashIndexWithSortedKeysConfig<any,any>|null = null
+
+  constructor(src: RM.RIndexProperty) {
     super()
+    this.prop = new DynIndexProperty(src)
+  }
+
+  toKey(e:any) {
+    return e[this.prop.name]
+  }
+
+  buildIndexConfig() {
+    const isIndexable = (k:any)=>{
+      if (k == null && this.prop.indexProperty.nullPolicy == "IgnoreNull") {
+        return false
+      }
+      else {
+        return true
+      }
+    }
+    const toIndexableKey = (k:any)=>k
+    const keysEqual = (ik1:any, ik2:any)=>ik1 == ik2
+    if (this.prop.indexProperty.withSortedKeys) {
+      const compare = this.prop.compareFunction
+      this.sortedIndexConfig = {
+        isIndexable,
+        toIndexableKey,
+        keysEqual,
+        compare,
+      }
+    }
+    else {
+      this.indexConfig = {
+        isIndexable,
+        toIndexableKey,
+        keysEqual,
+      }
+    }
   }
 }
 
@@ -318,7 +357,211 @@ export class DynManyHashIndexLevel extends DynIndexLevel {
 }
 
 export class DynSortIndexLevel extends DynIndexLevel {
-  constructor(public props: Array<RM.RIndexProperty>) {
+  props: Array<DynIndexProperty>
+  indexConfig: I.SortIndexConfig<any,any>|null = null
+
+  constructor(public src: Array<RM.RIndexProperty>) {
     super()
+    this.props = src.map(p=>new DynIndexProperty(p))
+  }
+
+  toKey(e:any) {
+    const ret:Array<any> = []
+    for(const p of this.props) {
+      ret.push(e[p.name])
+    }
+    return ret
+  }
+
+  buildIndexConfig() {
+    const isIndexable = (k:any)=>{
+      for(let i = 0; i < this.props.length; i++) {
+        const p = this.props[i]
+        const v = k[i]
+        if (v == null && p.indexProperty.nullPolicy == "IgnoreNull") {
+          return false
+        }
+      }
+      return true
+    }
+    const toIndexableKey = (k:any)=>k
+    const keysEqual = (ik1:any, ik2:any)=>{
+      for(let i = 0; i < this.props.length; i++) {
+        const v1 = ik1[i]
+        const v2 = ik1[i]
+        if (v1 != v2) {
+          return false
+        }
+      }
+      return true
+    }
+    const compareFunctions = this.props.map(p=>p.compareFunction)
+    const compare = (ik1:any, ik2:any)=>{
+      for(let i = 0; i < this.props.length; i++) {
+        const v1 = ik1[i]
+        const v2 = ik1[i]
+        const compareFunction = compareFunctions[i]
+        const result = compareFunction(v1, v2)
+        if (result === I.SortKeyOrdering.KEY1_EQUALS_KEY2) {
+          return result
+        }
+      }
+      return I.SortKeyOrdering.KEY1_EQUALS_KEY2
+    }
+    this.indexConfig = {
+      isIndexable,
+      toIndexableKey,
+      keysEqual,
+      compare,
+    }
+  }
+}
+
+export class DynIndexProperty {
+  propertyMember: RM.RMember
+  entity: RM.REntity
+  declaredMember: RM.RDeclaredMember
+  property: RM.RProperty
+  name: string
+  
+  constructor(public indexProperty: RM.RIndexProperty) {
+    this.propertyMember = indexProperty.propertyMember
+    this.entity = this.propertyMember.entity
+    this.declaredMember = this.propertyMember.member
+    this.property = notNull(this.declaredMember.property)
+    this.name = this.declaredMember.name
+  }
+
+  get compareFunction() {
+    return choosePropertyCompareFunction(this.property.propertyType, this.indexProperty.nullPolicy, this.indexProperty.sortDirection)
+  }
+}
+
+export function choosePropertyCompareFunction(propertyType: string, nullPolicy: RM.RIndexNullPolicy, sortDirection: RM.RIndexSortDirection):I.SortKeyCompare<any> {
+  switch(propertyType) {
+  case "integer":
+    switch(nullPolicy) {
+    case "IgnoreNull":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareIntegers
+      case "Descending":
+        return (v1:I.Integer, v2:I.Integer)=>I.compareIntegers(v2, v1)
+      }
+    case "NullFirst":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareIntegersNullFirst
+      case "Descending":
+        return (v1:I.Integer, v2:I.Integer)=>I.compareIntegersNullLast(v2, v1)
+      }
+    case "NullLast":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareIntegersNullLast
+      case "Descending":
+        return (v1:I.Integer, v2:I.Integer)=>I.compareIntegersNullFirst(v2, v1)
+      }
+    }
+
+  case "number":
+    switch(nullPolicy) {
+    case "IgnoreNull":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareNumbers
+      case "Descending":
+        return (v1:number, v2:number)=>I.compareNumbers(v2, v1)
+      }
+    case "NullFirst":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareNumbersNullFirst
+      case "Descending":
+        return (v1:number, v2:number)=>I.compareNumbersNullLast(v2, v1)
+      }
+    case "NullLast":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareNumbersNullLast
+      case "Descending":
+        return (v1:number, v2:number)=>I.compareNumbersNullFirst(v2, v1)
+      }
+    }
+
+  case "boolean":
+    switch(nullPolicy) {
+    case "IgnoreNull":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareBooleans
+      case "Descending":
+        return (v1:boolean, v2:boolean)=>I.compareBooleans(v2, v1)
+      }
+    case "NullFirst":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareBooleansNullFirst
+      case "Descending":
+        return (v1:boolean, v2:boolean)=>I.compareBooleansNullLast(v2, v1)
+      }
+    case "NullLast":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareBooleansNullLast
+      case "Descending":
+        return (v1:boolean, v2:boolean)=>I.compareBooleansNullFirst(v2, v1)
+      }
+    }
+
+  case "string":
+    switch(nullPolicy) {
+    case "IgnoreNull":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareStrings
+      case "Descending":
+        return (v1:string, v2:string)=>I.compareStrings(v2, v1)
+      }
+    case "NullFirst":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareStringsNullFirst
+      case "Descending":
+        return (v1:string, v2:string)=>I.compareStringsNullLast(v2, v1)
+      }
+    case "NullLast":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareStringsNullLast
+      case "Descending":
+        return (v1:string, v2:string)=>I.compareStringsNullFirst(v2, v1)
+      }
+    }
+
+  default:
+    switch(nullPolicy) {
+    case "IgnoreNull":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareValues
+      case "Descending":
+        return (v1:string, v2:string)=>I.compareValues(v2, v1)
+      }
+    case "NullFirst":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareValuesNullFirst
+      case "Descending":
+        return (v1:string, v2:string)=>I.compareValuesNullLast(v2, v1)
+      }
+    case "NullLast":
+      switch(sortDirection) {
+      case "Ascending":
+        return I.compareValuesNullLast
+      case "Descending":
+        return (v1:string, v2:string)=>I.compareValuesNullFirst(v2, v1)
+      }
+    }
   }
 }
