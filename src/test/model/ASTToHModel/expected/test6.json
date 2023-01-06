@@ -20,7 +20,7 @@
             "name": "i2",
             "properties": [
               {
-                "indexType": "ManyHash",
+                "indexType": "UniqueHash",
                 "nullPolicy": "IgnoreNull",
                 "propertyName": "age",
                 "sortDirection": "Ascending",
@@ -58,17 +58,17 @@
                 "withSortedKeys": false
               },
               {
-                "indexType": "ManyHash",
+                "indexType": "Sort",
                 "nullPolicy": "NullLast",
                 "propertyName": "age",
                 "sortDirection": "Ascending",
                 "withSortedKeys": false
               },
               {
-                "indexType": "ManyHash",
+                "indexType": "Sort",
                 "nullPolicy": "IgnoreNull",
                 "propertyName": "address",
-                "sortDirection": "Ascending",
+                "sortDirection": "Descending",
                 "withSortedKeys": false
               }
             ]

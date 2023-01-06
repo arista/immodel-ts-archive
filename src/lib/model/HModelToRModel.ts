@@ -241,128 +241,150 @@ export class HModelToRModel {
 
   generateIndexesForEntity(src: HM.HEntity, e: RM.REntity) {
     for (const hindex of src.indexes) {
-      const rindex = new RM.RIndex({})
-      let ord: number = 0
-      for (const hprop of hindex.properties) {
-        const propName = hprop.propertyName
-        const propMember = this.getEntityPropertyMember(e, propName)
-        if (propMember == null) {
-          // FIXME - better error
-          throw new Error(
-            `Index ${src.name}.${hindex.name} references nonexistent property ${propName}`
-          )
-        }
-        const iprop = new RM.RIndexProperty({
-          indexId: rindex.id,
-          ord,
-          propertyMemberId: propMember.id,
-          indexType: hprop.indexType,
-          withSortedKeys: hprop.withSortedKeys,
-          sortDirection: hprop.sortDirection,
-          nullPolicy: hprop.nullPolicy,
-        })
-        ord++
-      }
-
-      const props = rindex.properties.toArray()
-
-      if (!this.indexPropertiesMatchPattern(props)) {
-        // FIXME - better error message
-        throw new Error(
-          `The properties of index ${e.name}.${hindex.name} must either be all many hashes, or an optional set of many hashes followed by a single unique hash, or an optional set of many hashes followed by a set of sort indexes`
-        )
-      }
-
-      // FIXME - add final uniqueifying property if necessary
-
-      if (e.declaredClassMembers.has(hindex.name)) {
-        // FIXME - better error message
-        throw new Error(
-          `Entity ${e.name} defines multiple class members named ${hindex.name}`
-        )
-      }
-
-      const dm = new RM.RDeclaredClassMember({
-        entityId: e.id,
-        name: hindex.name,
-        indexId: rindex.id,
-      })
+      this.generateIndexForEntity(e, hindex)
     }
   }
 
-  indexPropertiesMatchPattern(props: Array<RM.RIndexProperty>): boolean {
-    // The props must match one of these patterns:
-    //
-    // ManyHash+
-    // ManyHash* UniqHash
-    // ManyHash* Sort+
-
-    let s: number = 0
-    for (const p of props) {
-      const t = p.indexType
-      switch (s) {
-        // Start state
-        case 0: {
-          switch (t) {
-            case "ManyHash":
-              s = 1
-              break
-            case "UniqueHash":
-              s = 2
-              break
-            case "Sort":
-              s = 3
-              break
-          }
-          break
-        }
-        // Saw a ManyHash, followed by 0 or more ManyHash
-        case 1: {
-          switch (t) {
-            case "ManyHash":
-              s = 1
-              break
-            case "UniqueHash":
-              s = 2
-              break
-            case "Sort":
-              s = 3
-              break
-          }
-          break
-        }
-        // Saw 0 or more ManyHash, followed by UniqueHash
-        case 2: {
-          return false
-        }
-        // Saw 0 or more ManyHash, followed by 1 or more Sort
-        case 3: {
-          switch (t) {
-            case "ManyHash":
-              return false
-            case "UniqueHash":
-              return false
-            case "Sort":
-              s = 3
-              break
-          }
-          break
-        }
+  generateIndexForEntity(e: RM.REntity, hindex:HM.HIndex) {
+    const rindex = new RM.RIndex({})
+    let ord: number = 0
+    let prevLevel: RM.RIndexLevel|null = null
+    let levelOrd:number = 0
+    let levelPropOrd:number = 0
+    for (const hprop of hindex.properties) {
+      const propName = hprop.propertyName
+      const propMember = this.getEntityPropertyMember(e, propName)
+      if (propMember == null) {
+        // FIXME - better error
+        throw new Error(
+          `Index ${e.fullName}.${hindex.name} references nonexistent property ${propName}`
+        )
       }
+      const iprop = new RM.RIndexProperty({
+        indexId: rindex.id,
+        ord,
+        propertyMemberId: propMember.id,
+        indexType: hprop.indexType,
+        withSortedKeys: hprop.withSortedKeys,
+        sortDirection: hprop.sortDirection,
+        nullPolicy: hprop.nullPolicy,
+      })
+      ord++
+
+      switch(hprop.indexType) {
+      case "ManyHash":
+        if (prevLevel == null || prevLevel.indexType === "ManyHash") {
+          const level = new RM.RIndexLevel({
+            indexId: rindex.id,
+            ord: levelOrd,
+            indexType: hprop.indexType
+          })
+          const lprop = new RM.RIndexLevelProperty({
+            indexLevelId: level.id,
+            indexPropertyId: iprop.id,
+            ord: levelPropOrd++
+          })
+          prevLevel = level
+          levelOrd++
+          levelPropOrd = 0
+        }
+        else {
+          // FIXME - better error message
+          throw new Error(
+            `Property ${propName} of index ${e.fullName}.${hindex.name} requires a ManyHash index, which may not follow a UniqueHashIndex or a SortIndex`
+          )
+        }
+        break
+
+      case "UniqueHash":
+        if (prevLevel == null || prevLevel.indexType === "ManyHash") {
+          const level = new RM.RIndexLevel({
+            indexId: rindex.id,
+            ord: levelOrd,
+            indexType: hprop.indexType
+          })
+          const lprop = new RM.RIndexLevelProperty({
+            indexLevelId: level.id,
+            indexPropertyId: iprop.id,
+            ord: levelPropOrd
+          })
+          prevLevel = level
+          levelOrd++
+          levelPropOrd = 0
+        }
+        else {
+          // FIXME - better error message
+          throw new Error(
+            `Property ${propName} of index ${e.fullName}.${hindex.name} requires a UniqueHash index, which may not follow a UniqueHash index or a Sort index`
+          )
+        }
+        break
+
+      case "Sort":
+        if (prevLevel == null || prevLevel.indexType === "ManyHash") {
+          const level = new RM.RIndexLevel({
+            indexId: rindex.id,
+            ord: levelOrd,
+            indexType: hprop.indexType
+          })
+          const lprop = new RM.RIndexLevelProperty({
+            indexLevelId: level.id,
+            indexPropertyId: iprop.id,
+            ord: levelPropOrd
+          })
+          prevLevel = level
+          levelOrd++
+          levelPropOrd = 0
+        }
+        else if (prevLevel.indexType === "Sort") {
+          const lprop = new RM.RIndexLevelProperty({
+            indexLevelId: prevLevel.id,
+            indexPropertyId: iprop.id,
+            ord: levelPropOrd++
+          })
+        }
+        else {
+          // FIXME - better error message
+          throw new Error(
+            `Property ${propName} of index ${e.fullName}.${hindex.name} requires a Sort index, which may not follow a UniqueHash index`
+          )
+        }
+
+        break
+      }
+
+    // FIXME - add final uniqueifying property if necessary
+
     }
 
-    switch (s) {
-      case 0:
-        return false
-      case 1:
-        return true
-      case 2:
-        return true
-      case 3:
-        return true
-      default:
-        return false
+
+    // cannot end empty
+    if (prevLevel == null) {
+      // FIXME - better error message
+      throw new Error(
+        `Index ${e.fullName}.${hindex.name} must specify at least one property`
+      )
     }
+    // cannot end with ManyHash
+    else if (prevLevel.indexType === "ManyHash") {
+      // FIXME - better error message
+      throw new Error(
+        `Index ${e.fullName}.${hindex.name} must end with either a UniqueHash index or a Sort index`
+      )
+    }
+
+    // Make sure there isn't already another member with the same name
+    if (e.declaredClassMembers.has(hindex.name)) {
+      // FIXME - better error message
+      throw new Error(
+        `Entity ${e.name} defines multiple class members named ${hindex.name}`
+      )
+    }
+    const dm = new RM.RDeclaredClassMember({
+      entityId: e.id,
+      name: hindex.name,
+      indexId: rindex.id,
+    })
   }
 
   getEntityPropertyMember(entity: RM.REntity, name: string): RM.RMember | null {

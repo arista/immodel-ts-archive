@@ -1,53 +1,53 @@
 {
   "RClassMember": {
-    "33": {
-      "declaredClassMemberId": 20,
+    "46": {
+      "declaredClassMemberId": 22,
       "entityId": 3,
-      "id": 33,
+      "id": 46,
       "name": "i1"
     },
-    "34": {
-      "declaredClassMemberId": 23,
+    "47": {
+      "declaredClassMemberId": 27,
       "entityId": 3,
-      "id": 34,
+      "id": 47,
       "name": "i2"
     },
-    "35": {
-      "declaredClassMemberId": 26,
-      "entityId": 3,
-      "id": 35,
-      "name": "i3"
-    },
-    "36": {
+    "48": {
       "declaredClassMemberId": 32,
       "entityId": 3,
-      "id": 36,
+      "id": 48,
+      "name": "i3"
+    },
+    "49": {
+      "declaredClassMemberId": 45,
+      "entityId": 3,
+      "id": 49,
       "name": "i4"
     }
   },
   "RDeclaredClassMember": {
-    "20": {
+    "22": {
       "entityId": 3,
-      "id": 20,
+      "id": 22,
       "indexId": 18,
       "name": "i1"
     },
-    "23": {
+    "27": {
       "entityId": 3,
-      "id": 23,
-      "indexId": 21,
+      "id": 27,
+      "indexId": 23,
       "name": "i2"
-    },
-    "26": {
-      "entityId": 3,
-      "id": 26,
-      "indexId": 24,
-      "name": "i3"
     },
     "32": {
       "entityId": 3,
       "id": 32,
-      "indexId": 27,
+      "indexId": 28,
+      "name": "i3"
+    },
+    "45": {
+      "entityId": 3,
+      "id": 45,
+      "indexId": 33,
       "name": "i4"
     }
   },
@@ -98,14 +98,96 @@
     "18": {
       "id": 18
     },
+    "23": {
+      "id": 23
+    },
+    "28": {
+      "id": 28
+    },
+    "33": {
+      "id": 33
+    }
+  },
+  "RIndexLevel": {
+    "20": {
+      "id": 20,
+      "indexId": 18,
+      "indexType": "UniqueHash",
+      "ord": 0
+    },
+    "25": {
+      "id": 25,
+      "indexId": 23,
+      "indexType": "UniqueHash",
+      "ord": 0
+    },
+    "30": {
+      "id": 30,
+      "indexId": 28,
+      "indexType": "Sort",
+      "ord": 0
+    },
+    "35": {
+      "id": 35,
+      "indexId": 33,
+      "indexType": "ManyHash",
+      "ord": 0
+    },
+    "38": {
+      "id": 38,
+      "indexId": 33,
+      "indexType": "ManyHash",
+      "ord": 1
+    },
+    "41": {
+      "id": 41,
+      "indexId": 33,
+      "indexType": "Sort",
+      "ord": 2
+    }
+  },
+  "RIndexLevelProperty": {
     "21": {
-      "id": 21
+      "id": 21,
+      "indexLevelId": 20,
+      "indexPropertyId": 19,
+      "ord": 0
     },
-    "24": {
-      "id": 24
+    "26": {
+      "id": 26,
+      "indexLevelId": 25,
+      "indexPropertyId": 24,
+      "ord": 0
     },
-    "27": {
-      "id": 27
+    "31": {
+      "id": 31,
+      "indexLevelId": 30,
+      "indexPropertyId": 29,
+      "ord": 0
+    },
+    "36": {
+      "id": 36,
+      "indexLevelId": 35,
+      "indexPropertyId": 34,
+      "ord": 0
+    },
+    "39": {
+      "id": 39,
+      "indexLevelId": 38,
+      "indexPropertyId": 37,
+      "ord": 0
+    },
+    "42": {
+      "id": 42,
+      "indexLevelId": 41,
+      "indexPropertyId": 40,
+      "ord": 0
+    },
+    "44": {
+      "id": 44,
+      "indexLevelId": 41,
+      "indexPropertyId": 43,
+      "ord": 0
     }
   },
   "RIndexProperty": {
@@ -119,19 +201,19 @@
       "sortDirection": "Ascending",
       "withSortedKeys": false
     },
-    "22": {
-      "id": 22,
-      "indexId": 21,
-      "indexType": "ManyHash",
+    "24": {
+      "id": 24,
+      "indexId": 23,
+      "indexType": "UniqueHash",
       "nullPolicy": "IgnoreNull",
       "ord": 0,
       "propertyMemberId": 15,
       "sortDirection": "Ascending",
       "withSortedKeys": false
     },
-    "25": {
-      "id": 25,
-      "indexId": 24,
+    "29": {
+      "id": 29,
+      "indexId": 28,
       "indexType": "Sort",
       "nullPolicy": "IgnoreNull",
       "ord": 0,
@@ -139,9 +221,9 @@
       "sortDirection": "Descending",
       "withSortedKeys": false
     },
-    "28": {
-      "id": 28,
-      "indexId": 27,
+    "34": {
+      "id": 34,
+      "indexId": 33,
       "indexType": "ManyHash",
       "nullPolicy": "NullLast",
       "ord": 0,
@@ -149,9 +231,9 @@
       "sortDirection": "Ascending",
       "withSortedKeys": true
     },
-    "29": {
-      "id": 29,
-      "indexId": 27,
+    "37": {
+      "id": 37,
+      "indexId": 33,
       "indexType": "ManyHash",
       "nullPolicy": "NullFirst",
       "ord": 1,
@@ -159,24 +241,24 @@
       "sortDirection": "Ascending",
       "withSortedKeys": false
     },
-    "30": {
-      "id": 30,
-      "indexId": 27,
-      "indexType": "ManyHash",
+    "40": {
+      "id": 40,
+      "indexId": 33,
+      "indexType": "Sort",
       "nullPolicy": "NullLast",
       "ord": 2,
       "propertyMemberId": 15,
       "sortDirection": "Ascending",
       "withSortedKeys": false
     },
-    "31": {
-      "id": 31,
-      "indexId": 27,
-      "indexType": "ManyHash",
+    "43": {
+      "id": 43,
+      "indexId": 33,
+      "indexType": "Sort",
       "nullPolicy": "IgnoreNull",
       "ord": 3,
       "propertyMemberId": 14,
-      "sortDirection": "Ascending",
+      "sortDirection": "Descending",
       "withSortedKeys": false
     }
   },
