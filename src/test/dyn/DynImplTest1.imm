@@ -2,9 +2,15 @@ package users {
   entity User {
     name: string
     age?: number
+
+    index byName(name uniq sort-keys)
+    index byNameSort(name desc)
+    index byAge(age asc)
   }
 
   entity Administrator extends User {
     departmentName:string
+
+    index byDepartmentName(departmentName, name asc)
   }
 }

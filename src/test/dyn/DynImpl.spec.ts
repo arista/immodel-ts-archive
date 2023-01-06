@@ -66,4 +66,28 @@ describe("DynImpl", () => {
     expect(a2.age).toEqual(null)
     expect(a2.departmentName).toEqual("Sales")
   })
+
+  it("should add instances to the indexes", () => {
+    const User = entities.users.User
+    const Administrator = entities.users.Administrator
+
+    const u1 = User.create({name: "n1", age: 45})
+    const u2 = User.create({name: "n2", age: 20})
+    const a1 = Administrator.create({
+      name: "j3",
+      age: 60,
+      departmentName: "Billing",
+    })
+
+    // Check User.byName
+    expect(User.byName.get("n1")).toBe(u1)
+    expect(User.byName.get("n2")).toBe(u2)
+    expect(User.byName.get("j3")).toBe(a1)
+
+    // Check User.byName.sortedKeys
+    expect(User.byName.sortedKeys.toArray()).toEqual(["j3", "n1", "n2"])
+
+    // Check User.byNameSort
+    //expect(User.byNameSort.toArray()).toEqual([u2, u1, a1])
+  })
 })
