@@ -245,12 +245,12 @@ export class HModelToRModel {
     }
   }
 
-  generateIndexForEntity(e: RM.REntity, hindex:HM.HIndex) {
+  generateIndexForEntity(e: RM.REntity, hindex: HM.HIndex) {
     const rindex = new RM.RIndex({})
     let ord: number = 0
-    let prevLevel: RM.RIndexLevel|null = null
-    let levelOrd:number = 0
-    let levelPropOrd:number = 0
+    let prevLevel: RM.RIndexLevel | null = null
+    let levelOrd: number = 0
+    let levelPropOrd: number = 0
     for (const hprop of hindex.properties) {
       const propName = hprop.propertyName
       const propMember = this.getEntityPropertyMember(e, propName)
@@ -271,92 +271,86 @@ export class HModelToRModel {
       })
       ord++
 
-      switch(hprop.indexType) {
-      case "ManyHash":
-        if (prevLevel == null || prevLevel.indexType === "ManyHash") {
-          const level = new RM.RIndexLevel({
-            indexId: rindex.id,
-            ord: levelOrd,
-            indexType: hprop.indexType
-          })
-          const lprop = new RM.RIndexLevelProperty({
-            indexLevelId: level.id,
-            indexPropertyId: iprop.id,
-            ord: levelPropOrd++
-          })
-          prevLevel = level
-          levelOrd++
-          levelPropOrd = 0
-        }
-        else {
-          // FIXME - better error message
-          throw new Error(
-            `Property ${propName} of index ${e.fullName}.${hindex.name} requires a ManyHash index, which may not follow a UniqueHashIndex or a SortIndex`
-          )
-        }
-        break
+      switch (hprop.indexType) {
+        case "ManyHash":
+          if (prevLevel == null || prevLevel.indexType === "ManyHash") {
+            const level = new RM.RIndexLevel({
+              indexId: rindex.id,
+              ord: levelOrd,
+              indexType: hprop.indexType,
+            })
+            const lprop = new RM.RIndexLevelProperty({
+              indexLevelId: level.id,
+              indexPropertyId: iprop.id,
+              ord: levelPropOrd++,
+            })
+            prevLevel = level
+            levelOrd++
+            levelPropOrd = 0
+          } else {
+            // FIXME - better error message
+            throw new Error(
+              `Property ${propName} of index ${e.fullName}.${hindex.name} requires a ManyHash index, which may not follow a UniqueHashIndex or a SortIndex`
+            )
+          }
+          break
 
-      case "UniqueHash":
-        if (prevLevel == null || prevLevel.indexType === "ManyHash") {
-          const level = new RM.RIndexLevel({
-            indexId: rindex.id,
-            ord: levelOrd,
-            indexType: hprop.indexType
-          })
-          const lprop = new RM.RIndexLevelProperty({
-            indexLevelId: level.id,
-            indexPropertyId: iprop.id,
-            ord: levelPropOrd
-          })
-          prevLevel = level
-          levelOrd++
-          levelPropOrd = 0
-        }
-        else {
-          // FIXME - better error message
-          throw new Error(
-            `Property ${propName} of index ${e.fullName}.${hindex.name} requires a UniqueHash index, which may not follow a UniqueHash index or a Sort index`
-          )
-        }
-        break
+        case "UniqueHash":
+          if (prevLevel == null || prevLevel.indexType === "ManyHash") {
+            const level = new RM.RIndexLevel({
+              indexId: rindex.id,
+              ord: levelOrd,
+              indexType: hprop.indexType,
+            })
+            const lprop = new RM.RIndexLevelProperty({
+              indexLevelId: level.id,
+              indexPropertyId: iprop.id,
+              ord: levelPropOrd,
+            })
+            prevLevel = level
+            levelOrd++
+            levelPropOrd = 0
+          } else {
+            // FIXME - better error message
+            throw new Error(
+              `Property ${propName} of index ${e.fullName}.${hindex.name} requires a UniqueHash index, which may not follow a UniqueHash index or a Sort index`
+            )
+          }
+          break
 
-      case "Sort":
-        if (prevLevel == null || prevLevel.indexType === "ManyHash") {
-          const level = new RM.RIndexLevel({
-            indexId: rindex.id,
-            ord: levelOrd,
-            indexType: hprop.indexType
-          })
-          const lprop = new RM.RIndexLevelProperty({
-            indexLevelId: level.id,
-            indexPropertyId: iprop.id,
-            ord: levelPropOrd
-          })
-          prevLevel = level
-          levelOrd++
-          levelPropOrd = 0
-        }
-        else if (prevLevel.indexType === "Sort") {
-          const lprop = new RM.RIndexLevelProperty({
-            indexLevelId: prevLevel.id,
-            indexPropertyId: iprop.id,
-            ord: levelPropOrd++
-          })
-        }
-        else {
-          // FIXME - better error message
-          throw new Error(
-            `Property ${propName} of index ${e.fullName}.${hindex.name} requires a Sort index, which may not follow a UniqueHash index`
-          )
-        }
+        case "Sort":
+          if (prevLevel == null || prevLevel.indexType === "ManyHash") {
+            const level = new RM.RIndexLevel({
+              indexId: rindex.id,
+              ord: levelOrd,
+              indexType: hprop.indexType,
+            })
+            const lprop = new RM.RIndexLevelProperty({
+              indexLevelId: level.id,
+              indexPropertyId: iprop.id,
+              ord: levelPropOrd,
+            })
+            prevLevel = level
+            levelOrd++
+            levelPropOrd = 0
+          } else if (prevLevel.indexType === "Sort") {
+            const lprop = new RM.RIndexLevelProperty({
+              indexLevelId: prevLevel.id,
+              indexPropertyId: iprop.id,
+              ord: levelPropOrd++,
+            })
+          } else {
+            // FIXME - better error message
+            throw new Error(
+              `Property ${propName} of index ${e.fullName}.${hindex.name} requires a Sort index, which may not follow a UniqueHash index`
+            )
+          }
 
-        break
+          break
       }
 
-    // FIXME - add final uniqueifying property if necessary
-
+      // FIXME - add final uniqueifying property if necessary
     }
-
 
     // cannot end empty
     if (prevLevel == null) {

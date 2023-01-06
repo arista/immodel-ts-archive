@@ -588,8 +588,8 @@ export class RDeclaredClassMember extends RModelBase {
     return REntity.byId.get(this.entityId)
   }
 
-  get index(): RIndex|null {
-    return (this.indexId == null) ? null : RIndex.byId.get(this.indexId)
+  get index(): RIndex | null {
+    return this.indexId == null ? null : RIndex.byId.get(this.indexId)
   }
 
   static get byId() {
@@ -791,7 +791,7 @@ export class RIndexLevel extends RModelBase {
   indexId: number
   ord: number
   indexType: RIndexType
-  
+
   constructor(init: RIndexLevelInit) {
     super()
     this.indexId = init.indexId
@@ -826,7 +826,10 @@ export interface RIndexLevelInit {
 function createRIndexLevelIndexes() {
   const byName = {
     byId: uniqueHashIndex((e: RIndexLevel) => e.id),
-    byIndexAndOrd: manyHashIndex((e: RIndexLevel) => e.indexId, ()=>sortIndex((e:RIndexLevel)=>e.ord)),
+    byIndexAndOrd: manyHashIndex(
+      (e: RIndexLevel) => e.indexId,
+      () => sortIndex((e: RIndexLevel) => e.ord)
+    ),
   }
   return {
     byName,
@@ -868,7 +871,10 @@ export interface RIndexLevelPropertyInit {
 function createRIndexLevelPropertyIndexes() {
   const byName = {
     byId: uniqueHashIndex((e: RIndexLevelProperty) => e.id),
-    byIndexLevelAndOrd: manyHashIndex((e: RIndexLevelProperty) => e.indexLevelId, ()=>sortIndex((e:RIndexLevelProperty)=>e.ord)),
+    byIndexLevelAndOrd: manyHashIndex(
+      (e: RIndexLevelProperty) => e.indexLevelId,
+      () => sortIndex((e: RIndexLevelProperty) => e.ord)
+    ),
   }
   return {
     byName,

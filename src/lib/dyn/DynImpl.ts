@@ -18,18 +18,17 @@ export type DynDbEntityType = DynDbEntityTypeBase & DynDbEntityTypeMembers
 
 export type DynDbEntityInit = {[name: string]: any}
 
-export interface DynDbEntityBase {
-}
+export interface DynDbEntityBase {}
 
 export type DynDbEntityMembers = {[name: string]: any}
 
 export type DynDbEntity = DynDbEntityBase & DynDbEntityMembers
 
 export class DynImpl {
-  classByEntity:Map<RM.REntity, DynEntityClass> = new Map()
-  db:DynDb
+  classByEntity: Map<RM.REntity, DynEntityClass> = new Map()
+  db: DynDb
 
-  static fromModel(model:RM.RModel):DynDb {
+  static fromModel(model: RM.RModel): DynDb {
     const instance = new DynImpl(model)
     return instance.db
   }
@@ -45,16 +44,16 @@ export class DynImpl {
 
     const entities = this.createPackages()
 
-    const db:DynDb = {
-      entities
+    const db: DynDb = {
+      entities,
     }
     return db
   }
 
   // Create the empty DynEntityClass structures to correspond to the
   // REntity models
-  initialCreateEntityClasses()  {
-    for(const src of RM.REntity.byId.values) {
+  initialCreateEntityClasses() {
+    for (const src of RM.REntity.byId.values) {
       const ec = new DynEntityClass(this, src)
       this.classByEntity.set(src, ec)
     }
@@ -64,22 +63,22 @@ export class DynImpl {
   // constructor functions and their prototypes serve as the objects
   // representing the class and the instance prototypes
   createEntityConstructors() {
-    for(const e of this.classByEntity.values()) {
+    for (const e of this.classByEntity.values()) {
       e.createConstructor()
     }
   }
 
   // Initialize the entities
   initializeEntities() {
-    for(const e of this.classByEntity.values()) {
+    for (const e of this.classByEntity.values()) {
       e.initialize()
     }
   }
 
   // Arrange all the created classes into the package structure
   // exposed to the application
-  createPackages():DynDbPackage {
-    const dbPackage:DynDbPackage = {}
+  createPackages(): DynDbPackage {
+    const dbPackage: DynDbPackage = {}
     const rootPackage = this.model.rootPackage
     if (rootPackage != null) {
       this.createPackage(rootPackage, dbPackage)
@@ -87,14 +86,14 @@ export class DynImpl {
     return dbPackage
   }
 
-  createPackage(src:RM.RPackage, dest:DynDbPackage) {
-    for(const childPackage of src.packages.values) {
-      const childDbPackage:DynDbPackage = {}
+  createPackage(src: RM.RPackage, dest: DynDbPackage) {
+    for (const childPackage of src.packages.values) {
+      const childDbPackage: DynDbPackage = {}
       dest[childPackage.name] = childDbPackage
       this.createPackage(childPackage, childDbPackage)
     }
 
-    for(const entity of src.entities.values) {
+    for (const entity of src.entities.values) {
       const dynEntityClass = this.classByEntity.get(entity)
       if (dynEntityClass != null && dynEntityClass.classObj != null) {
         dest[entity.name] = dynEntityClass.classObj as any
@@ -110,29 +109,29 @@ export const PROPS_KEY = Symbol("props")
 export class DynEntityClass {
   // The class's constructor function.  Class level functions and
   // values ("static") are placed here
-  classObj:any | null = null
+  classObj: any | null = null
 
   // The prototype set on all instances.  Instance level functions and
   // values are placed here
   prototypeObj: Object = {}
 
   // The properties declared just on the class
-  declaredProperties:Array<DynEntityProperty> = []
+  declaredProperties: Array<DynEntityProperty> = []
 
   // The properties declared on the class and all its ancestors
-  properties:Array<DynEntityProperty> = []
-  propertiesByName:Map<string,DynEntityProperty> = new Map()
-  
-  constructor(public ctx: DynImpl, public src:RM.REntity) {
+  properties: Array<DynEntityProperty> = []
+  propertiesByName: Map<string, DynEntityProperty> = new Map()
+
+  constructor(public ctx: DynImpl, public src: RM.REntity) {
     // Get all the properties
-    for(const m of this.src.members.values) {
+    for (const m of this.src.members.values) {
       if (m.member.property != null) {
         const p = new DynEntityProperty(m.name, m.member.property)
         this.properties.push(p)
         this.propertiesByName.set(m.name, p)
       }
     }
-    for(const m of this.src.declaredMembers.values) {
+    for (const m of this.src.declaredMembers.values) {
       const p = this.propertiesByName.get(m.name)
       if (p != null) {
         this.declaredProperties.push(p)
@@ -145,7 +144,7 @@ export class DynEntityClass {
     if (this.classObj == null) {
       // Check the superclass to make sure it has already built its
       // constructor
-      let superConstructor:(Function | null) = null
+      let superConstructor: Function | null = null
       const extSrc = this.src.extendsEntity
       if (extSrc != null) {
         const ext = this.ctx.classByEntity.get(extSrc)
@@ -156,7 +155,7 @@ export class DynEntityClass {
       }
 
       // Create the constructor function
-      this.classObj = function() {
+      this.classObj = function () {
         if (superConstructor != null) {
           superConstructor.apply(this)
         }
@@ -187,25 +186,24 @@ export class DynEntityClass {
     const self = this
 
     if (this.classObj != null) {
-      const create:(init:any)=>any = function(init:any) {
+      const create: (init: any) => any = function (init: any) {
         // Create the object
         const ret = new (self.classObj as any)()
 
         // Create the object that will hold the property values
-        const props:any = {}
+        const props: any = {}
         ret[PROPS_KEY] = props
 
         // Disallow setting any other properties
         Object.seal(ret)
 
         // Go through all of the object's properties to assign their values
-        for(const p of self.properties) {
+        for (const p of self.properties) {
           // FIXME - validate the property values
           if (!init.hasOwnProperty(p.name)) {
             // Default missing values to null
             props[p.name] = null
-          }
-          else {
+          } else {
             const val = init[p.name]
             props[p.name] = val
           }
@@ -222,21 +220,21 @@ export class DynEntityClass {
 
   // Create the property getters and setters
   createProperties() {
-    for(const p of this.declaredProperties) {
+    for (const p of this.declaredProperties) {
       this.createProperty(p)
     }
   }
 
-  createProperty(p:DynEntityProperty) {
+  createProperty(p: DynEntityProperty) {
     // Create the getter
-    const getter:()=>any = function(this:any) {
+    const getter: () => any = function (this: any) {
       // FIXME - handle dependency tracker
       const props = this[PROPS_KEY]
       return props[p.name]
     }
 
     // Create the setter
-    const setter:(value:any)=>void = function(this: any, value:any) {
+    const setter: (value: any) => void = function (this: any, value: any) {
       // FIXME - handle dependency tracker
       const props = this[PROPS_KEY]
       // FIXME - validate the value
@@ -254,75 +252,73 @@ export class DynEntityClass {
   }
 
   createIndexes() {
-    for(const m of this.src.declaredClassMembers.values) {
+    for (const m of this.src.declaredClassMembers.values) {
       if (m.index != null) {
         this.createIndex(m.index)
       }
     }
   }
 
-  createIndex(src:RM.RIndex) {
-    const indexes:Array<DynIndex> = []
-    
+  createIndex(src: RM.RIndex) {
+    const indexes: Array<DynIndex> = []
+
     for (const ip of src.properties.all) {
-      const prev = (indexes.length > 0) ? indexes[indexes.length - 1] : null
-      switch(ip.indexType) {
-      case "ManyHash":
-        if (prev == null || prev instanceof DynManyHashIndex) {
-          indexes.push(new DynManyHashIndex(ip))
-        }
-        else {
-          throw new Error(`ManyHash can only start an index or follow another ManyHash`)
-        }
-        break
-      case "UniqueHash":
-        if (prev == null || prev instanceof DynManyHashIndex) {
-          indexes.push(new DynUniqueHashIndex(ip))
-        }
-        else {
-          throw new Error(`UniqueHash can only start an index or follow a ManyHash`)
-        }
-        break
-      case "Sort":
-        if (prev == null || prev instanceof DynManyHashIndex) {
-          indexes.push(new DynSortIndex([ip]))
-        }
-        else if (prev instanceof DynSortIndex) {
-          prev.src.push(ip)
-        }
-        else {
-          throw new Error(`Sort cannot follow a UniqueHash`)
-        }
-        break
+      const prev = indexes.length > 0 ? indexes[indexes.length - 1] : null
+      switch (ip.indexType) {
+        case "ManyHash":
+          if (prev == null || prev instanceof DynManyHashIndex) {
+            indexes.push(new DynManyHashIndex(ip))
+          } else {
+            throw new Error(
+              `ManyHash can only start an index or follow another ManyHash`
+            )
+          }
+          break
+        case "UniqueHash":
+          if (prev == null || prev instanceof DynManyHashIndex) {
+            indexes.push(new DynUniqueHashIndex(ip))
+          } else {
+            throw new Error(
+              `UniqueHash can only start an index or follow a ManyHash`
+            )
+          }
+          break
+        case "Sort":
+          if (prev == null || prev instanceof DynManyHashIndex) {
+            indexes.push(new DynSortIndex([ip]))
+          } else if (prev instanceof DynSortIndex) {
+            prev.src.push(ip)
+          } else {
+            throw new Error(`Sort cannot follow a UniqueHash`)
+          }
+          break
       }
     }
   }
 }
 
 export class DynEntityProperty {
-  constructor(public name:string, public src:RM.RProperty) {
-  }
+  constructor(public name: string, public src: RM.RProperty) {}
 }
 
 export class DynIndex {
-  constructor() {
-  }
+  constructor() {}
 }
 
 export class DynUniqueHashIndex extends DynIndex {
-  constructor(public src:RM.RIndexProperty) {
+  constructor(public src: RM.RIndexProperty) {
     super()
   }
 }
 
 export class DynManyHashIndex extends DynIndex {
-  constructor(public src:RM.RIndexProperty) {
+  constructor(public src: RM.RIndexProperty) {
     super()
   }
 }
 
 export class DynSortIndex extends DynIndex {
-  constructor(public src:Array<RM.RIndexProperty>) {
+  constructor(public src: Array<RM.RIndexProperty>) {
     super()
   }
 }

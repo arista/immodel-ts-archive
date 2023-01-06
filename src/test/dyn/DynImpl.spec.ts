@@ -1,10 +1,17 @@
 import fs from "fs"
-import {ModelParser, ASTToHModel, HModelToRModel, RM, DynImpl, Dyn} from "@lib/index"
+import {
+  ModelParser,
+  ASTToHModel,
+  HModelToRModel,
+  RM,
+  DynImpl,
+  Dyn,
+} from "@lib/index"
 
-describe("DynImpl", ()=>{
-  let db!:Dyn.DynDb
-  let entities!:Dyn.DynDbPackage
-  beforeEach(()=>{
+describe("DynImpl", () => {
+  let db!: Dyn.DynDb
+  let entities!: Dyn.DynDbPackage
+  beforeEach(() => {
     const inputFile = "src/test/dyn/DynImplTest1.imm"
     const inputStr = fs.readFileSync(inputFile).toString()
     const parseResult = ModelParser.parse(inputStr).root
@@ -15,7 +22,7 @@ describe("DynImpl", ()=>{
     entities = db.entities
   })
 
-  it("should create instances and get/set values", ()=>{
+  it("should create instances and get/set values", () => {
     const u1 = entities.users.User.create({name: "n1", age: 45})
     const u2 = entities.users.User.create({name: "n2", age: 20})
 
@@ -32,8 +39,15 @@ describe("DynImpl", ()=>{
     expect(u2.name).toEqual("n2")
     expect(u2.age).toEqual(15)
 
-    const a1 = entities.users.Administrator.create({name: "a1", age: 30, departmentName: "Engineering"})
-    const a2 = entities.users.Administrator.create({name: "a2", departmentName: "Shipping"})
+    const a1 = entities.users.Administrator.create({
+      name: "a1",
+      age: 30,
+      departmentName: "Engineering",
+    })
+    const a2 = entities.users.Administrator.create({
+      name: "a2",
+      departmentName: "Shipping",
+    })
 
     expect(a1.name).toEqual("a1")
     expect(a1.age).toEqual(30)
