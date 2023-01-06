@@ -288,9 +288,14 @@ export class DynEntityClass {
       }
     }
 
-    const index = new DynIndex(levels)
+    const index = new DynIndex(name, levels)
     this.declaredIndexes.push(index)
     this.declaredIndexesByName.set(name, index)
+
+    // Create the actual index instance and assign it to the class
+    // object
+    index.createIndex()
+    this.classObj[name] = index.index
   }
 }
 
@@ -299,11 +304,21 @@ export class DynEntityProperty {
 }
 
 export class DynIndex {
-  constructor(public levels: Array<DynIndexLevel>) {}
+  index: I.MutableIndex<any,any> | null = null
+
+  constructor(public name: string, public levels: Array<DynIndexLevel>) {}
+
+  createIndex() {
+    this.index = this.levels[0].createIndex()
+  }
 }
 
-export class DynIndexLevel {
+export abstract class DynIndexLevel {
   constructor() {}
+
+  abstract toKey(e:any):any
+  abstract get isIndexable():(k:any)=>boolean
+  abstract createIndex():I.MutableIndex<any,any>
 }
 
 export class DynUniqueHashIndexLevel extends DynIndexLevel {
@@ -314,13 +329,6 @@ export class DynUniqueHashIndexLevel extends DynIndexLevel {
   constructor(src: RM.RIndexProperty) {
     super()
     this.prop = new DynIndexProperty(src)
-  }
-
-  toKey(e:any) {
-    return e[this.prop.name]
-  }
-
-  buildIndexConfig() {
     const isIndexable = (k:any)=>{
       if (k == null && this.prop.indexProperty.nullPolicy == "IgnoreNull") {
         return false
@@ -348,11 +356,114 @@ export class DynUniqueHashIndexLevel extends DynIndexLevel {
       }
     }
   }
+
+  toKey(e:any) {
+    return e[this.prop.name]
+  }
+
+  get isIndexable() {
+    if (this.indexConfig != null) {
+      return this.indexConfig.isIndexable
+    }
+    else if (this.sortedIndexConfig != null) {
+      return this.sortedIndexConfig.isIndexable
+    }
+    else {
+      throw new Error(`Assertion failed`)
+    }
+  }
+
+  createIndex() {
+    if (this.indexConfig != null) {
+      return I.createUniqueHashIndex(this.indexConfig)
+    }
+    else if (this.sortedIndexConfig != null) {
+      return I.createUniqueHashIndexWithSortedKeys(this.sortedIndexConfig)
+    }
+    else {
+      throw new Error(`Assertion failed`)
+    }
+  }
 }
 
 export class DynManyHashIndexLevel extends DynIndexLevel {
-  constructor(public prop: RM.RIndexProperty, public next: DynIndexLevel) {
+  prop: DynIndexProperty
+
+  indexConfig: I.ManyHashIndexConfig<any,any,any,any,any,any>|null = null
+  sortedIndexConfig: I.ManyHashIndexWithSortedKeysConfig<any,any,any,any,any,any>|null = null
+
+  constructor(public src: RM.RIndexProperty, public next: DynIndexLevel) {
     super()
+    this.prop = new DynIndexProperty(src)
+    const isIndexable = (k:any)=>{
+      if (k.key == null && this.prop.indexProperty.nullPolicy == "IgnoreNull") {
+        return false
+      }
+      else {
+        return this.next.isIndexable(k.next)
+      }
+    }
+    const toIndexableKey = (k:any)=>{
+      return k.key
+    }
+    const keysEqual = (ik1:any, ik2:any)=>ik1 == ik2
+    const createSecondaryIndex = (k:any) => {
+      return this.next.createIndex()
+    }
+    const getNextKey = (k:any)=> {
+      return k.next
+    }
+    if (this.prop.indexProperty.withSortedKeys) {
+      const compare = this.prop.compareFunction
+      this.sortedIndexConfig = {
+        isIndexable,
+        toIndexableKey,
+        keysEqual,
+        createSecondaryIndex,
+        getNextKey,
+        compare,
+      }
+    }
+    else {
+      this.indexConfig = {
+        isIndexable,
+        toIndexableKey,
+        keysEqual,
+        createSecondaryIndex,
+        getNextKey,
+      }
+    }
+  }
+
+  toKey(e:any) {
+    return {
+      key: e[this.prop.name],
+      next: this.next.toKey(e),
+    }
+  }
+
+  get isIndexable() {
+    if (this.indexConfig != null) {
+      return this.indexConfig.isIndexable
+    }
+    else if (this.sortedIndexConfig != null) {
+      return this.sortedIndexConfig.isIndexable
+    }
+    else {
+      throw new Error(`Assertion failed`)
+    }
+  }
+
+  createIndex() {
+    if (this.indexConfig != null) {
+      return I.createManyHashIndex(this.indexConfig)
+    }
+    else if (this.sortedIndexConfig != null) {
+      return I.createManyHashIndexWithSortedKeys(this.sortedIndexConfig)
+    }
+    else {
+      throw new Error(`Assertion failed`)
+    }
   }
 }
 
@@ -363,17 +474,6 @@ export class DynSortIndexLevel extends DynIndexLevel {
   constructor(public src: Array<RM.RIndexProperty>) {
     super()
     this.props = src.map(p=>new DynIndexProperty(p))
-  }
-
-  toKey(e:any) {
-    const ret:Array<any> = []
-    for(const p of this.props) {
-      ret.push(e[p.name])
-    }
-    return ret
-  }
-
-  buildIndexConfig() {
     const isIndexable = (k:any)=>{
       for(let i = 0; i < this.props.length; i++) {
         const p = this.props[i]
@@ -413,6 +513,32 @@ export class DynSortIndexLevel extends DynIndexLevel {
       toIndexableKey,
       keysEqual,
       compare,
+    }
+  }
+
+  toKey(e:any) {
+    const ret:Array<any> = []
+    for(const p of this.props) {
+      ret.push(e[p.name])
+    }
+    return ret
+  }
+
+  get isIndexable() {
+    if (this.indexConfig != null) {
+      return this.indexConfig.isIndexable
+    }
+    else {
+      throw new Error(`Assertion failed`)
+    }
+  }
+
+  createIndex() {
+    if (this.indexConfig != null) {
+      return I.createSortIndex(this.indexConfig)
+    }
+    else {
+      throw new Error(`Assertion failed`)
     }
   }
 }
