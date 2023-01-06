@@ -853,6 +853,10 @@ export class RIndexLevelProperty extends RModelBase {
     RIndexLevelPropertyIndexes.indexes.add(this)
   }
 
+  get indexProperty() {
+    return RIndexProperty.byId.get(this.indexPropertyId)
+  }
+
   static get byId() {
     return RIndexLevelPropertyIndexes.byName.byId
   }

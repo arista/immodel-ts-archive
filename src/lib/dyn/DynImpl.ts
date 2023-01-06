@@ -1,4 +1,5 @@
 import {RM} from "@lib/index"
+import {notNull} from "@lib/notNull"
 
 export interface DynDb {
   entities: DynDbPackage
@@ -122,6 +123,10 @@ export class DynEntityClass {
   properties: Array<DynEntityProperty> = []
   propertiesByName: Map<string, DynEntityProperty> = new Map()
 
+  // The indexes declared just on the class
+  declaredIndexes: Array<DynIndex> = []
+  declaredIndexesByName: Map<string, DynIndex> = new Map()
+
   constructor(public ctx: DynImpl, public src: RM.REntity) {
     // Get all the properties
     for (const m of this.src.members.values) {
@@ -178,6 +183,7 @@ export class DynEntityClass {
   initialize() {
     this.createCreateFunction()
     this.createProperties()
+    this.createIndexes()
   }
 
   // Create the "create(init)" function that copies values from the
@@ -254,46 +260,36 @@ export class DynEntityClass {
   createIndexes() {
     for (const m of this.src.declaredClassMembers.values) {
       if (m.index != null) {
-        this.createIndex(m.index)
+        this.createIndex(m.name, m.index)
       }
     }
   }
 
-  createIndex(src: RM.RIndex) {
-    const indexes: Array<DynIndex> = []
-
-    for (const ip of src.properties.all) {
-      const prev = indexes.length > 0 ? indexes[indexes.length - 1] : null
-      switch (ip.indexType) {
-        case "ManyHash":
-          if (prev == null || prev instanceof DynManyHashIndex) {
-            indexes.push(new DynManyHashIndex(ip))
-          } else {
-            throw new Error(
-              `ManyHash can only start an index or follow another ManyHash`
-            )
-          }
+  createIndex(name: string, src: RM.RIndex) {
+    const levels: Array<DynIndexLevel> = []
+    let prev: DynIndexLevel | null = null
+    for (const l of src.levels.range({reverse: true})) {
+      switch (l.indexType) {
+        case "ManyHash": {
+          const prop = notNull(l.properties.first).indexProperty
+          const next = notNull<DynIndexLevel>(prev)
+          levels.unshift(new DynManyHashIndexLevel(prop, next))
           break
+        }
         case "UniqueHash":
-          if (prev == null || prev instanceof DynManyHashIndex) {
-            indexes.push(new DynUniqueHashIndex(ip))
-          } else {
-            throw new Error(
-              `UniqueHash can only start an index or follow a ManyHash`
-            )
-          }
+          const prop = notNull(l.properties.first).indexProperty
+          levels.unshift(new DynUniqueHashIndexLevel(prop))
           break
         case "Sort":
-          if (prev == null || prev instanceof DynManyHashIndex) {
-            indexes.push(new DynSortIndex([ip]))
-          } else if (prev instanceof DynSortIndex) {
-            prev.src.push(ip)
-          } else {
-            throw new Error(`Sort cannot follow a UniqueHash`)
-          }
+          const props = l.properties.toArray().map((p) => p.indexProperty)
+          levels.unshift(new DynSortIndexLevel(props))
           break
       }
     }
+
+    const index = new DynIndex(levels)
+    this.declaredIndexes.push(index)
+    this.declaredIndexesByName.set(name, index)
   }
 }
 
@@ -302,23 +298,27 @@ export class DynEntityProperty {
 }
 
 export class DynIndex {
+  constructor(public levels: Array<DynIndexLevel>) {}
+}
+
+export class DynIndexLevel {
   constructor() {}
 }
 
-export class DynUniqueHashIndex extends DynIndex {
-  constructor(public src: RM.RIndexProperty) {
+export class DynUniqueHashIndexLevel extends DynIndexLevel {
+  constructor(public prop: RM.RIndexProperty) {
     super()
   }
 }
 
-export class DynManyHashIndex extends DynIndex {
-  constructor(public src: RM.RIndexProperty) {
+export class DynManyHashIndexLevel extends DynIndexLevel {
+  constructor(public prop: RM.RIndexProperty, public next: DynIndexLevel) {
     super()
   }
 }
 
-export class DynSortIndex extends DynIndex {
-  constructor(public src: Array<RM.RIndexProperty>) {
+export class DynSortIndexLevel extends DynIndexLevel {
+  constructor(public props: Array<RM.RIndexProperty>) {
     super()
   }
 }
