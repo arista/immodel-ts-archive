@@ -84,12 +84,15 @@
             {
               "name": "age",
               "params": [
-                "null-last"
+                "null-last",
+                "asc"
               ]
             },
             {
               "name": "address",
-              "params": null
+              "params": [
+                "desc"
+              ]
             }
           ],
           "type": "IndexDecl"

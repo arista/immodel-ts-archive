@@ -55,16 +55,16 @@ IndexDecl = "index" Space? name:Identifier Space? properties:IndexProperties?
 IndexProperties = "(" Space? first:IndexProperty rest:IndexPropertiesRest* Space? ")"
   { return [first, ...rest] }
 
-IndexPropertiesRest = CommaOrSpace ret:IndexProperty
+IndexPropertiesRest = "," Space? ret:IndexProperty
   { return ret }
 
 IndexProperty = name:Identifier params:IndexPropertyParams?
   { return { name, params } }
 
-IndexPropertyParams = "(" Space? first:IndexPropertyParam rest:IndexPropertyParamsRest* Space? ")"
+IndexPropertyParams = Space first:IndexPropertyParam rest:IndexPropertyParamsRest*
   { return [first, ...rest] }
 
-IndexPropertyParamsRest = CommaOrSpace ret:IndexPropertyParam
+IndexPropertyParamsRest = Space ret:IndexPropertyParam
   { return ret }
 
 IndexPropertyParam = "hash" / "uniq" / "sort-keys" / "asc" / "desc" / "with-null" / "null-first" / "null-last"
