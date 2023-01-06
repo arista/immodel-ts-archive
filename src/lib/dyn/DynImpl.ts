@@ -515,7 +515,7 @@ export class DynSortIndexLevel extends DynIndexLevel {
     const keysEqual = (ik1: any, ik2: any) => {
       for (let i = 0; i < this.props.length; i++) {
         const v1 = ik1[i]
-        const v2 = ik1[i]
+        const v2 = ik2[i]
         if (v1 != v2) {
           return false
         }
@@ -526,10 +526,10 @@ export class DynSortIndexLevel extends DynIndexLevel {
     const compare = (ik1: any, ik2: any) => {
       for (let i = 0; i < this.props.length; i++) {
         const v1 = ik1[i]
-        const v2 = ik1[i]
+        const v2 = ik2[i]
         const compareFunction = compareFunctions[i]
         const result = compareFunction(v1, v2)
-        if (result === I.SortKeyOrdering.KEY1_EQUALS_KEY2) {
+        if (result !== I.SortKeyOrdering.KEY1_EQUALS_KEY2) {
           return result
         }
       }

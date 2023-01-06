@@ -75,7 +75,7 @@ describe("DynImpl", () => {
     const u2 = User.create({name: "n2", age: 20})
     const a1 = Administrator.create({
       name: "j3",
-      age: 60,
+      age: 30,
       departmentName: "Billing",
     })
 
@@ -88,6 +88,14 @@ describe("DynImpl", () => {
     expect(User.byName.sortedKeys.toArray()).toEqual(["j3", "n1", "n2"])
 
     // Check User.byNameSort
-    //expect(User.byNameSort.toArray()).toEqual([u2, u1, a1])
+    expect(User.byNameSort.toArray()).toEqual([u2, u1, a1])
+
+    // Check User.byAge
+    expect(User.byAge.toArray()).toEqual([u2, a1, u1])
+
+    // Check Administrator.byDepartmentName
+    expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
+      a1,
+    ])
   })
 })
