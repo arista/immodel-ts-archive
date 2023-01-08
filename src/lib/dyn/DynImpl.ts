@@ -20,7 +20,9 @@ export type DynDbEntityType = DynDbEntityTypeBase & DynDbEntityTypeMembers
 
 export type DynDbEntityInit = {[name: string]: any}
 
-export interface DynDbEntityBase {}
+export interface DynDbEntityBase {
+  destroy(): void
+}
 
 export type DynDbEntityMembers = {[name: string]: any}
 
@@ -124,7 +126,7 @@ export class DynEntityClass {
 
   // The prototype set on all instances.  Instance level functions and
   // values are placed here
-  prototypeObj: Object = {}
+  prototypeObj: any = {}
 
   // The class acting as the superclass
   extendsEntity: DynEntityClass | null = null
@@ -201,6 +203,7 @@ export class DynEntityClass {
     this.createCreateFunction()
     this.createProperties()
     this.createIndexes()
+    this.createDestroyFunction()
   }
 
   // Create the "create(init)" function that copies values from the
@@ -333,6 +336,22 @@ export class DynEntityClass {
     this.classObj[name] = index.index
   }
 
+  // Create the "destroy()" function that copies values from the init
+  // to the object
+  createDestroyFunction() {
+    const self = this
+
+    if (this.classObj != null) {
+      const destroy = function (this: any): void {
+        // Remove the object from the indexes
+        self.removeFromIndices(this)
+      }
+
+      // Assign the create function to the class object
+      this.prototypeObj.destroy = destroy
+    }
+  }
+
   initializeInheritedIndexes() {
     this.addToInheritedIndexes(this.indexes)
   }
@@ -355,6 +374,14 @@ export class DynEntityClass {
       const index = notNull(i.index)
       const key = i.toKey(e)
       index.add(e, key)
+    }
+  }
+
+  removeFromIndices(e: any) {
+    for (const i of this.indexes) {
+      const index = notNull(i.index)
+      const key = i.toKey(e)
+      index.remove(e, key)
     }
   }
 }

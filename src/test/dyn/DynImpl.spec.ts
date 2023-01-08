@@ -67,77 +67,115 @@ describe("DynImpl", () => {
     expect(a2.departmentName).toEqual("Sales")
   })
 
-  it("should add instances to the indexes, then change them when properties are updated", () => {
-    const User = entities.users.User
-    const Administrator = entities.users.Administrator
+  describe("with some indexes", () => {
+    let User!: Dyn.DynDbEntityType
+    let Administrator!: Dyn.DynDbEntityType
 
-    const u1 = User.create({name: "n1", age: 45})
-    const u2 = User.create({name: "n2", age: 20})
-    const a1 = Administrator.create({
-      name: "j3",
-      age: 30,
-      departmentName: "Billing",
+    let u1: Dyn.DynDbEntity
+    let u2: Dyn.DynDbEntity
+    let a1: Dyn.DynDbEntity
+    let a2: Dyn.DynDbEntity
+    beforeEach(() => {
+      User = db.entities.users.User
+      Administrator = db.entities.users.Administrator
+
+      u1 = User.create({name: "n1", age: 45})
+      u2 = User.create({name: "n2", age: 20})
+      a1 = Administrator.create({
+        name: "j3",
+        age: 30,
+        departmentName: "Billing",
+      })
+      a2 = Administrator.create({
+        name: "j4",
+        age: 25,
+        departmentName: "Billing",
+      })
     })
-    const a2 = Administrator.create({
-      name: "j4",
-      age: 25,
-      departmentName: "Billing",
+
+    it("should have the expected index values", () => {
+      // Check User.byName
+      expect(User.byName.get("n1")).toBe(u1)
+      expect(User.byName.get("n2")).toBe(u2)
+      expect(User.byName.get("j3")).toBe(a1)
+
+      // Check User.byName.sortedKeys
+      expect(User.byName.sortedKeys.toArray()).toEqual(["j3", "j4", "n1", "n2"])
+
+      // Check User.byNameSort
+      expect(User.byNameSort.toArray()).toEqual([u2, u1, a2, a1])
+
+      // Check User.byAge
+      expect(User.byAge.toArray()).toEqual([u2, a2, a1, u1])
+
+      // Check Administrator.byDepartmentName
+      expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
+        a1,
+        a2,
+      ])
     })
 
-    // Check User.byName
-    expect(User.byName.get("n1")).toBe(u1)
-    expect(User.byName.get("n2")).toBe(u2)
-    expect(User.byName.get("j3")).toBe(a1)
+    it("should handle property changes", () => {
+      // Update a property
+      u1.name = "n4"
 
-    // Check User.byName.sortedKeys
-    expect(User.byName.sortedKeys.toArray()).toEqual(["j3", "j4", "n1", "n2"])
+      // Check User.byName
+      expect(User.byName.has("n1")).toBe(false)
+      expect(User.byName.get("n4")).toBe(u1)
 
-    // Check User.byNameSort
-    expect(User.byNameSort.toArray()).toEqual([u2, u1, a2, a1])
+      // Check User.byName.sortedKeys
+      expect(User.byName.sortedKeys.toArray()).toEqual(["j3", "j4", "n2", "n4"])
 
-    // Check User.byAge
-    expect(User.byAge.toArray()).toEqual([u2, a2, a1, u1])
+      // Check User.byNameSort
+      expect(User.byNameSort.toArray()).toEqual([u1, u2, a2, a1])
 
-    // Check Administrator.byDepartmentName
-    expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
-      a1,
-      a2,
-    ])
+      // Check User.byAge
+      expect(User.byAge.toArray()).toEqual([u2, a2, a1, u1])
 
-    // Update a property
-    u1.name = "n4"
+      // Check Administrator.byDepartmentName
+      expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
+        a1,
+        a2,
+      ])
 
-    // Check User.byName
-    expect(User.byName.has("n1")).toBe(false)
-    expect(User.byName.get("n4")).toBe(u1)
+      // Update an administrator property
+      a1.name = "j5"
+      expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
+        a2,
+        a1,
+      ])
 
-    // Check User.byName.sortedKeys
-    expect(User.byName.sortedKeys.toArray()).toEqual(["j3", "j4", "n2", "n4"])
+      // Update an administrator hash property
+      a1.departmentName = "Sales"
+      expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
+        a2,
+      ])
+      expect(Administrator.byDepartmentName.get("Sales").toArray()).toEqual([
+        a1,
+      ])
+    })
 
-    // Check User.byNameSort
-    expect(User.byNameSort.toArray()).toEqual([u1, u2, a2, a1])
+    it("should handle destroy", () => {
+      a1.destroy()
 
-    // Check User.byAge
-    expect(User.byAge.toArray()).toEqual([u2, a2, a1, u1])
+      // Check User.byName
+      expect(User.byName.get("n1")).toBe(u1)
+      expect(User.byName.get("n2")).toBe(u2)
+      expect(User.byName.has("j3")).toBe(false)
 
-    // Check Administrator.byDepartmentName
-    expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
-      a1,
-      a2,
-    ])
+      // Check User.byName.sortedKeys
+      expect(User.byName.sortedKeys.toArray()).toEqual(["j4", "n1", "n2"])
 
-    // Update an administrator property
-    a1.name = "j5"
-    expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
-      a2,
-      a1,
-    ])
+      // Check User.byNameSort
+      expect(User.byNameSort.toArray()).toEqual([u2, u1, a2])
 
-    // Update an administrator hash property
-    a1.departmentName = "Sales"
-    expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
-      a2,
-    ])
-    expect(Administrator.byDepartmentName.get("Sales").toArray()).toEqual([a1])
+      // Check User.byAge
+      expect(User.byAge.toArray()).toEqual([u2, a2, u1])
+
+      // Check Administrator.byDepartmentName
+      expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
+        a2,
+      ])
+    })
   })
 })
