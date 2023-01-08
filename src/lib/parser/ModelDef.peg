@@ -41,7 +41,7 @@ EntityDecls = first:EntityDecl rest:EntityDeclRest*
 EntityDeclRest = StatementSeparator* ret:EntityDecl
   { return ret }
 
-EntityDecl = PropertyDecl / IndexDecl
+EntityDecl = PropertyDecl / IndexDecl / RelationshipDecl
 
 PropertyDecl = name:Identifier Space? optional:PropertyOptional Space? ":" Space? propertyType:QualName
   { return { type: "PropertyDecl", name, optional, propertyType } }
@@ -69,7 +69,26 @@ IndexPropertyParamsRest = Space ret:IndexPropertyParam
 
 IndexPropertyParam = "hash" / "uniq" / "sort-keys" / "asc" / "desc" / "with-null" / "null-first" / "null-last"
 
+RelationshipDecl = relationshipType:RelationshipType Space name:Identifier Space? ":" Space? foreignEntityType:QualName Space "whose" Space foreignKey:Identifier Space? "=" Space? primaryKey:Identifier params:RelationshipDeclParams
+  { return { type: "RelationshipDecl", name, foreignEntityType, foreignKey, primaryKey, params } }
 
+RelationshipType = "has-many" / "has-one" / "belongs-to"
+
+RelationshipDeclParams = params:RelationshipDeclParamsRest*
+  { return params }
+
+RelationshipDeclParamsRest = "," Space? param:RelationshipDeclParam Space?
+  { return params }
+
+RelationshipDeclParam = RelationshipIndexDecl / RelationshipDependentDecl
+
+RelationshipIndexDecl = index: IndexDecl
+  { return {type: "IndexDecl", index }}
+
+RelationshipDependentDecl = dependent: RelationshipDependentType
+  { return {type: "DependentDecl", dependent}}
+
+RelationshipDependentType = "dependent-destroy" / "dependent-nullify" / "dependent-ignore"
 
 
 Identifier = start:IdentifierStart rest:IdentifierRest

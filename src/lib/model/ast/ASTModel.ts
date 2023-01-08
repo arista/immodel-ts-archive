@@ -35,7 +35,7 @@ export interface ASTEntity {
   entityDecls: Array<ASTEntityDecl> | null
 }
 
-export type ASTEntityDecl = ASTPropertyDecl | ASTIndexDecl
+export type ASTEntityDecl = ASTPropertyDecl | ASTIndexDecl | ASTRelationshipDecl
 
 export interface ASTPropertyDecl {
   type: "PropertyDecl"
@@ -54,6 +54,37 @@ export interface ASTIndexProperty {
   name: string
   params: Array<ASTIndexPropertyParam> | null
 }
+
+export interface ASTRelationshipDecl {
+  type: "RelationshipDecl"
+  relationshipType: ASTRelationshipType
+  name: string
+  foreignEntityType: string
+  foreignKey: string
+  primaryKey: string
+  params: Array<ASTRelationshipDeclParam>
+}
+
+export type ASTRelationshipType = "has-many" | "has-one" | "belongs-to"
+
+export type ASTRelationshipDeclParam =
+  | ASTRelationshipIndexDecl
+  | ASTRelationshipDependentDecl
+
+export interface ASTRelationshipIndexDecl {
+  type: "IndexDecl"
+  index: ASTIndexDecl
+}
+
+export interface ASTRelationshipDependentDecl {
+  type: "DependentDecl"
+  index: ASTRelationshipDependentType
+}
+
+export type ASTRelationshipDependentType =
+  | "dependent-destroy"
+  | "dependent-nullify"
+  | "dependent-ignore"
 
 export type ASTIndexPropertyParam =
   | "hash"
