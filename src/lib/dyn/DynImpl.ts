@@ -28,6 +28,7 @@ export type DynDbEntity = DynDbEntityBase & DynDbEntityMembers
 
 export class DynImpl {
   classByEntity: Map<RM.REntity, DynEntityClass> = new Map()
+  dynIndexByIndex: Map<RM.RIndex, DynIndex> = new Map()
   db: DynDb
 
   static fromModel(model: RM.RModel): DynDb {
@@ -74,6 +75,14 @@ export class DynImpl {
   initializeEntities() {
     for (const e of this.classByEntity.values()) {
       e.initialize()
+    }
+    // Do this after all the declaredIndexes have been computed
+    for (const e of this.classByEntity.values()) {
+      e.initializeInheritedIndexes()
+    }
+    // Do this after all the inherited indexes have been computed
+    for (const e of this.classByEntity.values()) {
+      e.initializePropertyIndexDependencies()
     }
   }
 
@@ -131,11 +140,14 @@ export class DynEntityClass {
   declaredIndexes: Array<DynIndex> = []
   declaredIndexesByName: Map<string, DynIndex> = new Map()
 
+  // All the indexes, including those inherited from ancestor classes
+  indexes: Array<DynIndex> = []
+
   constructor(public ctx: DynImpl, public src: RM.REntity) {
     // Get all the properties
     for (const m of this.src.members.values) {
       if (m.member.property != null) {
-        const p = new DynEntityProperty(m.name, m.member.property)
+        const p = new DynEntityProperty(m.name, m.member.property, this.ctx)
         this.properties.push(p)
         this.propertiesByName.set(m.name, p)
       }
@@ -252,7 +264,15 @@ export class DynEntityClass {
       const props = this[PROPS_KEY]
       // FIXME - validate the value
       // FIXME - update indexes
+
+      // Get the keys in all the dependent indexes before the change
+      const indexKeysBefore = p.getIndexKeys(this)
+
+      // Update the value
       props[p.name] = value
+
+      // Update all the indexes
+      p.updateIndexes(this, indexKeysBefore)
     }
 
     // Create the property
@@ -305,6 +325,7 @@ export class DynEntityClass {
     const index = new DynIndex(name, levels)
     this.declaredIndexes.push(index)
     this.declaredIndexesByName.set(name, index)
+    this.ctx.dynIndexByIndex.set(src, index)
 
     // Create the actual index instance and assign it to the class
     // object
@@ -312,22 +333,81 @@ export class DynEntityClass {
     this.classObj[name] = index.index
   }
 
+  initializeInheritedIndexes() {
+    this.addToInheritedIndexes(this.indexes)
+  }
+
+  addToInheritedIndexes(inheritedIndexes: Array<DynIndex>) {
+    inheritedIndexes.push(...this.declaredIndexes)
+    if (this.extendsEntity != null) {
+      this.extendsEntity.addToInheritedIndexes(inheritedIndexes)
+    }
+  }
+
+  initializePropertyIndexDependencies() {
+    for (const p of this.declaredProperties) {
+      p.initializeIndexDependencies()
+    }
+  }
+
   addToIndices(e: any) {
-    for (const i of this.declaredIndexes) {
+    for (const i of this.indexes) {
       const index = notNull(i.index)
       const key = i.toKey(e)
       index.add(e, key)
-    }
-
-    // Add to the superclass' indexes
-    if (this.extendsEntity != null) {
-      this.extendsEntity.addToIndices(e)
     }
   }
 }
 
 export class DynEntityProperty {
-  constructor(public name: string, public src: RM.RProperty) {}
+  dependentIndexes: Array<DynIndex> = []
+
+  constructor(
+    public name: string,
+    public src: RM.RProperty,
+    public ctx: DynImpl
+  ) {}
+
+  initializeIndexDependencies() {
+    // To prevent duplicates
+    const indexes: Set<DynIndex> = new Set()
+
+    for (const member of this.src.declaredMember.members.all) {
+      for (const indexProp of member.indexProperties.all) {
+        const rindex = indexProp.index
+        const dynIndex = this.ctx.dynIndexByIndex.get(rindex)
+        if (dynIndex != null && !indexes.has(dynIndex)) {
+          this.dependentIndexes.push(dynIndex)
+          indexes.add(dynIndex)
+        }
+      }
+    }
+  }
+
+  getIndexKeys(e: any): Array<any> | null {
+    if (this.dependentIndexes.length === 0) {
+      return null
+    } else {
+      const ret: Array<any> = []
+      for (const index of this.dependentIndexes) {
+        ret.push(index.toKey(e))
+      }
+      return ret
+    }
+  }
+
+  updateIndexes(e: any, indexKeysBefore: Array<any> | null) {
+    if (this.dependentIndexes.length !== 0 && indexKeysBefore != null) {
+      for (let i = 0; i < this.dependentIndexes.length; i++) {
+        const oldKey = indexKeysBefore[i]
+        const index = this.dependentIndexes[i]
+        const newKey = index.toKey(e)
+        if (index.index != null) {
+          index.index.keyChanged(e, oldKey, newKey)
+        }
+      }
+    }
+  }
 }
 
 export class DynIndex {

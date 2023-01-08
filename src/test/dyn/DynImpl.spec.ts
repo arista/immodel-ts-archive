@@ -67,7 +67,7 @@ describe("DynImpl", () => {
     expect(a2.departmentName).toEqual("Sales")
   })
 
-  it("should add instances to the indexes", () => {
+  it("should add instances to the indexes, then change them when properties are updated", () => {
     const User = entities.users.User
     const Administrator = entities.users.Administrator
 
@@ -78,6 +78,11 @@ describe("DynImpl", () => {
       age: 30,
       departmentName: "Billing",
     })
+    const a2 = Administrator.create({
+      name: "j4",
+      age: 25,
+      departmentName: "Billing",
+    })
 
     // Check User.byName
     expect(User.byName.get("n1")).toBe(u1)
@@ -85,17 +90,54 @@ describe("DynImpl", () => {
     expect(User.byName.get("j3")).toBe(a1)
 
     // Check User.byName.sortedKeys
-    expect(User.byName.sortedKeys.toArray()).toEqual(["j3", "n1", "n2"])
+    expect(User.byName.sortedKeys.toArray()).toEqual(["j3", "j4", "n1", "n2"])
 
     // Check User.byNameSort
-    expect(User.byNameSort.toArray()).toEqual([u2, u1, a1])
+    expect(User.byNameSort.toArray()).toEqual([u2, u1, a2, a1])
 
     // Check User.byAge
-    expect(User.byAge.toArray()).toEqual([u2, a1, u1])
+    expect(User.byAge.toArray()).toEqual([u2, a2, a1, u1])
 
     // Check Administrator.byDepartmentName
     expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
       a1,
+      a2,
     ])
+
+    // Update a property
+    u1.name = "n4"
+
+    // Check User.byName
+    expect(User.byName.has("n1")).toBe(false)
+    expect(User.byName.get("n4")).toBe(u1)
+
+    // Check User.byName.sortedKeys
+    expect(User.byName.sortedKeys.toArray()).toEqual(["j3", "j4", "n2", "n4"])
+
+    // Check User.byNameSort
+    expect(User.byNameSort.toArray()).toEqual([u1, u2, a2, a1])
+
+    // Check User.byAge
+    expect(User.byAge.toArray()).toEqual([u2, a2, a1, u1])
+
+    // Check Administrator.byDepartmentName
+    expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
+      a1,
+      a2,
+    ])
+
+    // Update an administrator property
+    a1.name = "j5"
+    expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
+      a2,
+      a1,
+    ])
+
+    // Update an administrator hash property
+    a1.departmentName = "Sales"
+    expect(Administrator.byDepartmentName.get("Billing").toArray()).toEqual([
+      a2,
+    ])
+    expect(Administrator.byDepartmentName.get("Sales").toArray()).toEqual([a1])
   })
 })

@@ -481,6 +481,10 @@ export class RDeclaredMember extends RModelBase {
     return this.propertyId == null ? null : RProperty.byId.get(this.propertyId)
   }
 
+  get members() {
+    return RMember.byDeclaredMemberId.get(this.id)
+  }
+
   static get byId() {
     return RDeclaredMemberIndexes.byName.byId
   }
@@ -539,12 +543,20 @@ export class RMember extends RModelBase {
     return RDeclaredMember.byId.get(this.declaredMemberId)
   }
 
+  get indexProperties() {
+    return RIndexProperty.byPropertyMemberId.get(this.id)
+  }
+
   static get byId() {
     return RMemberIndexes.byName.byId
   }
 
   static get byEntityAndName() {
     return RMemberIndexes.byName.byEntityAndName
+  }
+
+  static get byDeclaredMemberId() {
+    return RMemberIndexes.byName.byDeclaredMemberId
   }
 }
 
@@ -560,6 +572,10 @@ function createRMemberIndexes() {
     byEntityAndName: manyHashIndex(
       (e: RMember) => e.entityId,
       () => uniqueHashIndex((e: RMember) => e.name)
+    ),
+    byDeclaredMemberId: manyHashIndex(
+      (e: RMember) => e.declaredMemberId,
+      () => sortIndex((e: RMember) => e.id)
     ),
   }
   return {
@@ -745,12 +761,20 @@ export class RIndexProperty extends RModelBase {
     return RMember.byId.get(this.propertyMemberId)
   }
 
+  get index(): RIndex {
+    return RIndex.byId.get(this.indexId)
+  }
+
   static get byId() {
     return RIndexPropertyIndexes.byName.byId
   }
 
   static get byIndexIdAndOrd() {
     return RIndexPropertyIndexes.byName.byIndexIdAndOrd
+  }
+
+  static get byPropertyMemberId() {
+    return RIndexPropertyIndexes.byName.byPropertyMemberId
   }
 }
 
@@ -770,6 +794,10 @@ function createRIndexPropertyIndexes() {
     byIndexIdAndOrd: manyHashIndex(
       (e: RIndexProperty) => e.indexId,
       () => sortIndex((e: RIndexProperty) => e.ord)
+    ),
+    byPropertyMemberId: manyHashIndex(
+      (e: RIndexProperty) => e.propertyMemberId,
+      () => sortIndex((e: RIndexProperty) => e.id)
     ),
   }
   return {
