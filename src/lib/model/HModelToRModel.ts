@@ -457,6 +457,19 @@ export class HModelToRModel {
     // FIXME - create the relationship
   }
 
+  findMatchingIndex(foreignEntity: RM.REntity, foreignKey: string, relationshipType: HM.HRelationshipType, props: Array<HM.HIndexProperty>):RM.RIndex|null {
+    for(const classMember of foreignEntity.classMembers.values) {
+      if (classMember.classMember.index != null) {
+        const index = classMember.classMember.index
+        // FIXME - implement this
+
+        // Check the first property
+        const firstProp = index.properties.first
+      }
+    }
+    return null
+  }
+
   generateClassMembers() {
     for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
       const entity = RM.REntity.byFullName.get(fullName)
