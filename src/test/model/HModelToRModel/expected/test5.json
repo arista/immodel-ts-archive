@@ -8,25 +8,29 @@
       "entityId": 9,
       "id": 11,
       "name": "p1_a3",
-      "propertyId": 10
+      "propertyId": 10,
+      "relationshipId": null
     },
     "13": {
       "entityId": 9,
       "id": 13,
       "name": "p2_a3",
-      "propertyId": 12
+      "propertyId": 12,
+      "relationshipId": null
     },
     "15": {
       "entityId": 9,
       "id": 15,
       "name": "p3_a3",
-      "propertyId": 14
+      "propertyId": 14,
+      "relationshipId": null
     },
     "5": {
       "entityId": 3,
       "id": 5,
       "name": "p1_a1",
-      "propertyId": 4
+      "propertyId": 4,
+      "relationshipId": null
     }
   },
   "REntity": {
@@ -197,5 +201,7 @@
       "optional": false,
       "propertyType": "boolean"
     }
+  },
+  "RRelationship": {
   }
 }

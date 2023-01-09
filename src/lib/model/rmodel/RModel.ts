@@ -27,6 +27,7 @@ export function entitiesToJson() {
     RIndexProperty: entitiesByIdToJson(RIndexProperty.byId),
     RIndexLevel: entitiesByIdToJson(RIndexLevel.byId),
     RIndexLevelProperty: entitiesByIdToJson(RIndexLevelProperty.byId),
+    RRelationship: entitiesByIdToJson(RRelationship.byId),
   }
 }
 
@@ -46,6 +47,7 @@ export function clearEntities() {
   RIndexPropertyIndexes = createRIndexPropertyIndexes()
   RIndexLevelIndexes = createRIndexLevelIndexes()
   RIndexLevelPropertyIndexes = createRIndexLevelPropertyIndexes()
+  RRelationshipIndexes = createRRelationshipIndexes()
 }
 
 export function entitiesByIdToJson<E>(ix: HashIndexWithSortedKeys<number, E>) {
@@ -164,6 +166,10 @@ export class REntity extends RModelBase {
 
   get descendants() {
     return REntityInheritance.byAncestor.get(this.id)
+  }
+
+  get referencingRelationships() {
+    return RRelationship.byForeignEntityId.get(this.id)
   }
 
   update(f: () => void) {
@@ -464,12 +470,14 @@ export class RDeclaredMember extends RModelBase {
   entityId: number
   name: string
   propertyId: number | null
+  relationshipId: number | null
 
   constructor(init: RDeclaredMemberInit) {
     super()
     this.entityId = init.entityId
     this.name = init.name
-    this.propertyId = init.propertyId
+    this.propertyId = (init.propertyId == null) ? null : init.propertyId
+    this.relationshipId = (init.relationshipId == null) ? null : init.relationshipId
     RDeclaredMemberIndexes.indexes.add(this)
   }
 
@@ -479,6 +487,10 @@ export class RDeclaredMember extends RModelBase {
 
   get property(): RProperty | null {
     return this.propertyId == null ? null : RProperty.byId.get(this.propertyId)
+  }
+
+  get relationship(): RRelationship | null {
+    return this.relationshipId == null ? null : RRelationship.byId.get(this.relationshipId)
   }
 
   get members() {
@@ -496,12 +508,17 @@ export class RDeclaredMember extends RModelBase {
   static get byPropertyId() {
     return RDeclaredMemberIndexes.byName.byPropertyId
   }
+
+  static get byRelationshipId() {
+    return RDeclaredMemberIndexes.byName.byRelationshipId
+  }
 }
 
 export interface RDeclaredMemberInit {
   entityId: number
   name: string
-  propertyId: number | null
+  propertyId?: number | null
+  relationshipId?: number | null
 }
 
 function createRDeclaredMemberIndexes() {
@@ -512,6 +529,7 @@ function createRDeclaredMemberIndexes() {
       () => uniqueHashIndex((e: RDeclaredMember) => e.name)
     ),
     byPropertyId: uniqueHashIndex((e: RDeclaredMember) => e.propertyId),
+    byRelationshipId: uniqueHashIndex((e: RDeclaredMember) => e.relationshipId),
   }
   return {
     byName,
@@ -545,6 +563,14 @@ export class RMember extends RModelBase {
 
   get indexProperties() {
     return RIndexProperty.byPropertyMemberId.get(this.id)
+  }
+
+  get relationshipsAsForeignKey() {
+    return RRelationship.byForeignKeyPropertyId.get(this.id)
+  }
+
+  get relationshipsAsPrimaryKey() {
+    return RRelationship.byPrimaryKeyPropertyId.get(this.id)
   }
 
   static get byId() {
@@ -915,5 +941,84 @@ function createRIndexLevelPropertyIndexes() {
 }
 
 let RIndexLevelPropertyIndexes = createRIndexLevelPropertyIndexes()
+
+//--------------------------------------------------
+export class RRelationship extends RModelBase {
+  relationshipType: RRelationshipType
+  dependentPolicy: RRelationshipDependentPolicy
+  optional: boolean
+  foreignEntityId: number
+  foreignKeyPropertyId: number
+  primaryKeyPropertyId: number
+  indexId: number
+  
+  constructor(init: RRelationshipInit) {
+    super()
+    this.relationshipType = init.relationshipType
+    this.dependentPolicy = init.dependentPolicy
+    this.optional = init.optional
+    this.foreignEntityId = init.foreignEntity.id
+    this.foreignKeyPropertyId = init.foreignKeyProperty.id
+    this.primaryKeyPropertyId = init.primaryKeyProperty.id
+    this.indexId = init.indexId
+    RRelationshipIndexes.indexes.add(this)
+  }
+
+  get foreignEntity():REntity {
+    return REntity.byId.get(this.foreignEntityId)
+  }
+
+  get foreignKeyProperty():RMember {
+    return RMember.byId.get(this.foreignKeyPropertyId)
+  }
+
+  get primaryKeyProperty():RMember {
+    return RMember.byId.get(this.primaryKeyPropertyId)
+  }
+
+  static get byId() {
+    return RRelationshipIndexes.byName.byId
+  }
+
+  static get byForeignEntityId() {
+    return RRelationshipIndexes.byName.byForeignEntityId
+  }
+  
+  static get byForeignKeyPropertyId() {
+    return RRelationshipIndexes.byName.byForeignKeyPropertyId
+  }
+  
+  static get byPrimaryKeyPropertyId() {
+    return RRelationshipIndexes.byName.byPrimaryKeyPropertyId
+  }
+}
+
+export interface RRelationshipInit {
+  relationshipType: RRelationshipType
+  dependentPolicy: RRelationshipDependentPolicy
+  optional: boolean
+  foreignEntity: REntity
+  foreignKeyProperty: RMember
+  primaryKeyProperty: RMember
+  indexId: number
+}
+
+function createRRelationshipIndexes() {
+  const byName = {
+    byId: uniqueHashIndex((e: RRelationship) => e.id),
+    byForeignEntityId: manyHashIndex((e: RRelationship) => e.foreignEntityId, ()=>sortIndex((e:RRelationship)=>e.id)),
+    byForeignKeyPropertyId: manyHashIndex((e: RRelationship) => e.foreignKeyPropertyId, ()=>sortIndex((e:RRelationship)=>e.id)),
+    byPrimaryKeyPropertyId: manyHashIndex((e: RRelationship) => e.primaryKeyPropertyId, ()=>sortIndex((e:RRelationship)=>e.id)),
+  }
+  return {
+    byName,
+    indexes: indexes(Object.values(byName)),
+  }
+}
+
+let RRelationshipIndexes = createRRelationshipIndexes()
+
+export type RRelationshipType = "has-many" | "has-one" | "belongs-to"
+export type RRelationshipDependentPolicy = "destroy" | "nullify" | "ignore"
 
 //--------------------------------------------------

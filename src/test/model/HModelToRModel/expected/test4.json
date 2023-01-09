@@ -195,5 +195,7 @@
     }
   },
   "RProperty": {
+  },
+  "RRelationship": {
   }
 }

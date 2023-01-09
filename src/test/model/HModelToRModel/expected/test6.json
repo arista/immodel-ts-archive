@@ -56,25 +56,29 @@
       "entityId": 3,
       "id": 11,
       "name": "job",
-      "propertyId": 10
+      "propertyId": 10,
+      "relationshipId": null
     },
     "5": {
       "entityId": 3,
       "id": 5,
       "name": "name",
-      "propertyId": 4
+      "propertyId": 4,
+      "relationshipId": null
     },
     "7": {
       "entityId": 3,
       "id": 7,
       "name": "age",
-      "propertyId": 6
+      "propertyId": 6,
+      "relationshipId": null
     },
     "9": {
       "entityId": 3,
       "id": 9,
       "name": "address",
-      "propertyId": 8
+      "propertyId": 8,
+      "relationshipId": null
     }
   },
   "REntity": {
@@ -333,5 +337,7 @@
       "optional": false,
       "propertyType": "string"
     }
+  },
+  "RRelationship": {
   }
 }
