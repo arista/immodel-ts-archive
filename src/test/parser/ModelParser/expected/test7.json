@@ -1,0 +1,146 @@
+{
+  "defs": [
+    {
+      "entityDecls": [
+        {
+          "name": "id",
+          "optional": false,
+          "propertyType": "number",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "propertyType": "string",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "residenceId",
+          "optional": false,
+          "propertyType": "number",
+          "type": "PropertyDecl"
+        },
+        {
+          "foreignEntityType": "Residence",
+          "foreignKey": "id",
+          "name": "residence",
+          "optional": false,
+          "params": [],
+          "primaryKey": "residenceId",
+          "relationshipType": "belongs-to",
+          "type": "RelationshipDecl"
+        }
+      ],
+      "extendsEntity": null,
+      "name": "User",
+      "type": "Entity"
+    },
+    {
+      "entityDecls": [
+        {
+          "name": "id",
+          "optional": false,
+          "propertyType": "number",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "address",
+          "optional": false,
+          "propertyType": "string",
+          "type": "PropertyDecl"
+        },
+        {
+          "foreignEntityType": "User",
+          "foreignKey": "residenceId",
+          "name": "users",
+          "optional": false,
+          "params": [
+            {
+              "properties": [
+                {
+                  "name": "name",
+                  "params": [
+                    "asc"
+                  ]
+                }
+              ],
+              "type": "IndexDecl"
+            },
+            {
+              "dependent": "dependent-destroy",
+              "type": "DependentDecl"
+            }
+          ],
+          "primaryKey": "id",
+          "relationshipType": "has-many",
+          "type": "RelationshipDecl"
+        },
+        {
+          "foreignEntityType": "Address",
+          "foreignKey": "residenceId",
+          "name": "address",
+          "optional": true,
+          "params": [
+            {
+              "dependent": "dependent-destroy",
+              "type": "DependentDecl"
+            }
+          ],
+          "primaryKey": "id",
+          "relationshipType": "has-one",
+          "type": "RelationshipDecl"
+        }
+      ],
+      "extendsEntity": null,
+      "name": "Residence",
+      "type": "Entity"
+    },
+    {
+      "entityDecls": [
+        {
+          "name": "id",
+          "optional": false,
+          "propertyType": "number",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "residenceId",
+          "optional": false,
+          "propertyType": "number",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "street",
+          "optional": false,
+          "propertyType": "string",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "zipCode",
+          "optional": false,
+          "propertyType": "string",
+          "type": "PropertyDecl"
+        },
+        {
+          "name": "state",
+          "optional": false,
+          "propertyType": "string",
+          "type": "PropertyDecl"
+        },
+        {
+          "foreignEntityType": "Residence",
+          "foreignKey": "id",
+          "name": "residence",
+          "optional": false,
+          "params": [],
+          "primaryKey": "residenceId",
+          "relationshipType": "belongs-to",
+          "type": "RelationshipDecl"
+        }
+      ],
+      "extendsEntity": null,
+      "name": "Address",
+      "type": "Entity"
+    }
+  ]
+}

@@ -69,21 +69,21 @@ IndexPropertyParamsRest = Space ret:IndexPropertyParam
 
 IndexPropertyParam = "hash" / "uniq" / "sort-keys" / "asc" / "desc" / "with-null" / "null-first" / "null-last"
 
-RelationshipDecl = relationshipType:RelationshipType Space name:Identifier Space? ":" Space? foreignEntityType:QualName Space "whose" Space foreignKey:Identifier Space? "=" Space? primaryKey:Identifier params:RelationshipDeclParams
-  { return { type: "RelationshipDecl", name, foreignEntityType, foreignKey, primaryKey, params } }
+RelationshipDecl = relationshipType:RelationshipType Space name:Identifier Space? optional:PropertyOptional ":" Space? foreignEntityType:QualName Space "whose" Space foreignKey:Identifier Space? "=" Space? primaryKey:Identifier params:RelationshipDeclParams
+  { return { type: "RelationshipDecl", relationshipType, name, optional, foreignEntityType, foreignKey, primaryKey, params } }
 
 RelationshipType = "has-many" / "has-one" / "belongs-to"
 
-RelationshipDeclParams = params:RelationshipDeclParamsRest*
+RelationshipDeclParams = params:RelationshipDeclParamsElem*
   { return params }
 
-RelationshipDeclParamsRest = "," Space? param:RelationshipDeclParam Space?
-  { return params }
+RelationshipDeclParamsElem = "," Space? param:RelationshipDeclParam Space?
+  { return param }
 
 RelationshipDeclParam = RelationshipIndexDecl / RelationshipDependentDecl
 
-RelationshipIndexDecl = index: IndexDecl
-  { return {type: "IndexDecl", index }}
+RelationshipIndexDecl = "index" Space? properties:IndexProperties
+  { return { type: "IndexDecl", properties } }
 
 RelationshipDependentDecl = dependent: RelationshipDependentType
   { return {type: "DependentDecl", dependent}}
