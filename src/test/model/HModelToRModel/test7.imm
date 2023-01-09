@@ -1,0 +1,25 @@
+entity User {
+  id: number
+  name: string
+  residenceId: number
+
+  belongs-to residence:Residence whose id = residenceId
+}
+
+entity Residence {
+  id: number
+  address: string
+
+  has-many users:User whose residenceId = id, index(name asc), dependent-destroy
+  has-one address?:Address whose residenceId = id, dependent-destroy
+}
+
+entity Address {
+  id: number
+  residenceId: number
+  street: string
+  zipCode: string
+  state: string
+
+  belongs-to residence:Residence whose id = residenceId
+}

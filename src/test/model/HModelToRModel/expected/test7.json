@@ -1,0 +1,285 @@
+{
+  "RClassMember": {
+  },
+  "RDeclaredClassMember": {
+  },
+  "RDeclaredMember": {
+    "13": {
+      "entityId": 11,
+      "id": 13,
+      "name": "id",
+      "propertyId": 12,
+      "relationshipId": null
+    },
+    "15": {
+      "entityId": 11,
+      "id": 15,
+      "name": "address",
+      "propertyId": 14,
+      "relationshipId": null
+    },
+    "19": {
+      "entityId": 17,
+      "id": 19,
+      "name": "id",
+      "propertyId": 18,
+      "relationshipId": null
+    },
+    "21": {
+      "entityId": 17,
+      "id": 21,
+      "name": "residenceId",
+      "propertyId": 20,
+      "relationshipId": null
+    },
+    "23": {
+      "entityId": 17,
+      "id": 23,
+      "name": "street",
+      "propertyId": 22,
+      "relationshipId": null
+    },
+    "25": {
+      "entityId": 17,
+      "id": 25,
+      "name": "zipCode",
+      "propertyId": 24,
+      "relationshipId": null
+    },
+    "27": {
+      "entityId": 17,
+      "id": 27,
+      "name": "state",
+      "propertyId": 26,
+      "relationshipId": null
+    },
+    "5": {
+      "entityId": 3,
+      "id": 5,
+      "name": "id",
+      "propertyId": 4,
+      "relationshipId": null
+    },
+    "7": {
+      "entityId": 3,
+      "id": 7,
+      "name": "name",
+      "propertyId": 6,
+      "relationshipId": null
+    },
+    "9": {
+      "entityId": 3,
+      "id": 9,
+      "name": "residenceId",
+      "propertyId": 8,
+      "relationshipId": null
+    }
+  },
+  "REntity": {
+    "11": {
+      "extendsEntityId": null,
+      "fullName": "Residence",
+      "id": 11,
+      "name": "Residence",
+      "packageId": 2
+    },
+    "17": {
+      "extendsEntityId": null,
+      "fullName": "Address",
+      "id": 17,
+      "name": "Address",
+      "packageId": 2
+    },
+    "3": {
+      "extendsEntityId": null,
+      "fullName": "User",
+      "id": 3,
+      "name": "User",
+      "packageId": 2
+    }
+  },
+  "REntityInheritance": {
+    "29": {
+      "ancestorId": 17,
+      "descendantId": 17,
+      "distance": 0,
+      "id": 29
+    },
+    "30": {
+      "ancestorId": 11,
+      "descendantId": 11,
+      "distance": 0,
+      "id": 30
+    },
+    "31": {
+      "ancestorId": 3,
+      "descendantId": 3,
+      "distance": 0,
+      "id": 31
+    }
+  },
+  "RIndex": {
+  },
+  "RIndexLevel": {
+  },
+  "RIndexLevelProperty": {
+  },
+  "RIndexProperty": {
+  },
+  "RMember": {
+    "32": {
+      "declaredMemberId": 19,
+      "entityId": 17,
+      "id": 32,
+      "name": "id"
+    },
+    "33": {
+      "declaredMemberId": 21,
+      "entityId": 17,
+      "id": 33,
+      "name": "residenceId"
+    },
+    "34": {
+      "declaredMemberId": 27,
+      "entityId": 17,
+      "id": 34,
+      "name": "state"
+    },
+    "35": {
+      "declaredMemberId": 23,
+      "entityId": 17,
+      "id": 35,
+      "name": "street"
+    },
+    "36": {
+      "declaredMemberId": 25,
+      "entityId": 17,
+      "id": 36,
+      "name": "zipCode"
+    },
+    "37": {
+      "declaredMemberId": 15,
+      "entityId": 11,
+      "id": 37,
+      "name": "address"
+    },
+    "38": {
+      "declaredMemberId": 13,
+      "entityId": 11,
+      "id": 38,
+      "name": "id"
+    },
+    "39": {
+      "declaredMemberId": 5,
+      "entityId": 3,
+      "id": 39,
+      "name": "id"
+    },
+    "40": {
+      "declaredMemberId": 7,
+      "entityId": 3,
+      "id": 40,
+      "name": "name"
+    },
+    "41": {
+      "declaredMemberId": 9,
+      "entityId": 3,
+      "id": 41,
+      "name": "residenceId"
+    }
+  },
+  "RModel": {
+    "1": {
+      "id": 1,
+      "rootPackageId": 2
+    }
+  },
+  "RPackage": {
+    "2": {
+      "fullName": "<root>",
+      "id": 2,
+      "name": "<root>",
+      "packageId": null
+    }
+  },
+  "RPackageMember": {
+    "10": {
+      "entityId": 3,
+      "fullName": "User",
+      "id": 10,
+      "name": "User",
+      "packageId": null,
+      "parentPackageId": 2
+    },
+    "16": {
+      "entityId": 11,
+      "fullName": "Residence",
+      "id": 16,
+      "name": "Residence",
+      "packageId": null,
+      "parentPackageId": 2
+    },
+    "28": {
+      "entityId": 17,
+      "fullName": "Address",
+      "id": 28,
+      "name": "Address",
+      "packageId": null,
+      "parentPackageId": 2
+    }
+  },
+  "RProperty": {
+    "12": {
+      "id": 12,
+      "optional": false,
+      "propertyType": "number"
+    },
+    "14": {
+      "id": 14,
+      "optional": false,
+      "propertyType": "string"
+    },
+    "18": {
+      "id": 18,
+      "optional": false,
+      "propertyType": "number"
+    },
+    "20": {
+      "id": 20,
+      "optional": false,
+      "propertyType": "number"
+    },
+    "22": {
+      "id": 22,
+      "optional": false,
+      "propertyType": "string"
+    },
+    "24": {
+      "id": 24,
+      "optional": false,
+      "propertyType": "string"
+    },
+    "26": {
+      "id": 26,
+      "optional": false,
+      "propertyType": "string"
+    },
+    "4": {
+      "id": 4,
+      "optional": false,
+      "propertyType": "number"
+    },
+    "6": {
+      "id": 6,
+      "optional": false,
+      "propertyType": "string"
+    },
+    "8": {
+      "id": 8,
+      "optional": false,
+      "propertyType": "number"
+    }
+  },
+  "RRelationship": {
+  }
+}
