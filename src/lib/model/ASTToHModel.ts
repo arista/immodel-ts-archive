@@ -29,7 +29,15 @@ export class ASTToHModel {
         const extendsEntity = src.extendsEntity
         const properties = this.propertiesFromEntityDecls(src.entityDecls)
         const indexes = this.indexesFromEntityDecls(src.entityDecls)
-        return {type: "Entity", name, extendsEntity, properties, indexes}
+        const relationships = this.relationshipsFromEntityDecls(src.entityDecls)
+        return {
+          type: "Entity",
+          name,
+          extendsEntity,
+          properties,
+          indexes,
+          relationships,
+        }
       }
       case "Package": {
         const name = src.name
@@ -182,5 +190,68 @@ export class ASTToHModel {
       sortDirection,
       nullPolicy,
     }
+  }
+
+  relationshipsFromEntityDecls(
+    src: Array<AST.ASTEntityDecl> | null
+  ): Array<HM.HRelationship> {
+    const ret: Array<HM.HRelationship> = []
+    if (src != null) {
+      for (const entityDecl of src) {
+        if (entityDecl.type === "RelationshipDecl") {
+          let dependentPolicy: HM.HRelationshipDependentPolicy | null = null
+          let indexProperties: Array<HM.HIndexProperty> | null = null
+
+          for (const param of entityDecl.params) {
+            switch (param.type) {
+              case "IndexDecl": {
+                if (indexProperties != null) {
+                  // FIXME - better error handling
+                  throw new Error(
+                    `"index" may only be defined once for relationship`
+                  )
+                }
+                indexProperties = this.fromIndexProperties(param.properties)
+                break
+              }
+              case "DependentDecl": {
+                const dependentDecl: AST.ASTRelationshipDependentDecl = param
+                if (dependentPolicy != null) {
+                  // FIXME - better error handling
+                  throw new Error(
+                    `A relationship may specify only one of "dependent-destroy", "dependent-nullify" or "dependent-ignore"`
+                  )
+                  switch (dependentDecl.dependent) {
+                    case "dependent-destroy":
+                      dependentPolicy = "destroy"
+                      break
+                    case "dependent-nullify":
+                      dependentPolicy = "nullify"
+                      break
+                    case "dependent-ignore":
+                      dependentPolicy = "ignore"
+                      break
+                  }
+                }
+                break
+              }
+            }
+          }
+
+          ret.push({
+            relationshipType: entityDecl.relationshipType,
+            name: entityDecl.name,
+            optional: entityDecl.optional,
+            foreignEntity: entityDecl.foreignEntity,
+            foreignKey: entityDecl.foreignKey,
+            primaryKey: entityDecl.primaryKey,
+            dependentPolicy:
+              dependentPolicy == null ? "ignore" : dependentPolicy,
+            indexProperties: indexProperties == null ? [] : indexProperties,
+          })
+        }
+      }
+    }
+    return ret
   }
 }

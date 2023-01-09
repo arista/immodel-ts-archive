@@ -97,6 +97,7 @@
             "propertyType": "string"
           }
         ],
+        "relationships": [],
         "type": "Entity"
       }
     ],

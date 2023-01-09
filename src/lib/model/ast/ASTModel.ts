@@ -60,7 +60,7 @@ export interface ASTRelationshipDecl {
   relationshipType: ASTRelationshipType
   name: string
   optional: boolean
-  foreignEntityType: string
+  foreignEntity: string
   foreignKey: string
   primaryKey: string
   params: Array<ASTRelationshipDeclParam>
@@ -74,12 +74,12 @@ export type ASTRelationshipDeclParam =
 
 export interface ASTRelationshipIndexDecl {
   type: "IndexDecl"
-  index: ASTIndexDecl
+  properties: Array<ASTIndexProperty>
 }
 
 export interface ASTRelationshipDependentDecl {
   type: "DependentDecl"
-  index: ASTRelationshipDependentType
+  dependent: ASTRelationshipDependentType
 }
 
 export type ASTRelationshipDependentType =

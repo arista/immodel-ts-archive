@@ -21,7 +21,7 @@
           "type": "PropertyDecl"
         },
         {
-          "foreignEntityType": "Residence",
+          "foreignEntity": "Residence",
           "foreignKey": "id",
           "name": "residence",
           "optional": false,
@@ -50,7 +50,7 @@
           "type": "PropertyDecl"
         },
         {
-          "foreignEntityType": "User",
+          "foreignEntity": "User",
           "foreignKey": "residenceId",
           "name": "users",
           "optional": false,
@@ -76,7 +76,7 @@
           "type": "RelationshipDecl"
         },
         {
-          "foreignEntityType": "Address",
+          "foreignEntity": "Address",
           "foreignKey": "residenceId",
           "name": "address",
           "optional": true,
@@ -128,7 +128,7 @@
           "type": "PropertyDecl"
         },
         {
-          "foreignEntityType": "Residence",
+          "foreignEntity": "Residence",
           "foreignKey": "id",
           "name": "residence",
           "optional": false,

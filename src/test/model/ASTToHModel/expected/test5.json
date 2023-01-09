@@ -12,6 +12,7 @@
             "propertyType": "boolean"
           }
         ],
+        "relationships": [],
         "type": "Entity"
       },
       {
@@ -19,6 +20,7 @@
         "indexes": [],
         "name": "A2",
         "properties": [],
+        "relationships": [],
         "type": "Entity"
       },
       {
@@ -42,6 +44,7 @@
             "propertyType": "a.A1"
           }
         ],
+        "relationships": [],
         "type": "Entity"
       }
     ],

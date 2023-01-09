@@ -6,6 +6,7 @@
         "indexes": [],
         "name": "abc",
         "properties": [],
+        "relationships": [],
         "type": "Entity"
       }
     ],

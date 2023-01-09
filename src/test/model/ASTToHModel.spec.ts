@@ -31,6 +31,8 @@ describe("ASTToHModel", () => {
       runTest("test5.imm", "test5.json")
       // Indexes
       runTest("test6.imm", "test6.json")
+      // Relationships
+      runTest("test7.imm", "test7.json")
     })
   })
 })

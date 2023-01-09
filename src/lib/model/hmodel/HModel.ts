@@ -18,6 +18,7 @@ export interface HEntity {
   extendsEntity: string | null
   properties: Array<HProperty>
   indexes: Array<HIndex>
+  relationships: Array<HRelationship>
 }
 
 export interface HProperty {
@@ -44,3 +45,17 @@ export type HIndexType = "ManyHash" | "UniqueHash" | "Sort"
 export type HIndexSortDirection = "Ascending" | "Descending"
 
 export type HIndexNullPolicy = "IgnoreNull" | "NullFirst" | "NullLast"
+
+export interface HRelationship {
+  name: string
+  optional: boolean
+  relationshipType: HRelationshipType
+  foreignEntity: string
+  foreignKey: string
+  primaryKey: string
+  dependentPolicy: HRelationshipDependentPolicy
+  indexProperties: Array<HIndexProperty>
+}
+
+export type HRelationshipType = "has-many" | "has-one" | "belongs-to"
+export type HRelationshipDependentPolicy = "destroy" | "nullify" | "ignore"

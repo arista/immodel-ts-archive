@@ -6,6 +6,7 @@
         "indexes": [],
         "name": "abc",
         "properties": [],
+        "relationships": [],
         "type": "Entity"
       },
       {
@@ -15,6 +16,7 @@
             "indexes": [],
             "name": "def",
             "properties": [],
+            "relationships": [],
             "type": "Entity"
           },
           {
@@ -22,6 +24,7 @@
             "indexes": [],
             "name": "ghi",
             "properties": [],
+            "relationships": [],
             "type": "Entity"
           }
         ],
@@ -35,6 +38,7 @@
             "indexes": [],
             "name": "def",
             "properties": [],
+            "relationships": [],
             "type": "Entity"
           },
           {
@@ -44,6 +48,7 @@
                 "indexes": [],
                 "name": "ghi",
                 "properties": [],
+                "relationships": [],
                 "type": "Entity"
               }
             ],
