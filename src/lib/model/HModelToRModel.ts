@@ -409,40 +409,54 @@ export class HModelToRModel {
 
   generateRelationshipForEntity(e: RM.REntity, src: HM.HRelationship) {
     // Find the foreign entity
-    const foreignEntity = this.resolveEntityName(
-      e.package,
-      src.foreignEntity
-    )
+    const foreignEntity = this.resolveEntityName(e.package, src.foreignEntity)
     if (foreignEntity == null) {
       // FIXME - better error
-      throw new Error(`Relationship ${e.fullName}.${src.name} cannot resolve ${src.foreignEntity}`)
+      throw new Error(
+        `Relationship ${e.fullName}.${src.name} cannot resolve ${src.foreignEntity}`
+      )
     }
 
     // Find the foreign key
-    const foreignKeyProperty = this.getEntityPropertyMember(foreignEntity, src.foreignKey)
-    if(foreignKeyProperty == null) {
+    const foreignKeyProperty = this.getEntityPropertyMember(
+      foreignEntity,
+      src.foreignKey
+    )
+    if (foreignKeyProperty == null) {
       // FIXME - better error
-      throw new Error(`Relationship ${e.fullName}.${src.name} cannot find foreign key ${foreignEntity.fullName}.${src.foreignKey}`)
+      throw new Error(
+        `Relationship ${e.fullName}.${src.name} cannot find foreign key ${foreignEntity.fullName}.${src.foreignKey}`
+      )
     }
 
     // Find the primaryKey
     const primaryKeyProperty = this.getEntityPropertyMember(e, src.primaryKey)
-    if(primaryKeyProperty == null) {
+    if (primaryKeyProperty == null) {
       // FIXME - better error
-      throw new Error(`Relationship ${e.fullName}.${src.name} cannot find primary key ${e.fullName}.${src.primaryKey}`)
+      throw new Error(
+        `Relationship ${e.fullName}.${src.name} cannot find primary key ${e.fullName}.${src.primaryKey}`
+      )
     }
 
     // Validate the optional property
-    if (src.optional && !(src.relationshipType === "has-one" || src.relationshipType === "belongs-to")) {
+    if (
+      src.optional &&
+      !(
+        src.relationshipType === "has-one" ||
+        src.relationshipType === "belongs-to"
+      )
+    ) {
       // FIXME - better error
-      throw new Error(`Relationship ${e.fullName}.${src.name} is marked as optional ("?"), which is only available for "has-one" and "belongs-to" properties`)
+      throw new Error(
+        `Relationship ${e.fullName}.${src.name} is marked as optional ("?"), which is only available for "has-one" and "belongs-to" properties`
+      )
     }
 
     // FIXME - search for an existing index
     // FIXME - create new index if necessary
     // FIXME - create the relationship
   }
-  
+
   generateClassMembers() {
     for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
       const entity = RM.REntity.byFullName.get(fullName)

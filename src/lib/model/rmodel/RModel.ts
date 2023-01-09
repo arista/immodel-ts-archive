@@ -476,8 +476,9 @@ export class RDeclaredMember extends RModelBase {
     super()
     this.entityId = init.entityId
     this.name = init.name
-    this.propertyId = (init.propertyId == null) ? null : init.propertyId
-    this.relationshipId = (init.relationshipId == null) ? null : init.relationshipId
+    this.propertyId = init.propertyId == null ? null : init.propertyId
+    this.relationshipId =
+      init.relationshipId == null ? null : init.relationshipId
     RDeclaredMemberIndexes.indexes.add(this)
   }
 
@@ -490,7 +491,9 @@ export class RDeclaredMember extends RModelBase {
   }
 
   get relationship(): RRelationship | null {
-    return this.relationshipId == null ? null : RRelationship.byId.get(this.relationshipId)
+    return this.relationshipId == null
+      ? null
+      : RRelationship.byId.get(this.relationshipId)
   }
 
   get members() {
@@ -951,7 +954,7 @@ export class RRelationship extends RModelBase {
   foreignKeyPropertyId: number
   primaryKeyPropertyId: number
   indexId: number
-  
+
   constructor(init: RRelationshipInit) {
     super()
     this.relationshipType = init.relationshipType
@@ -964,15 +967,15 @@ export class RRelationship extends RModelBase {
     RRelationshipIndexes.indexes.add(this)
   }
 
-  get foreignEntity():REntity {
+  get foreignEntity(): REntity {
     return REntity.byId.get(this.foreignEntityId)
   }
 
-  get foreignKeyProperty():RMember {
+  get foreignKeyProperty(): RMember {
     return RMember.byId.get(this.foreignKeyPropertyId)
   }
 
-  get primaryKeyProperty():RMember {
+  get primaryKeyProperty(): RMember {
     return RMember.byId.get(this.primaryKeyPropertyId)
   }
 
@@ -983,11 +986,11 @@ export class RRelationship extends RModelBase {
   static get byForeignEntityId() {
     return RRelationshipIndexes.byName.byForeignEntityId
   }
-  
+
   static get byForeignKeyPropertyId() {
     return RRelationshipIndexes.byName.byForeignKeyPropertyId
   }
-  
+
   static get byPrimaryKeyPropertyId() {
     return RRelationshipIndexes.byName.byPrimaryKeyPropertyId
   }
@@ -1006,9 +1009,18 @@ export interface RRelationshipInit {
 function createRRelationshipIndexes() {
   const byName = {
     byId: uniqueHashIndex((e: RRelationship) => e.id),
-    byForeignEntityId: manyHashIndex((e: RRelationship) => e.foreignEntityId, ()=>sortIndex((e:RRelationship)=>e.id)),
-    byForeignKeyPropertyId: manyHashIndex((e: RRelationship) => e.foreignKeyPropertyId, ()=>sortIndex((e:RRelationship)=>e.id)),
-    byPrimaryKeyPropertyId: manyHashIndex((e: RRelationship) => e.primaryKeyPropertyId, ()=>sortIndex((e:RRelationship)=>e.id)),
+    byForeignEntityId: manyHashIndex(
+      (e: RRelationship) => e.foreignEntityId,
+      () => sortIndex((e: RRelationship) => e.id)
+    ),
+    byForeignKeyPropertyId: manyHashIndex(
+      (e: RRelationship) => e.foreignKeyPropertyId,
+      () => sortIndex((e: RRelationship) => e.id)
+    ),
+    byPrimaryKeyPropertyId: manyHashIndex(
+      (e: RRelationship) => e.primaryKeyPropertyId,
+      () => sortIndex((e: RRelationship) => e.id)
+    ),
   }
   return {
     byName,
