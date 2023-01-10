@@ -246,19 +246,49 @@ export class HModelToRModel {
     }
   }
 
-  generateIndexForEntity(e: RM.REntity, hindex: HM.HIndex) {
+  generateIndexForEntity(e: RM.REntity, hindex: HM.HIndex): RM.RIndex {
+    const errorName = `index ${e.fullName}.${hindex.name}`
+    const rindex = this.generateIndexFromIndexProperties(
+      e,
+      hindex.properties,
+      errorName
+    )
+    this.addIndexToEntity(e, rindex, hindex.name)
+    return rindex
+  }
+
+  addIndexToEntity(e: RM.REntity, rindex: RM.RIndex, name: string) {
+    // Make sure there isn't already another member with the same name
+    if (e.declaredClassMembers.has(name)) {
+      // FIXME - better error message
+      throw new Error(
+        `Entity ${e.name} defines multiple class members named ${name}`
+      )
+    }
+    const dm = new RM.RDeclaredClassMember({
+      entityId: e.id,
+      name,
+      indexId: rindex.id,
+    })
+  }
+
+  generateIndexFromIndexProperties(
+    e: RM.REntity,
+    hprops: Array<HM.HIndexProperty>,
+    indexErrorName: string
+  ): RM.RIndex {
     const rindex = new RM.RIndex({})
     let ord: number = 0
     let prevLevel: RM.RIndexLevel | null = null
     let levelOrd: number = 0
     let levelPropOrd: number = 0
-    for (const hprop of hindex.properties) {
+    for (const hprop of hprops) {
       const propName = hprop.propertyName
       const propMember = this.getEntityPropertyMember(e, propName)
       if (propMember == null) {
         // FIXME - better error
         throw new Error(
-          `Index ${e.fullName}.${hindex.name} references nonexistent property ${propName}`
+          `${indexErrorName} references nonexistent property ${propName}`
         )
       }
       const iprop = new RM.RIndexProperty({
@@ -291,7 +321,7 @@ export class HModelToRModel {
           } else {
             // FIXME - better error message
             throw new Error(
-              `Property ${propName} of index ${e.fullName}.${hindex.name} requires a ManyHash index, which may not follow a UniqueHashIndex or a SortIndex`
+              `Property ${propName} of ${indexErrorName} requires a ManyHash index, which may not follow a UniqueHashIndex or a SortIndex`
             )
           }
           break
@@ -314,7 +344,7 @@ export class HModelToRModel {
           } else {
             // FIXME - better error message
             throw new Error(
-              `Property ${propName} of index ${e.fullName}.${hindex.name} requires a UniqueHash index, which may not follow a UniqueHash index or a Sort index`
+              `Property ${propName} of ${indexErrorName} requires a UniqueHash index, which may not follow a UniqueHash index or a Sort index`
             )
           }
           break
@@ -343,10 +373,9 @@ export class HModelToRModel {
           } else {
             // FIXME - better error message
             throw new Error(
-              `Property ${propName} of index ${e.fullName}.${hindex.name} requires a Sort index, which may not follow a UniqueHash index`
+              `Property ${propName} of ${indexErrorName} requires a Sort index, which may not follow a UniqueHash index`
             )
           }
-
           break
       }
 
@@ -356,30 +385,17 @@ export class HModelToRModel {
     // cannot end empty
     if (prevLevel == null) {
       // FIXME - better error message
-      throw new Error(
-        `Index ${e.fullName}.${hindex.name} must specify at least one property`
-      )
+      throw new Error(`${indexErrorName} must specify at least one property`)
     }
     // cannot end with ManyHash
     else if (prevLevel.indexType === "ManyHash") {
       // FIXME - better error message
       throw new Error(
-        `Index ${e.fullName}.${hindex.name} must end with either a UniqueHash index or a Sort index`
+        `${indexErrorName} must end with either a UniqueHash index or a Sort index`
       )
     }
 
-    // Make sure there isn't already another member with the same name
-    if (e.declaredClassMembers.has(hindex.name)) {
-      // FIXME - better error message
-      throw new Error(
-        `Entity ${e.name} defines multiple class members named ${hindex.name}`
-      )
-    }
-    const dm = new RM.RDeclaredClassMember({
-      entityId: e.id,
-      name: hindex.name,
-      indexId: rindex.id,
-    })
+    return rindex
   }
 
   getEntityPropertyMember(entity: RM.REntity, name: string): RM.RMember | null {
@@ -452,22 +468,216 @@ export class HModelToRModel {
       )
     }
 
-    // FIXME - search for an existing index
-    // FIXME - create new index if necessary
-    // FIXME - create the relationship
+    // See if there is already an index defined that matches what
+    // would be needed by this relationship
+    let index = this.findMatchingIndex(
+      foreignEntity,
+      src.foreignKey,
+      src.relationshipType,
+      src.indexProperties
+    )
+    // Otherwise create a new index
+    if (index == null) {
+      index = this.createRelationshipIndex(e, foreignEntity, src)
+    }
+
+    // Create the relationship
+    const relationship = new RM.RRelationship({
+      relationshipType: src.relationshipType,
+      dependentPolicy: src.dependentPolicy,
+      optional: src.optional,
+      foreignEntity,
+      foreignKeyProperty,
+      primaryKeyProperty,
+      indexId: index.id,
+    })
+    this.addRelationshipToEntity(e, relationship, src.name)
   }
 
-  findMatchingIndex(foreignEntity: RM.REntity, foreignKey: string, relationshipType: HM.HRelationshipType, props: Array<HM.HIndexProperty>):RM.RIndex|null {
-    for(const classMember of foreignEntity.classMembers.values) {
-      if (classMember.classMember.index != null) {
-        const index = classMember.classMember.index
-        // FIXME - implement this
+  addRelationshipToEntity(e: RM.REntity, rrelationship: RM.RRelationship, name: string) {
+    // Make sure there isn't already another member with the same name
+    if (e.declaredMembers.has(name)) {
+      // FIXME - better error message
+      throw new Error(
+        `Entity ${e.name} defines multiple members named ${name}`
+      )
+    }
+    const dm = new RM.RDeclaredMember({
+      entityId: e.id,
+      name,
+      relationshipId: rrelationship.id,
+    })
+  }
 
-        // Check the first property
-        const firstProp = index.properties.first
+  findMatchingIndex(
+    foreignEntity: RM.REntity,
+    foreignKey: string,
+    relationshipType: HM.HRelationshipType,
+    props: Array<HM.HIndexProperty>
+  ): RM.RIndex | null {
+    // Go through all of the entity's indexes that have already been
+    // defined
+    for (const classMember of foreignEntity.classMembers.values) {
+      if (classMember.classMember.index != null) {
+        // See if the index matches
+        const index = classMember.classMember.index
+        if (
+          this.doesIndexMatchRelationship(
+            index,
+            foreignKey,
+            relationshipType,
+            props
+          )
+        ) {
+          return index
+        }
       }
     }
     return null
+  }
+
+  doesIndexMatchRelationship(
+    index: RM.RIndex,
+    foreignKey: string,
+    relationshipType: HM.HRelationshipType,
+    props: Array<HM.HIndexProperty>
+  ): boolean {
+    const indexProperties = index.properties.toArray()
+    if (indexProperties.length === 0) {
+      return false
+    }
+
+    // Check that the required join property matches the existing
+    // index's first property
+    const firstProperty = indexProperties[0]
+    if (
+      !this.doesIndexFirstPropertyMatchRelationshipJoinProperty(
+        firstProperty,
+        foreignKey,
+        relationshipType
+      )
+    ) {
+      return false
+    }
+
+    // Check the additional properties
+    for (let i = 0; i < props.length; i++) {
+      const prop = props[i]
+      if (i + 1 >= indexProperties.length) {
+        return false
+      }
+      const indexProperty = indexProperties[i + 1]
+      if (
+        !this.doesIndexPropertyMatchRelationshipProperty(indexProperty, prop)
+      ) {
+        return false
+      }
+    }
+
+    return true
+  }
+
+  doesIndexFirstPropertyMatchRelationshipJoinProperty(
+    firstProperty: RM.RIndexProperty,
+    foreignKey: string,
+    relationshipType: HM.HRelationshipType
+  ): boolean {
+    // It must match the property
+    if (firstProperty.propertyMember.name !== foreignKey) {
+      return false
+    }
+
+    // It must match the relationship type
+    if (
+      (relationshipType === "has-many" &&
+        firstProperty.indexType !== "ManyHash") ||
+      ((relationshipType === "has-one" || relationshipType === "belongs-to") &&
+        firstProperty.indexType !== "UniqueHash")
+    ) {
+      return false
+    }
+
+    // That's all it has to match.  The existing index's null policy
+    // and sorted keys don't matter
+
+    return true
+  }
+
+  doesIndexPropertyMatchRelationshipProperty(
+    indexProperty: RM.RIndexProperty,
+    prop: HM.HIndexProperty
+  ): boolean {
+    // Must match by property, index type, and null policy
+    if (
+      indexProperty.propertyMember.name !== prop.propertyName ||
+      indexProperty.indexType !== prop.indexType ||
+      indexProperty.nullPolicy !== prop.nullPolicy
+    ) {
+      return false
+    }
+
+    // If it requires sorted keys, make sure that's present.  It's
+    // ok though if the existing index supports sorted keys even
+    // though it's not required
+    if (prop.withSortedKeys && !indexProperty.withSortedKeys) {
+      return false
+    }
+
+    // If it's a sort index, or it does require sorted keys, then
+    // the sort direction must match
+    if (
+      (prop.indexType === "Sort" || prop.withSortedKeys) &&
+      prop.sortDirection !== indexProperty.sortDirection
+    ) {
+      return false
+    }
+
+    return true
+  }
+
+  createRelationshipIndex(
+    primaryEntity: RM.REntity,
+    foreignEntity: RM.REntity,
+    src: HM.HRelationship
+  ): RM.RIndex {
+    let indexType!: HM.HIndexType
+    switch (src.relationshipType) {
+      case "has-many":
+        indexType = "ManyHash"
+        break
+      case "has-one":
+      case "belongs-to":
+        indexType = "UniqueHash"
+        break
+    }
+
+    // Set up the first index property, handling the relationship's
+    // "join"
+    const firstProperty: HM.HIndexProperty = {
+      propertyName: src.foreignKey,
+      indexType,
+      withSortedKeys: false,
+      sortDirection: "Ascending",
+      nullPolicy: "IgnoreNull",
+    }
+
+    // Add the remaining properties
+    const indexProperties = [firstProperty, ...src.indexProperties]
+
+    // Create an index from these properties
+    const errorName = `relationship ${primaryEntity.fullName}.${src.name}`
+    const rindex = this.generateIndexFromIndexProperties(
+      foreignEntity,
+      indexProperties,
+      errorName
+    )
+
+    // Create a name for the index
+    // FIXME - add a uniquifying number
+    const relationshipName = `__relationship_${primaryEntity.name}_${src.name}`
+    this.addIndexToEntity(foreignEntity, rindex, relationshipName)
+
+    return rindex
   }
 
   generateClassMembers() {
