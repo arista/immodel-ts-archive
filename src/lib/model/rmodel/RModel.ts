@@ -979,6 +979,10 @@ export class RRelationship extends RModelBase {
     return RMember.byId.get(this.primaryKeyPropertyId)
   }
 
+  get index():RIndex {
+    return RIndex.byId.get(this.indexId)
+  }
+
   static get byId() {
     return RRelationshipIndexes.byName.byId
   }

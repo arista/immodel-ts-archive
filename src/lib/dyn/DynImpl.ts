@@ -145,6 +145,14 @@ export class DynEntityClass {
   // All the indexes, including those inherited from ancestor classes
   indexes: Array<DynIndex> = []
 
+  // The relationships declared just on the class
+  declaredRelationships: Array<DynRelationship> = []
+  declaredRelationshipsByName: Map<string, DynRelationship> = new Map()
+
+  // The relationships declared on the class and all its ancestors
+  relationships: Array<DynRelationship> = []
+  relationshipsByName: Map<string, DynRelationship> = new Map()
+
   constructor(public ctx: DynImpl, public src: RM.REntity) {
     // Get all the properties
     for (const m of this.src.members.values) {
@@ -203,6 +211,7 @@ export class DynEntityClass {
     this.createCreateFunction()
     this.createProperties()
     this.createIndexes()
+    this.createRelationships()
     this.createDestroyFunction()
   }
 
@@ -256,26 +265,12 @@ export class DynEntityClass {
   createProperty(p: DynEntityProperty) {
     // Create the getter
     const getter: () => any = function (this: any) {
-      // FIXME - handle dependency tracker
-      const props = this[PROPS_KEY]
-      return props[p.name]
+      return p.onGetter(this)
     }
 
     // Create the setter
     const setter: (value: any) => void = function (this: any, value: any) {
-      // FIXME - handle dependency tracker
-      const props = this[PROPS_KEY]
-      // FIXME - validate the value
-      // FIXME - update indexes
-
-      // Get the keys in all the dependent indexes before the change
-      const indexKeysBefore = p.getIndexKeys(this)
-
-      // Update the value
-      props[p.name] = value
-
-      // Update all the indexes
-      p.updateIndexes(this, indexKeysBefore)
+      p.onSetter(this, value)
     }
 
     // Create the property
@@ -384,6 +379,52 @@ export class DynEntityClass {
       index.remove(e, key)
     }
   }
+
+  createRelationships() {
+    for(const m of this.src.declaredMembers.values) {
+      if (m.relationship != null) {
+        this.createRelationship(m.name, m.relationship)
+      }
+    }
+  }
+
+  createRelationship(name: string, src: RM.RRelationship) {
+    const r = new DynRelationship(this.ctx, name, src)
+    this.declaredRelationships.push(r)
+
+    // Create the getter
+    const getter: () => any = function (this: any) {
+      return r.onGetter(this)
+    }
+
+    // Create the setter
+    const setter: (value: any) => void = function (this: any, value: any) {
+      r.onSetter(this, value)
+    }
+
+    // Create the property
+    Object.defineProperty(this.prototypeObj, r.name, {
+      configurable: false,
+      enumerable: false,
+      get: getter,
+      set: setter,
+    })
+  }
+
+  initializeInheritedRelationships() {
+    this.addToInheritedRelationships(this.relationships)
+  }
+
+  addToInheritedRelationships(inheritedRelationships: Array<DynRelationship>) {
+    for(const rel of inheritedRelationships) {
+      this.relationships.push(rel)
+      this.relationshipsByName.set(rel.name, rel)
+    }
+    if (this.extendsEntity != null) {
+      this.extendsEntity.addToInheritedRelationships(inheritedRelationships)
+    }
+  }
+
 }
 
 export class DynEntityProperty {
@@ -394,6 +435,28 @@ export class DynEntityProperty {
     public src: RM.RProperty,
     public ctx: DynImpl
   ) {}
+
+  onGetter(e:any):any {
+    // FIXME - handle dependency tracker
+    const props = e[PROPS_KEY]
+    return props[this.name]
+  }
+
+  onSetter(e:any, value: any):void {
+    // FIXME - handle dependency tracker
+    const props = e[PROPS_KEY]
+    // FIXME - validate the value
+    // FIXME - update indexes
+
+    // Get the keys in all the dependent indexes before the change
+    const indexKeysBefore = this.getIndexKeys(e)
+
+    // Update the value
+    props[this.name] = value
+
+    // Update all the indexes
+    this.updateIndexes(e, indexKeysBefore)
+  }
 
   initializeIndexDependencies() {
     // To prevent duplicates
@@ -696,6 +759,48 @@ export class DynIndexProperty {
       this.indexProperty.nullPolicy,
       this.indexProperty.sortDirection
     )
+  }
+}
+
+export class DynRelationship {
+  dynIndex: DynIndex
+  index: I.HashIndex<any,any>
+  primaryKey: string
+  foreignKey: string
+  constructor(public ctx: DynImpl, public name: string, public src:RM.RRelationship) {
+    const rindex = src.index
+    this.dynIndex = notNull(this.ctx.dynIndexByIndex.get(rindex))
+    this.index = notNull(this.dynIndex.index) as unknown as I.HashIndex<any,any>
+    this.primaryKey = src.primaryKeyProperty.name
+    this.foreignKey = src.foreignKeyProperty.name
+  }
+
+  onGetter(e:any):any {
+    const key = e[this.primaryKey]
+    if (this.src.optional) {
+      return this.index.tryGet(key)
+    }
+    else {
+      return this.index.get(key)
+    }
+  }
+
+  onSetter(e:any, value: any):void {
+    if (this.src.relationshipType === "has-many") {
+      throw new Error(`setter may not be called on a has-many relationship`)
+    }
+
+    // Get the current value, which will be replaced
+    const key = e[this.primaryKey]
+    const existingValue = this.index.tryGet(key)
+    if (existingValue !== value) {
+      if (existingValue != null) {
+        // FIXME - handle the "dependent" setting
+      }
+      if (value != null) {
+        value[this.foreignKey] = key
+      }
+    }
   }
 }
 
