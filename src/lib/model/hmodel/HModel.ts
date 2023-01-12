@@ -50,9 +50,9 @@ export interface HRelationship {
   name: string
   optional: boolean
   relationshipType: HRelationshipType
-  foreignEntity: string
-  foreignKey: string
-  primaryKey: string
+  otherEntity: string
+  otherKey: string
+  ourKey: string
   dependentPolicy: HRelationshipDependentPolicy
   indexProperties: Array<HIndexProperty>
 }

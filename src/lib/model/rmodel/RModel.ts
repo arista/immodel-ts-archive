@@ -169,7 +169,7 @@ export class REntity extends RModelBase {
   }
 
   get referencingRelationships() {
-    return RRelationship.byForeignEntityId.get(this.id)
+    return RRelationship.byOtherEntityId.get(this.id)
   }
 
   update(f: () => void) {
@@ -568,12 +568,12 @@ export class RMember extends RModelBase {
     return RIndexProperty.byPropertyMemberId.get(this.id)
   }
 
-  get relationshipsAsForeignKey() {
-    return RRelationship.byForeignKeyPropertyId.get(this.id)
+  get relationshipsAsOtherKey() {
+    return RRelationship.byOtherKeyPropertyId.get(this.id)
   }
 
-  get relationshipsAsPrimaryKey() {
-    return RRelationship.byPrimaryKeyPropertyId.get(this.id)
+  get relationshipsAsOurKey() {
+    return RRelationship.byOurKeyPropertyId.get(this.id)
   }
 
   static get byId() {
@@ -950,9 +950,9 @@ export class RRelationship extends RModelBase {
   relationshipType: RRelationshipType
   dependentPolicy: RRelationshipDependentPolicy
   optional: boolean
-  foreignEntityId: number
-  foreignKeyPropertyId: number
-  primaryKeyPropertyId: number
+  otherEntityId: number
+  otherKeyPropertyId: number
+  ourKeyPropertyId: number
   indexId: number
 
   constructor(init: RRelationshipInit) {
@@ -960,23 +960,23 @@ export class RRelationship extends RModelBase {
     this.relationshipType = init.relationshipType
     this.dependentPolicy = init.dependentPolicy
     this.optional = init.optional
-    this.foreignEntityId = init.foreignEntity.id
-    this.foreignKeyPropertyId = init.foreignKeyProperty.id
-    this.primaryKeyPropertyId = init.primaryKeyProperty.id
+    this.otherEntityId = init.otherEntity.id
+    this.otherKeyPropertyId = init.otherKeyProperty.id
+    this.ourKeyPropertyId = init.ourKeyProperty.id
     this.indexId = init.indexId
     RRelationshipIndexes.indexes.add(this)
   }
 
-  get foreignEntity(): REntity {
-    return REntity.byId.get(this.foreignEntityId)
+  get otherEntity(): REntity {
+    return REntity.byId.get(this.otherEntityId)
   }
 
-  get foreignKeyProperty(): RMember {
-    return RMember.byId.get(this.foreignKeyPropertyId)
+  get otherKeyProperty(): RMember {
+    return RMember.byId.get(this.otherKeyPropertyId)
   }
 
-  get primaryKeyProperty(): RMember {
-    return RMember.byId.get(this.primaryKeyPropertyId)
+  get ourKeyProperty(): RMember {
+    return RMember.byId.get(this.ourKeyPropertyId)
   }
 
   get index():RIndex {
@@ -987,16 +987,16 @@ export class RRelationship extends RModelBase {
     return RRelationshipIndexes.byName.byId
   }
 
-  static get byForeignEntityId() {
-    return RRelationshipIndexes.byName.byForeignEntityId
+  static get byOtherEntityId() {
+    return RRelationshipIndexes.byName.byOtherEntityId
   }
 
-  static get byForeignKeyPropertyId() {
-    return RRelationshipIndexes.byName.byForeignKeyPropertyId
+  static get byOtherKeyPropertyId() {
+    return RRelationshipIndexes.byName.byOtherKeyPropertyId
   }
 
-  static get byPrimaryKeyPropertyId() {
-    return RRelationshipIndexes.byName.byPrimaryKeyPropertyId
+  static get byOurKeyPropertyId() {
+    return RRelationshipIndexes.byName.byOurKeyPropertyId
   }
 }
 
@@ -1004,25 +1004,25 @@ export interface RRelationshipInit {
   relationshipType: RRelationshipType
   dependentPolicy: RRelationshipDependentPolicy
   optional: boolean
-  foreignEntity: REntity
-  foreignKeyProperty: RMember
-  primaryKeyProperty: RMember
+  otherEntity: REntity
+  otherKeyProperty: RMember
+  ourKeyProperty: RMember
   indexId: number
 }
 
 function createRRelationshipIndexes() {
   const byName = {
     byId: uniqueHashIndex((e: RRelationship) => e.id),
-    byForeignEntityId: manyHashIndex(
-      (e: RRelationship) => e.foreignEntityId,
+    byOtherEntityId: manyHashIndex(
+      (e: RRelationship) => e.otherEntityId,
       () => sortIndex((e: RRelationship) => e.id)
     ),
-    byForeignKeyPropertyId: manyHashIndex(
-      (e: RRelationship) => e.foreignKeyPropertyId,
+    byOtherKeyPropertyId: manyHashIndex(
+      (e: RRelationship) => e.otherKeyPropertyId,
       () => sortIndex((e: RRelationship) => e.id)
     ),
-    byPrimaryKeyPropertyId: manyHashIndex(
-      (e: RRelationship) => e.primaryKeyPropertyId,
+    byOurKeyPropertyId: manyHashIndex(
+      (e: RRelationship) => e.ourKeyPropertyId,
       () => sortIndex((e: RRelationship) => e.id)
     ),
   }

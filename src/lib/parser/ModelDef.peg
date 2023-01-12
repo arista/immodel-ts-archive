@@ -69,8 +69,8 @@ IndexPropertyParamsRest = Space ret:IndexPropertyParam
 
 IndexPropertyParam = "hash" / "uniq" / "sort-keys" / "asc" / "desc" / "with-null" / "null-first" / "null-last"
 
-RelationshipDecl = relationshipType:RelationshipType Space name:Identifier Space? optional:PropertyOptional ":" Space? foreignEntity:QualName Space "whose" Space foreignKey:Identifier Space? "=" Space? primaryKey:Identifier params:RelationshipDeclParams
-  { return { type: "RelationshipDecl", relationshipType, name, optional, foreignEntity, foreignKey, primaryKey, params } }
+RelationshipDecl = relationshipType:RelationshipType Space name:Identifier Space? optional:PropertyOptional ":" Space? otherEntity:QualName Space "whose" Space otherKey:Identifier Space? "=" Space? ourKey:Identifier params:RelationshipDeclParams
+  { return { type: "RelationshipDecl", relationshipType, name, optional, otherEntity, otherKey, ourKey, params } }
 
 RelationshipType = "has-many" / "has-one" / "belongs-to"
 

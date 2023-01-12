@@ -765,18 +765,18 @@ export class DynIndexProperty {
 export class DynRelationship {
   dynIndex: DynIndex
   index: I.HashIndex<any,any>
-  primaryKey: string
-  foreignKey: string
+  ourKey: string
+  otherKey: string
   constructor(public ctx: DynImpl, public name: string, public src:RM.RRelationship) {
     const rindex = src.index
     this.dynIndex = notNull(this.ctx.dynIndexByIndex.get(rindex))
     this.index = notNull(this.dynIndex.index) as unknown as I.HashIndex<any,any>
-    this.primaryKey = src.primaryKeyProperty.name
-    this.foreignKey = src.foreignKeyProperty.name
+    this.ourKey = src.ourKeyProperty.name
+    this.otherKey = src.otherKeyProperty.name
   }
 
   onGetter(e:any):any {
-    const key = e[this.primaryKey]
+    const key = e[this.ourKey]
     if (this.src.optional) {
       return this.index.tryGet(key)
     }
@@ -791,14 +791,14 @@ export class DynRelationship {
     }
 
     // Get the current value, which will be replaced
-    const key = e[this.primaryKey]
+    const key = e[this.ourKey]
     const existingValue = this.index.tryGet(key)
     if (existingValue !== value) {
       if (existingValue != null) {
         // FIXME - handle the "dependent" setting
       }
       if (value != null) {
-        value[this.foreignKey] = key
+        value[this.otherKey] = key
       }
     }
   }

@@ -242,9 +242,9 @@ export class ASTToHModel {
             relationshipType: entityDecl.relationshipType,
             name: entityDecl.name,
             optional: entityDecl.optional,
-            foreignEntity: entityDecl.foreignEntity,
-            foreignKey: entityDecl.foreignKey,
-            primaryKey: entityDecl.primaryKey,
+            otherEntity: entityDecl.otherEntity,
+            otherKey: entityDecl.otherKey,
+            ourKey: entityDecl.ourKey,
             dependentPolicy:
               dependentPolicy == null ? "ignore" : dependentPolicy,
             indexProperties: indexProperties == null ? [] : indexProperties,

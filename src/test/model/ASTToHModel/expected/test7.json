@@ -25,12 +25,12 @@
         "relationships": [
           {
             "dependentPolicy": "ignore",
-            "foreignEntity": "Residence",
-            "foreignKey": "id",
             "indexProperties": [],
             "name": "residence",
             "optional": false,
-            "primaryKey": "residenceId",
+            "otherEntity": "Residence",
+            "otherKey": "id",
+            "ourKey": "residenceId",
             "relationshipType": "belongs-to"
           }
         ],
@@ -55,8 +55,6 @@
         "relationships": [
           {
             "dependentPolicy": "ignore",
-            "foreignEntity": "User",
-            "foreignKey": "residenceId",
             "indexProperties": [
               {
                 "indexType": "Sort",
@@ -68,17 +66,19 @@
             ],
             "name": "users",
             "optional": false,
-            "primaryKey": "id",
+            "otherEntity": "User",
+            "otherKey": "residenceId",
+            "ourKey": "id",
             "relationshipType": "has-many"
           },
           {
             "dependentPolicy": "ignore",
-            "foreignEntity": "Address",
-            "foreignKey": "residenceId",
             "indexProperties": [],
             "name": "address",
             "optional": true,
-            "primaryKey": "id",
+            "otherEntity": "Address",
+            "otherKey": "residenceId",
+            "ourKey": "id",
             "relationshipType": "has-one"
           }
         ],
@@ -118,12 +118,12 @@
         "relationships": [
           {
             "dependentPolicy": "ignore",
-            "foreignEntity": "Residence",
-            "foreignKey": "id",
             "indexProperties": [],
             "name": "residence",
             "optional": false,
-            "primaryKey": "residenceId",
+            "otherEntity": "Residence",
+            "otherKey": "id",
+            "ourKey": "residenceId",
             "relationshipType": "belongs-to"
           }
         ],

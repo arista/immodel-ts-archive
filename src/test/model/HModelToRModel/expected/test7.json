@@ -463,42 +463,42 @@
   "RRelationship": {
     "44": {
       "dependentPolicy": "ignore",
-      "foreignEntityId": 11,
-      "foreignKeyPropertyId": 35,
       "id": 44,
       "indexId": 39,
       "optional": false,
-      "primaryKeyPropertyId": 31,
+      "otherEntityId": 11,
+      "otherKeyPropertyId": 35,
+      "ourKeyPropertyId": 31,
       "relationshipType": "belongs-to"
     },
     "54": {
       "dependentPolicy": "ignore",
-      "foreignEntityId": 3,
-      "foreignKeyPropertyId": 38,
       "id": 54,
       "indexId": 46,
       "optional": false,
-      "primaryKeyPropertyId": 35,
+      "otherEntityId": 3,
+      "otherKeyPropertyId": 38,
+      "ourKeyPropertyId": 35,
       "relationshipType": "has-many"
     },
     "61": {
       "dependentPolicy": "ignore",
-      "foreignEntityId": 15,
-      "foreignKeyPropertyId": 31,
       "id": 61,
       "indexId": 56,
       "optional": true,
-      "primaryKeyPropertyId": 35,
+      "otherEntityId": 15,
+      "otherKeyPropertyId": 31,
+      "ourKeyPropertyId": 35,
       "relationshipType": "has-one"
     },
     "68": {
       "dependentPolicy": "ignore",
-      "foreignEntityId": 11,
-      "foreignKeyPropertyId": 35,
       "id": 68,
       "indexId": 63,
       "optional": false,
-      "primaryKeyPropertyId": 38,
+      "otherEntityId": 11,
+      "otherKeyPropertyId": 35,
+      "ourKeyPropertyId": 38,
       "relationshipType": "belongs-to"
     }
   }

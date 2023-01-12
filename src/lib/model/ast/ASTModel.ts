@@ -60,9 +60,9 @@ export interface ASTRelationshipDecl {
   relationshipType: ASTRelationshipType
   name: string
   optional: boolean
-  foreignEntity: string
-  foreignKey: string
-  primaryKey: string
+  otherEntity: string
+  otherKey: string
+  ourKey: string
   params: Array<ASTRelationshipDeclParam>
 }
 

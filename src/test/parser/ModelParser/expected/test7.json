@@ -21,12 +21,12 @@
           "type": "PropertyDecl"
         },
         {
-          "foreignEntity": "Residence",
-          "foreignKey": "id",
           "name": "residence",
           "optional": false,
+          "otherEntity": "Residence",
+          "otherKey": "id",
+          "ourKey": "residenceId",
           "params": [],
-          "primaryKey": "residenceId",
           "relationshipType": "belongs-to",
           "type": "RelationshipDecl"
         }
@@ -50,10 +50,11 @@
           "type": "PropertyDecl"
         },
         {
-          "foreignEntity": "User",
-          "foreignKey": "residenceId",
           "name": "users",
           "optional": false,
+          "otherEntity": "User",
+          "otherKey": "residenceId",
+          "ourKey": "id",
           "params": [
             {
               "properties": [
@@ -71,22 +72,21 @@
               "type": "DependentDecl"
             }
           ],
-          "primaryKey": "id",
           "relationshipType": "has-many",
           "type": "RelationshipDecl"
         },
         {
-          "foreignEntity": "Address",
-          "foreignKey": "residenceId",
           "name": "address",
           "optional": true,
+          "otherEntity": "Address",
+          "otherKey": "residenceId",
+          "ourKey": "id",
           "params": [
             {
               "dependent": "dependent-destroy",
               "type": "DependentDecl"
             }
           ],
-          "primaryKey": "id",
           "relationshipType": "has-one",
           "type": "RelationshipDecl"
         }
@@ -128,12 +128,12 @@
           "type": "PropertyDecl"
         },
         {
-          "foreignEntity": "Residence",
-          "foreignKey": "id",
           "name": "residence",
           "optional": false,
+          "otherEntity": "Residence",
+          "otherKey": "id",
+          "ourKey": "residenceId",
           "params": [],
-          "primaryKey": "residenceId",
           "relationshipType": "belongs-to",
           "type": "RelationshipDecl"
         }

@@ -424,33 +424,33 @@ export class HModelToRModel {
   }
 
   generateRelationshipForEntity(e: RM.REntity, src: HM.HRelationship) {
-    // Find the foreign entity
-    const foreignEntity = this.resolveEntityName(e.package, src.foreignEntity)
-    if (foreignEntity == null) {
+    // Find the other entity
+    const otherEntity = this.resolveEntityName(e.package, src.otherEntity)
+    if (otherEntity == null) {
       // FIXME - better error
       throw new Error(
-        `Relationship ${e.fullName}.${src.name} cannot resolve ${src.foreignEntity}`
+        `Relationship ${e.fullName}.${src.name} cannot resolve ${src.otherEntity}`
       )
     }
 
-    // Find the foreign key
-    const foreignKeyProperty = this.getEntityPropertyMember(
-      foreignEntity,
-      src.foreignKey
+    // Find the other key
+    const otherKeyProperty = this.getEntityPropertyMember(
+      otherEntity,
+      src.otherKey
     )
-    if (foreignKeyProperty == null) {
+    if (otherKeyProperty == null) {
       // FIXME - better error
       throw new Error(
-        `Relationship ${e.fullName}.${src.name} cannot find foreign key ${foreignEntity.fullName}.${src.foreignKey}`
+        `Relationship ${e.fullName}.${src.name} cannot find other key ${otherEntity.fullName}.${src.otherKey}`
       )
     }
 
-    // Find the primaryKey
-    const primaryKeyProperty = this.getEntityPropertyMember(e, src.primaryKey)
-    if (primaryKeyProperty == null) {
+    // Find the ourKey
+    const ourKeyProperty = this.getEntityPropertyMember(e, src.ourKey)
+    if (ourKeyProperty == null) {
       // FIXME - better error
       throw new Error(
-        `Relationship ${e.fullName}.${src.name} cannot find primary key ${e.fullName}.${src.primaryKey}`
+        `Relationship ${e.fullName}.${src.name} cannot find our key ${e.fullName}.${src.ourKey}`
       )
     }
 
@@ -471,14 +471,14 @@ export class HModelToRModel {
     // See if there is already an index defined that matches what
     // would be needed by this relationship
     let index = this.findMatchingIndex(
-      foreignEntity,
-      src.foreignKey,
+      otherEntity,
+      src.otherKey,
       src.relationshipType,
       src.indexProperties
     )
     // Otherwise create a new index
     if (index == null) {
-      index = this.createRelationshipIndex(e, foreignEntity, src)
+      index = this.createRelationshipIndex(e, otherEntity, src)
     }
 
     // Create the relationship
@@ -486,9 +486,9 @@ export class HModelToRModel {
       relationshipType: src.relationshipType,
       dependentPolicy: src.dependentPolicy,
       optional: src.optional,
-      foreignEntity,
-      foreignKeyProperty,
-      primaryKeyProperty,
+      otherEntity,
+      otherKeyProperty,
+      ourKeyProperty,
       indexId: index.id,
     })
     this.addRelationshipToEntity(e, relationship, src.name)
@@ -510,21 +510,21 @@ export class HModelToRModel {
   }
 
   findMatchingIndex(
-    foreignEntity: RM.REntity,
-    foreignKey: string,
+    otherEntity: RM.REntity,
+    otherKey: string,
     relationshipType: HM.HRelationshipType,
     props: Array<HM.HIndexProperty>
   ): RM.RIndex | null {
     // Go through all of the entity's indexes that have already been
     // defined
-    for (const classMember of foreignEntity.classMembers.values) {
+    for (const classMember of otherEntity.classMembers.values) {
       if (classMember.classMember.index != null) {
         // See if the index matches
         const index = classMember.classMember.index
         if (
           this.doesIndexMatchRelationship(
             index,
-            foreignKey,
+            otherKey,
             relationshipType,
             props
           )
@@ -538,7 +538,7 @@ export class HModelToRModel {
 
   doesIndexMatchRelationship(
     index: RM.RIndex,
-    foreignKey: string,
+    otherKey: string,
     relationshipType: HM.HRelationshipType,
     props: Array<HM.HIndexProperty>
   ): boolean {
@@ -553,7 +553,7 @@ export class HModelToRModel {
     if (
       !this.doesIndexFirstPropertyMatchRelationshipJoinProperty(
         firstProperty,
-        foreignKey,
+        otherKey,
         relationshipType
       )
     ) {
@@ -579,11 +579,11 @@ export class HModelToRModel {
 
   doesIndexFirstPropertyMatchRelationshipJoinProperty(
     firstProperty: RM.RIndexProperty,
-    foreignKey: string,
+    otherKey: string,
     relationshipType: HM.HRelationshipType
   ): boolean {
     // It must match the property
-    if (firstProperty.propertyMember.name !== foreignKey) {
+    if (firstProperty.propertyMember.name !== otherKey) {
       return false
     }
 
@@ -636,8 +636,8 @@ export class HModelToRModel {
   }
 
   createRelationshipIndex(
-    primaryEntity: RM.REntity,
-    foreignEntity: RM.REntity,
+    ourEntity: RM.REntity,
+    otherEntity: RM.REntity,
     src: HM.HRelationship
   ): RM.RIndex {
     let indexType!: HM.HIndexType
@@ -654,7 +654,7 @@ export class HModelToRModel {
     // Set up the first index property, handling the relationship's
     // "join"
     const firstProperty: HM.HIndexProperty = {
-      propertyName: src.foreignKey,
+      propertyName: src.otherKey,
       indexType,
       withSortedKeys: false,
       sortDirection: "Ascending",
@@ -665,17 +665,17 @@ export class HModelToRModel {
     const indexProperties = [firstProperty, ...src.indexProperties]
 
     // Create an index from these properties
-    const errorName = `relationship ${primaryEntity.fullName}.${src.name}`
+    const errorName = `relationship ${ourEntity.fullName}.${src.name}`
     const rindex = this.generateIndexFromIndexProperties(
-      foreignEntity,
+      otherEntity,
       indexProperties,
       errorName
     )
 
     // Create a name for the index
     // FIXME - add a uniquifying number
-    const relationshipName = `__relationship_${primaryEntity.name}_${src.name}`
-    this.addIndexToEntity(foreignEntity, rindex, relationshipName)
+    const relationshipName = `__relationship_${ourEntity.name}_${src.name}`
+    this.addIndexToEntity(otherEntity, rindex, relationshipName)
 
     return rindex
   }
