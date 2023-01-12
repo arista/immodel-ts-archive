@@ -8,7 +8,6 @@ entity User {
 
 entity Residence {
   id: number
-  address: string
 
   has-many users:User whose residenceId = id, index(name asc), dependent-destroy
   has-one address?:Address whose residenceId = id, dependent-destroy
