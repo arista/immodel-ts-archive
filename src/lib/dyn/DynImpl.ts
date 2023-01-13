@@ -86,6 +86,10 @@ export class DynImpl {
     for (const e of this.classByEntity.values()) {
       e.initializePropertyIndexDependencies()
     }
+    // Do this after all the indexes have been computed
+    for (const e of this.classByEntity.values()) {
+      e.createRelationships()
+    }
   }
 
   // Arrange all the created classes into the package structure
@@ -211,7 +215,6 @@ export class DynEntityClass {
     this.createCreateFunction()
     this.createProperties()
     this.createIndexes()
-    this.createRelationships()
     this.createDestroyFunction()
   }
 
@@ -798,7 +801,12 @@ export class DynRelationship {
         // FIXME - handle the "dependent" setting
       }
       if (value != null) {
-        value[this.otherKey] = key
+        if (this.src.relationshipType === "has-one") {
+          value[this.otherKey] = e[this.ourKey]
+        }
+        else {
+          e[this.ourKey] = value[this.otherKey]
+        }
       }
     }
   }

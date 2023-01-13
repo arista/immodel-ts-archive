@@ -178,4 +178,118 @@ describe("DynImpl", () => {
       ])
     })
   })
+
+  describe("with some relationships", () => {
+    let Recipe!: Dyn.DynDbEntityType
+    let Ingredient!: Dyn.DynDbEntityType
+    let IngredientListEntry!: Dyn.DynDbEntityType
+    let IngredientLocation!: Dyn.DynDbEntityType
+
+    let id!: number
+    let r1!: Dyn.DynDbEntity
+    let r2!: Dyn.DynDbEntity
+    let i1!: Dyn.DynDbEntity
+    let i2!: Dyn.DynDbEntity
+    let i3!: Dyn.DynDbEntity
+    let il1!: Dyn.DynDbEntity
+    let il2!: Dyn.DynDbEntity
+    let il3!: Dyn.DynDbEntity
+    let ile1!: Dyn.DynDbEntity
+    let ile2!: Dyn.DynDbEntity
+    let ile3!: Dyn.DynDbEntity
+    let ile4!: Dyn.DynDbEntity
+    let ile5!: Dyn.DynDbEntity
+    
+    beforeEach(()=>{
+      Recipe = db.entities.recipe.Recipe
+      Ingredient = db.entities.recipe.Ingredient
+      IngredientListEntry = db.entities.recipe.IngredientListEntry
+      IngredientLocation = db.entities.recipe.IngredientLocation
+      id = 1
+
+      r1 = Recipe.create({
+        id: id++,
+        name: "brownies",
+        ovenTemp: 350,
+        instructions: "mix, put in oven",
+      })
+      r2 = Recipe.create({
+        id: id++,
+        name: "cake",
+        ovenTemp: 325,
+        instructions: "don't overmix",
+      })
+      i1 = Ingredient.create({
+        id: id++,
+        name: "Eggs"
+      })
+      il1 = IngredientLocation.create({
+        id: id++,
+        name: "Fridge",
+        ingredientId: i1.id,
+      })
+      i2 = Ingredient.create({
+        id: id++,
+        name: "Flour"
+      })
+      il2 = IngredientLocation.create({
+        id: id++,
+        name: "Pantry",
+        ingredientId: i2.id,
+      })
+      i3 = Ingredient.create({
+        id: id++,
+        name: "Cocoa Powder"
+      })
+      il3 = IngredientLocation.create({
+        id: id++,
+        name: "Cabinet",
+        ingredientId: i3.id,
+      })
+
+      ile1 = IngredientListEntry.create({
+        id: id++,
+        recipeId: r1.id,
+        ingredientId: i1.id,
+        amount: "1"
+      })
+      ile2 = IngredientListEntry.create({
+        id: id++,
+        recipeId: r2.id,
+        ingredientId: i1.id,
+        amount: "2"
+      })
+      ile3 = IngredientListEntry.create({
+        id: id++,
+        recipeId: r1.id,
+        ingredientId: i2.id,
+        amount: "1/2 Cup"
+      })
+      ile4 = IngredientListEntry.create({
+        id: id++,
+        recipeId: r2.id,
+        ingredientId: i2.id,
+        amount: "1 Cup"
+      })
+      ile5 = IngredientListEntry.create({
+        id: id++,
+        recipeId: r1.id,
+        ingredientId: i3.id,
+        amount: "2T"
+      })
+    })
+    it("should have the expected relationship values", ()=>{
+      expect(r1.ingredients.toArray()).toEqual([ile1, ile3, ile5])
+      expect(r2.ingredients.toArray()).toEqual([ile2, ile4])
+      expect(ile1.ingredient).toBe(i1)
+      expect(ile1.recipe).toBe(r1)
+      expect(i2.recipes.toArray()).toEqual([ile3, ile4])
+      expect(i2.location).toBe(il2)
+    })
+    describe("setter for a belongs-to", ()=>{
+      it("should make the appropriate property changes", ()=>{
+        // FIXME - implement this
+      })
+    })
+  })
 })

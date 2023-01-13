@@ -14,3 +14,44 @@ package users {
     index byDepartmentName(departmentName, name asc)
   }
 }
+
+package recipe {
+  entity Recipe {
+    id: number
+    name: string
+    ovenTemp: number
+    instructions: string
+
+    has-many ingredients:IngredientListEntry whose recipeId = id, index(id asc)
+
+    index byName(name uniq)
+  }
+
+  entity IngredientListEntry {
+    id: number
+    recipeId: number
+    amount: string
+    ingredientId: number
+
+    belongs-to ingredient:Ingredient whose id = ingredientId
+    belongs-to recipe:Recipe whose id = recipeId
+  }
+
+  entity Ingredient {
+    id: number
+    name: string
+
+    has-many recipes:IngredientListEntry whose ingredientId = id, index(id asc)
+    has-one location:IngredientLocation whose ingredientId = id
+
+    index byName(name uniq)
+  }
+
+  entity IngredientLocation {
+    id: number
+    name: string
+    ingredientId: number
+
+    index byName(name uniq)
+  }
+}
