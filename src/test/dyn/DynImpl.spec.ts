@@ -120,7 +120,7 @@ describe("DynImpl", () => {
       u1.name = "n4"
 
       // Check User.byName
-      expect(User.byName.has("n1")).toBe(false)
+      expect(User.byName.hasKey("n1")).toBe(false)
       expect(User.byName.get("n4")).toBe(u1)
 
       // Check User.byName.sortedKeys
@@ -161,7 +161,7 @@ describe("DynImpl", () => {
       // Check User.byName
       expect(User.byName.get("n1")).toBe(u1)
       expect(User.byName.get("n2")).toBe(u2)
-      expect(User.byName.has("j3")).toBe(false)
+      expect(User.byName.hasKey("j3")).toBe(false)
 
       // Check User.byName.sortedKeys
       expect(User.byName.sortedKeys.toArray()).toEqual(["j4", "n1", "n2"])
@@ -287,6 +287,12 @@ describe("DynImpl", () => {
       expect(i2.location).toBe(il2)
     })
     describe("setter for a belongs-to", ()=>{
+      it("should make the appropriate property changes", ()=>{
+        ile1.recipe = r2
+        expect(ile1.recipeId).toBe(r2.id)
+      })
+    })
+    describe("setter for a has-one", ()=>{
       it("should make the appropriate property changes", ()=>{
         // FIXME - implement this
       })

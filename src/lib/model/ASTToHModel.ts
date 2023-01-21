@@ -219,7 +219,7 @@ export class ASTToHModel {
                 if (dependentPolicy != null) {
                   // FIXME - better error handling
                   throw new Error(
-                    `A relationship may specify only one of "dependent-destroy", "dependent-nullify" or "dependent-ignore"`
+                    `A relationship may specify either"dependent-destroy" or "dependent-nullify"`
                   )
                   switch (dependentDecl.dependent) {
                     case "dependent-destroy":
@@ -227,9 +227,6 @@ export class ASTToHModel {
                       break
                     case "dependent-nullify":
                       dependentPolicy = "nullify"
-                      break
-                    case "dependent-ignore":
-                      dependentPolicy = "ignore"
                       break
                   }
                 }
@@ -245,8 +242,7 @@ export class ASTToHModel {
             otherEntity: entityDecl.otherEntity,
             otherKey: entityDecl.otherKey,
             ourKey: entityDecl.ourKey,
-            dependentPolicy:
-              dependentPolicy == null ? "ignore" : dependentPolicy,
+            dependentPolicy,
             indexProperties: indexProperties == null ? [] : indexProperties,
           })
         }

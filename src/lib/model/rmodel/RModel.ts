@@ -3,7 +3,8 @@ import {
   uniqueHashIndex,
   manyHashIndex,
   indexes,
-  HashIndexWithSortedKeys,
+  Mapped,
+  SortedKeys,
 } from "crindex-ts"
 
 function generateId() {
@@ -50,9 +51,9 @@ export function clearEntities() {
   RRelationshipIndexes = createRRelationshipIndexes()
 }
 
-export function entitiesByIdToJson<E>(ix: HashIndexWithSortedKeys<number, E>) {
+export function entitiesByIdToJson<E>(ix: Mapped<number, E, E> & SortedKeys<number, E>) {
   const ret: {[key: string]: Object} = {}
-  for (const key of ix.sortedKeys.all) {
+  for (const key of ix.sortedKeys) {
     const value = ix.get(key)
     if (typeof value === "object" && value != null) {
       const valueJson = {...value}
@@ -1035,6 +1036,6 @@ function createRRelationshipIndexes() {
 let RRelationshipIndexes = createRRelationshipIndexes()
 
 export type RRelationshipType = "has-many" | "has-one" | "belongs-to"
-export type RRelationshipDependentPolicy = "destroy" | "nullify" | "ignore"
+export type RRelationshipDependentPolicy = "destroy" | "nullify"
 
 //--------------------------------------------------

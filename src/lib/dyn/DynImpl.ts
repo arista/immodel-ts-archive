@@ -296,7 +296,7 @@ export class DynEntityClass {
   createIndex(name: string, src: RM.RIndex) {
     const levels: Array<DynIndexLevel> = []
     let prev: DynIndexLevel | null = null
-    for (const l of src.levels.range({reverse: true})) {
+    for (const l of src.levels.reverse()) {
       switch (l.indexType) {
         case "ManyHash": {
           const prop = notNull(l.properties.first).indexProperty
@@ -371,7 +371,7 @@ export class DynEntityClass {
     for (const i of this.indexes) {
       const index = notNull(i.index)
       const key = i.toKey(e)
-      index.add(e, key)
+      index.addWithKey(e, key)
     }
   }
 
@@ -379,7 +379,7 @@ export class DynEntityClass {
     for (const i of this.indexes) {
       const index = notNull(i.index)
       const key = i.toKey(e)
-      index.remove(e, key)
+      index.removeWithKey(e, key)
     }
   }
 
@@ -465,8 +465,8 @@ export class DynEntityProperty {
     // To prevent duplicates
     const indexes: Set<DynIndex> = new Set()
 
-    for (const member of this.src.declaredMember.members.all) {
-      for (const indexProp of member.indexProperties.all) {
+    for (const member of this.src.declaredMember.members) {
+      for (const indexProp of member.indexProperties) {
         const rindex = indexProp.index
         const dynIndex = this.ctx.dynIndexByIndex.get(rindex)
         if (dynIndex != null && !indexes.has(dynIndex)) {
@@ -504,7 +504,7 @@ export class DynEntityProperty {
 }
 
 export class DynIndex {
-  index: I.MutableIndex<any, any> | null = null
+  index: I.IndexMutations<any, any> | null = null
 
   constructor(public name: string, public levels: Array<DynIndexLevel>) {}
 
@@ -522,14 +522,12 @@ export abstract class DynIndexLevel {
 
   abstract toKey(e: any): any
   abstract get isIndexable(): (k: any) => boolean
-  abstract createIndex(): I.MutableIndex<any, any>
+  abstract createIndex(): I.IndexMutations<any, any>
 }
 
 export class DynUniqueHashIndexLevel extends DynIndexLevel {
   prop: DynIndexProperty
-  indexConfig: I.UniqueHashIndexConfig<any, any> | null = null
-  sortedIndexConfig: I.UniqueHashIndexWithSortedKeysConfig<any, any> | null =
-    null
+  indexConfig: I.UniqueHashIndexConfig<any, any, any>
 
   constructor(src: RM.RIndexProperty) {
     super()
@@ -543,20 +541,13 @@ export class DynUniqueHashIndexLevel extends DynIndexLevel {
     }
     const toIndexableKey = (k: any) => k
     const keysEqual = (ik1: any, ik2: any) => ik1 == ik2
-    if (this.prop.indexProperty.withSortedKeys) {
-      const compare = this.prop.compareFunction
-      this.sortedIndexConfig = {
-        isIndexable,
-        toIndexableKey,
-        keysEqual,
-        compare,
-      }
-    } else {
       this.indexConfig = {
         isIndexable,
         toIndexableKey,
         keysEqual,
       }
+    if (this.prop.indexProperty.withSortedKeys) {
+      this.indexConfig.compare = this.prop.compareFunction
     }
   }
 
@@ -565,38 +556,18 @@ export class DynUniqueHashIndexLevel extends DynIndexLevel {
   }
 
   get isIndexable() {
-    if (this.indexConfig != null) {
-      return this.indexConfig.isIndexable
-    } else if (this.sortedIndexConfig != null) {
-      return this.sortedIndexConfig.isIndexable
-    } else {
-      throw new Error(`Assertion failed`)
-    }
+    return this.indexConfig.isIndexable
   }
 
   createIndex() {
-    if (this.indexConfig != null) {
-      return I.createUniqueHashIndex(this.indexConfig)
-    } else if (this.sortedIndexConfig != null) {
-      return I.createUniqueHashIndexWithSortedKeys(this.sortedIndexConfig)
-    } else {
-      throw new Error(`Assertion failed`)
-    }
+    return I.createUniqueHashIndex(this.indexConfig)
   }
 }
 
 export class DynManyHashIndexLevel extends DynIndexLevel {
   prop: DynIndexProperty
 
-  indexConfig: I.ManyHashIndexConfig<any, any, any, any, any, any> | null = null
-  sortedIndexConfig: I.ManyHashIndexWithSortedKeysConfig<
-    any,
-    any,
-    any,
-    any,
-    any,
-    any
-  > | null = null
+  indexConfig: I.ManyHashIndexConfig<any, any, any, any, any, any>
 
   constructor(public src: RM.RIndexProperty, public next: DynIndexLevel) {
     super()
@@ -618,24 +589,15 @@ export class DynManyHashIndexLevel extends DynIndexLevel {
     const getNextKey = (k: any) => {
       return k.next
     }
+    this.indexConfig = {
+      isIndexable,
+      toIndexableKey,
+      keysEqual,
+      createSecondaryIndex,
+      getNextKey,
+    }
     if (this.prop.indexProperty.withSortedKeys) {
-      const compare = this.prop.compareFunction
-      this.sortedIndexConfig = {
-        isIndexable,
-        toIndexableKey,
-        keysEqual,
-        createSecondaryIndex,
-        getNextKey,
-        compare,
-      }
-    } else {
-      this.indexConfig = {
-        isIndexable,
-        toIndexableKey,
-        keysEqual,
-        createSecondaryIndex,
-        getNextKey,
-      }
+      this.indexConfig.compare = this.prop.compareFunction
     }
   }
 
@@ -647,29 +609,17 @@ export class DynManyHashIndexLevel extends DynIndexLevel {
   }
 
   get isIndexable() {
-    if (this.indexConfig != null) {
-      return this.indexConfig.isIndexable
-    } else if (this.sortedIndexConfig != null) {
-      return this.sortedIndexConfig.isIndexable
-    } else {
-      throw new Error(`Assertion failed`)
-    }
+    return this.indexConfig.isIndexable
   }
 
   createIndex() {
-    if (this.indexConfig != null) {
-      return I.createManyHashIndex(this.indexConfig)
-    } else if (this.sortedIndexConfig != null) {
-      return I.createManyHashIndexWithSortedKeys(this.sortedIndexConfig)
-    } else {
-      throw new Error(`Assertion failed`)
-    }
+    return I.createManyHashIndex(this.indexConfig)
   }
 }
 
 export class DynSortIndexLevel extends DynIndexLevel {
   props: Array<DynIndexProperty>
-  indexConfig: I.SortIndexConfig<any, any> | null = null
+    indexConfig: I.SortIndexConfig<any, any,any> | null = null
 
   constructor(public src: Array<RM.RIndexProperty>) {
     super()
@@ -767,13 +717,13 @@ export class DynIndexProperty {
 
 export class DynRelationship {
   dynIndex: DynIndex
-  index: I.HashIndex<any,any>
+  index: I.Mapped<any,any,any>
   ourKey: string
   otherKey: string
   constructor(public ctx: DynImpl, public name: string, public src:RM.RRelationship) {
     const rindex = src.index
     this.dynIndex = notNull(this.ctx.dynIndexByIndex.get(rindex))
-    this.index = notNull(this.dynIndex.index) as unknown as I.HashIndex<any,any>
+    this.index = notNull(this.dynIndex.index) as unknown as I.Mapped<any,any,any>
     this.ourKey = src.ourKeyProperty.name
     this.otherKey = src.otherKeyProperty.name
   }

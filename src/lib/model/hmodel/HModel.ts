@@ -53,9 +53,9 @@ export interface HRelationship {
   otherEntity: string
   otherKey: string
   ourKey: string
-  dependentPolicy: HRelationshipDependentPolicy
+  dependentPolicy: HRelationshipDependentPolicy | null
   indexProperties: Array<HIndexProperty>
 }
 
 export type HRelationshipType = "has-many" | "has-one" | "belongs-to"
-export type HRelationshipDependentPolicy = "destroy" | "nullify" | "ignore"
+export type HRelationshipDependentPolicy = "destroy" | "nullify"

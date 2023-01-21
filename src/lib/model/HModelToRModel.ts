@@ -46,7 +46,7 @@ export class HModelToRModel {
       for (const entry of src.entries) {
         switch (entry.type) {
           case "Package": {
-            if (entry.name != null && ret.members.has(entry.name)) {
+            if (entry.name != null && ret.members.hasKey(entry.name)) {
               // FIXME - better error reporting
               throw new Error(
                 `${entry.name} is defined multiple times in package ${ret.fullName}`
@@ -63,7 +63,7 @@ export class HModelToRModel {
             break
           }
           case "Entity": {
-            if (entry.name != null && ret.members.has(entry.name)) {
+            if (entry.name != null && ret.members.hasKey(entry.name)) {
               // FIXME - better error reporting
               throw new Error(
                 `${entry.name} is defined multiple times in package ${ret.fullName}`
@@ -105,7 +105,7 @@ export class HModelToRModel {
   }
 
   fromHProperty(src: HM.HProperty, entity: RM.REntity) {
-    if (entity.declaredMembers.has(src.name)) {
+    if (entity.declaredMembers.hasKey(src.name)) {
       // FIXME - better error reporting
       throw new Error(
         `Member ${src.name} is declared multiple times in entity ${entity.fullName}`
@@ -141,8 +141,7 @@ export class HModelToRModel {
   }
 
   resolveExtends() {
-    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
-      const entity = RM.REntity.byFullName.get(fullName)
+    for (const entity of RM.REntity.byFullName.sortedValues) {
       const src = notNull(this.HEntityByREntity.get(entity))
       if (src.extendsEntity != null) {
         const extendsEntity = this.resolveEntityName(
@@ -173,8 +172,7 @@ export class HModelToRModel {
   }
 
   generateInheritance() {
-    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
-      const entity = RM.REntity.byFullName.get(fullName)
+    for (const entity of RM.REntity.byFullName.sortedValues) {
       this.generateInheritanceForEntity(entity)
     }
   }
@@ -203,19 +201,18 @@ export class HModelToRModel {
   // Generates the full member list for each Entity from its declared
   // members, taking inheritance into account
   generateMembers() {
-    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
-      const entity = RM.REntity.byFullName.get(fullName)
+    for (const entity of RM.REntity.byFullName.sortedValues) {
       this.generateMembersForEntity(entity)
     }
   }
 
   generateMembersForEntity(e: RM.REntity) {
-    for (const ancestor of e.ancestors.all) {
+    for (const ancestor of e.ancestors) {
       const declaredMembers = ancestor.ancestor.declaredMembers
-      for (const name of declaredMembers.sortedKeys.all) {
+      for (const name of declaredMembers.sortedKeys) {
         const dm = declaredMembers.get(name)
 
-        if (e.members.has(name)) {
+        if (e.members.hasKey(name)) {
           const dm2 = e.declaredMembers.get(name)
           // fIXME - better error handling
           throw new Error(
@@ -233,8 +230,7 @@ export class HModelToRModel {
   }
 
   generateIndexes() {
-    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
-      const entity = RM.REntity.byFullName.get(fullName)
+    for (const entity of RM.REntity.byFullName.sortedValues) {
       const hentity = notNull(this.HEntityByREntity.get(entity))
       this.generateIndexesForEntity(hentity, entity)
     }
@@ -259,7 +255,7 @@ export class HModelToRModel {
 
   addIndexToEntity(e: RM.REntity, rindex: RM.RIndex, name: string) {
     // Make sure there isn't already another member with the same name
-    if (e.declaredClassMembers.has(name)) {
+    if (e.declaredClassMembers.hasKey(name)) {
       // FIXME - better error message
       throw new Error(
         `Entity ${e.name} defines multiple class members named ${name}`
@@ -410,8 +406,7 @@ export class HModelToRModel {
   }
 
   generateRelationships() {
-    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
-      const entity = RM.REntity.byFullName.get(fullName)
+    for (const entity of RM.REntity.byFullName.sortedValues) {
       const hentity = notNull(this.HEntityByREntity.get(entity))
       this.generateRelationshipsForEntity(hentity, entity)
     }
@@ -445,7 +440,7 @@ export class HModelToRModel {
       )
     }
 
-    // Find the ourKey
+    // Find ourKey
     const ourKeyProperty = this.getEntityPropertyMember(e, src.ourKey)
     if (ourKeyProperty == null) {
       // FIXME - better error
@@ -453,6 +448,23 @@ export class HModelToRModel {
         `Relationship ${e.fullName}.${src.name} cannot find our key ${e.fullName}.${src.ourKey}`
       )
     }
+
+    // FIXME - make sure both sides of the relationsip declare the same property type
+
+    // Validate or choose the dependent policy
+    let dependentPolicy:RM.RRelationshipDependentPolicy = "destroy"
+    const targetMember = (src.relationshipType === "belongs-to") ? ourKeyProperty : otherKeyProperty
+    const targetProperty:RM.RProperty = notNull(targetMember.member.property)
+    if (src.dependentPolicy == null) {
+      dependentPolicy = targetProperty.optional ? "nullify" : "destroy"
+    }
+    else if (src.dependentPolicy === "nullify") {
+      // Make sure the appropriate property is declared as optional
+      // FIXME - implement this
+    }
+
+    // FIXME - make sure dependent "nullify" is only allowed if the appropriate key is nullable (ourKey for belongs-to, otherKey for has-one or has-many)
+
 
     // Validate the optional property
     if (
@@ -484,7 +496,7 @@ export class HModelToRModel {
     // Create the relationship
     const relationship = new RM.RRelationship({
       relationshipType: src.relationshipType,
-      dependentPolicy: src.dependentPolicy,
+      dependentPolicy,
       optional: src.optional,
       otherEntity,
       otherKeyProperty,
@@ -496,7 +508,7 @@ export class HModelToRModel {
 
   addRelationshipToEntity(e: RM.REntity, rrelationship: RM.RRelationship, name: string) {
     // Make sure there isn't already another member with the same name
-    if (e.declaredMembers.has(name)) {
+    if (e.declaredMembers.hasKey(name)) {
       // FIXME - better error message
       throw new Error(
         `Entity ${e.name} defines multiple members named ${name}`
@@ -681,19 +693,18 @@ export class HModelToRModel {
   }
 
   generateClassMembers() {
-    for (const fullName of RM.REntity.byFullName.sortedKeys.all) {
-      const entity = RM.REntity.byFullName.get(fullName)
+    for (const entity of RM.REntity.byFullName.sortedValues) {
       this.generateClassMembersForEntity(entity)
     }
   }
 
   generateClassMembersForEntity(e: RM.REntity) {
-    for (const ancestor of e.ancestors.all) {
+    for (const ancestor of e.ancestors) {
       const declaredClassMembers = ancestor.ancestor.declaredClassMembers
-      for (const name of declaredClassMembers.sortedKeys.all) {
+      for (const name of declaredClassMembers.sortedKeys) {
         const dm = declaredClassMembers.get(name)
 
-        if (e.classMembers.has(name)) {
+        if (e.classMembers.hasKey(name)) {
           const dm2 = e.declaredClassMembers.get(name)
           // fIXME - better error handling
           throw new Error(
