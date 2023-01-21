@@ -51,7 +51,9 @@ export function clearEntities() {
   RRelationshipIndexes = createRRelationshipIndexes()
 }
 
-export function entitiesByIdToJson<E>(ix: Mapped<number, E, E> & SortedKeys<number, E>) {
+export function entitiesByIdToJson<E>(
+  ix: Mapped<number, E, E> & SortedKeys<number, E>
+) {
   const ret: {[key: string]: Object} = {}
   for (const key of ix.sortedKeys) {
     const value = ix.get(key)
@@ -980,7 +982,7 @@ export class RRelationship extends RModelBase {
     return RMember.byId.get(this.ourKeyPropertyId)
   }
 
-  get index():RIndex {
+  get index(): RIndex {
     return RIndex.byId.get(this.indexId)
   }
 

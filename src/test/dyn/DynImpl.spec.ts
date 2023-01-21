@@ -199,8 +199,8 @@ describe("DynImpl", () => {
     let ile3!: Dyn.DynDbEntity
     let ile4!: Dyn.DynDbEntity
     let ile5!: Dyn.DynDbEntity
-    
-    beforeEach(()=>{
+
+    beforeEach(() => {
       Recipe = db.entities.recipe.Recipe
       Ingredient = db.entities.recipe.Ingredient
       IngredientListEntry = db.entities.recipe.IngredientListEntry
@@ -221,7 +221,7 @@ describe("DynImpl", () => {
       })
       i1 = Ingredient.create({
         id: id++,
-        name: "Eggs"
+        name: "Eggs",
       })
       il1 = IngredientLocation.create({
         id: id++,
@@ -230,7 +230,7 @@ describe("DynImpl", () => {
       })
       i2 = Ingredient.create({
         id: id++,
-        name: "Flour"
+        name: "Flour",
       })
       il2 = IngredientLocation.create({
         id: id++,
@@ -239,7 +239,7 @@ describe("DynImpl", () => {
       })
       i3 = Ingredient.create({
         id: id++,
-        name: "Cocoa Powder"
+        name: "Cocoa Powder",
       })
       il3 = IngredientLocation.create({
         id: id++,
@@ -251,34 +251,34 @@ describe("DynImpl", () => {
         id: id++,
         recipeId: r1.id,
         ingredientId: i1.id,
-        amount: "1"
+        amount: "1",
       })
       ile2 = IngredientListEntry.create({
         id: id++,
         recipeId: r2.id,
         ingredientId: i1.id,
-        amount: "2"
+        amount: "2",
       })
       ile3 = IngredientListEntry.create({
         id: id++,
         recipeId: r1.id,
         ingredientId: i2.id,
-        amount: "1/2 Cup"
+        amount: "1/2 Cup",
       })
       ile4 = IngredientListEntry.create({
         id: id++,
         recipeId: r2.id,
         ingredientId: i2.id,
-        amount: "1 Cup"
+        amount: "1 Cup",
       })
       ile5 = IngredientListEntry.create({
         id: id++,
         recipeId: r1.id,
         ingredientId: i3.id,
-        amount: "2T"
+        amount: "2T",
       })
     })
-    it("should have the expected relationship values", ()=>{
+    it("should have the expected relationship values", () => {
       expect(r1.ingredients.toArray()).toEqual([ile1, ile3, ile5])
       expect(r2.ingredients.toArray()).toEqual([ile2, ile4])
       expect(ile1.ingredient).toBe(i1)
@@ -286,14 +286,14 @@ describe("DynImpl", () => {
       expect(i2.recipes.toArray()).toEqual([ile3, ile4])
       expect(i2.location).toBe(il2)
     })
-    describe("setter for a belongs-to", ()=>{
-      it("should make the appropriate property changes", ()=>{
+    describe("setter for a belongs-to", () => {
+      it("should make the appropriate property changes", () => {
         ile1.recipe = r2
         expect(ile1.recipeId).toBe(r2.id)
       })
     })
-    describe("setter for a has-one", ()=>{
-      it("should make the appropriate property changes", ()=>{
+    describe("setter for a has-one", () => {
+      it("should make the appropriate property changes", () => {
         // FIXME - implement this
       })
     })

@@ -384,7 +384,7 @@ export class DynEntityClass {
   }
 
   createRelationships() {
-    for(const m of this.src.declaredMembers.values) {
+    for (const m of this.src.declaredMembers.values) {
       if (m.relationship != null) {
         this.createRelationship(m.name, m.relationship)
       }
@@ -419,7 +419,7 @@ export class DynEntityClass {
   }
 
   addToInheritedRelationships(inheritedRelationships: Array<DynRelationship>) {
-    for(const rel of inheritedRelationships) {
+    for (const rel of inheritedRelationships) {
       this.relationships.push(rel)
       this.relationshipsByName.set(rel.name, rel)
     }
@@ -427,7 +427,6 @@ export class DynEntityClass {
       this.extendsEntity.addToInheritedRelationships(inheritedRelationships)
     }
   }
-
 }
 
 export class DynEntityProperty {
@@ -439,13 +438,13 @@ export class DynEntityProperty {
     public ctx: DynImpl
   ) {}
 
-  onGetter(e:any):any {
+  onGetter(e: any): any {
     // FIXME - handle dependency tracker
     const props = e[PROPS_KEY]
     return props[this.name]
   }
 
-  onSetter(e:any, value: any):void {
+  onSetter(e: any, value: any): void {
     // FIXME - handle dependency tracker
     const props = e[PROPS_KEY]
     // FIXME - validate the value
@@ -541,11 +540,11 @@ export class DynUniqueHashIndexLevel extends DynIndexLevel {
     }
     const toIndexableKey = (k: any) => k
     const keysEqual = (ik1: any, ik2: any) => ik1 == ik2
-      this.indexConfig = {
-        isIndexable,
-        toIndexableKey,
-        keysEqual,
-      }
+    this.indexConfig = {
+      isIndexable,
+      toIndexableKey,
+      keysEqual,
+    }
     if (this.prop.indexProperty.withSortedKeys) {
       this.indexConfig.compare = this.prop.compareFunction
     }
@@ -619,7 +618,7 @@ export class DynManyHashIndexLevel extends DynIndexLevel {
 
 export class DynSortIndexLevel extends DynIndexLevel {
   props: Array<DynIndexProperty>
-    indexConfig: I.SortIndexConfig<any, any,any> | null = null
+  indexConfig: I.SortIndexConfig<any, any, any> | null = null
 
   constructor(public src: Array<RM.RIndexProperty>) {
     super()
@@ -717,28 +716,35 @@ export class DynIndexProperty {
 
 export class DynRelationship {
   dynIndex: DynIndex
-  index: I.Mapped<any,any,any>
+  index: I.Mapped<any, any, any>
   ourKey: string
   otherKey: string
-  constructor(public ctx: DynImpl, public name: string, public src:RM.RRelationship) {
+  constructor(
+    public ctx: DynImpl,
+    public name: string,
+    public src: RM.RRelationship
+  ) {
     const rindex = src.index
     this.dynIndex = notNull(this.ctx.dynIndexByIndex.get(rindex))
-    this.index = notNull(this.dynIndex.index) as unknown as I.Mapped<any,any,any>
+    this.index = notNull(this.dynIndex.index) as unknown as I.Mapped<
+      any,
+      any,
+      any
+    >
     this.ourKey = src.ourKeyProperty.name
     this.otherKey = src.otherKeyProperty.name
   }
 
-  onGetter(e:any):any {
+  onGetter(e: any): any {
     const key = e[this.ourKey]
     if (this.src.optional) {
       return this.index.tryGet(key)
-    }
-    else {
+    } else {
       return this.index.get(key)
     }
   }
 
-  onSetter(e:any, value: any):void {
+  onSetter(e: any, value: any): void {
     if (this.src.relationshipType === "has-many") {
       throw new Error(`setter may not be called on a has-many relationship`)
     }
@@ -753,8 +759,7 @@ export class DynRelationship {
       if (value != null) {
         if (this.src.relationshipType === "has-one") {
           value[this.otherKey] = e[this.ourKey]
-        }
-        else {
+        } else {
           e[this.ourKey] = value[this.otherKey]
         }
       }

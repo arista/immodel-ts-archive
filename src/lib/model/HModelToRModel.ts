@@ -452,19 +452,18 @@ export class HModelToRModel {
     // FIXME - make sure both sides of the relationsip declare the same property type
 
     // Validate or choose the dependent policy
-    let dependentPolicy:RM.RRelationshipDependentPolicy = "destroy"
-    const targetMember = (src.relationshipType === "belongs-to") ? ourKeyProperty : otherKeyProperty
-    const targetProperty:RM.RProperty = notNull(targetMember.member.property)
+    let dependentPolicy: RM.RRelationshipDependentPolicy = "destroy"
+    const targetMember =
+      src.relationshipType === "belongs-to" ? ourKeyProperty : otherKeyProperty
+    const targetProperty: RM.RProperty = notNull(targetMember.member.property)
     if (src.dependentPolicy == null) {
       dependentPolicy = targetProperty.optional ? "nullify" : "destroy"
-    }
-    else if (src.dependentPolicy === "nullify") {
+    } else if (src.dependentPolicy === "nullify") {
       // Make sure the appropriate property is declared as optional
       // FIXME - implement this
     }
 
     // FIXME - make sure dependent "nullify" is only allowed if the appropriate key is nullable (ourKey for belongs-to, otherKey for has-one or has-many)
-
 
     // Validate the optional property
     if (
@@ -506,13 +505,15 @@ export class HModelToRModel {
     this.addRelationshipToEntity(e, relationship, src.name)
   }
 
-  addRelationshipToEntity(e: RM.REntity, rrelationship: RM.RRelationship, name: string) {
+  addRelationshipToEntity(
+    e: RM.REntity,
+    rrelationship: RM.RRelationship,
+    name: string
+  ) {
     // Make sure there isn't already another member with the same name
     if (e.declaredMembers.hasKey(name)) {
       // FIXME - better error message
-      throw new Error(
-        `Entity ${e.name} defines multiple members named ${name}`
-      )
+      throw new Error(`Entity ${e.name} defines multiple members named ${name}`)
     }
     const dm = new RM.RDeclaredMember({
       entityId: e.id,
