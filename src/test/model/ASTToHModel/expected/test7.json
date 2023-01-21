@@ -24,7 +24,7 @@
         ],
         "relationships": [
           {
-            "dependentPolicy": "ignore",
+            "dependentPolicy": null,
             "indexProperties": [],
             "name": "residence",
             "optional": false,
@@ -54,7 +54,7 @@
         ],
         "relationships": [
           {
-            "dependentPolicy": "ignore",
+            "dependentPolicy": null,
             "indexProperties": [
               {
                 "indexType": "Sort",
@@ -72,7 +72,7 @@
             "relationshipType": "has-many"
           },
           {
-            "dependentPolicy": "ignore",
+            "dependentPolicy": null,
             "indexProperties": [],
             "name": "address",
             "optional": true,
@@ -117,7 +117,7 @@
         ],
         "relationships": [
           {
-            "dependentPolicy": "ignore",
+            "dependentPolicy": null,
             "indexProperties": [],
             "name": "residence",
             "optional": false,

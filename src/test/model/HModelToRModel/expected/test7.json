@@ -462,7 +462,7 @@
   },
   "RRelationship": {
     "44": {
-      "dependentPolicy": "ignore",
+      "dependentPolicy": "destroy",
       "id": 44,
       "indexId": 39,
       "optional": false,
@@ -472,7 +472,7 @@
       "relationshipType": "belongs-to"
     },
     "54": {
-      "dependentPolicy": "ignore",
+      "dependentPolicy": "destroy",
       "id": 54,
       "indexId": 46,
       "optional": false,
@@ -482,7 +482,7 @@
       "relationshipType": "has-many"
     },
     "61": {
-      "dependentPolicy": "ignore",
+      "dependentPolicy": "destroy",
       "id": 61,
       "indexId": 56,
       "optional": true,
@@ -492,7 +492,7 @@
       "relationshipType": "has-one"
     },
     "68": {
-      "dependentPolicy": "ignore",
+      "dependentPolicy": "destroy",
       "id": 68,
       "indexId": 63,
       "optional": false,
