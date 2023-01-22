@@ -42,7 +42,7 @@ package recipe {
     name: string
 
     has-many recipes:IngredientListEntry whose ingredientId = id, index(id asc)
-    has-one location:IngredientLocation whose ingredientId = id
+    has-one location?:IngredientLocation whose ingredientId = id
 
     index byName(name uniq)
   }
@@ -50,7 +50,9 @@ package recipe {
   entity IngredientLocation {
     id: number
     name: string
-    ingredientId: number
+    ingredientId?: number
+
+    belongs-to ingredient?:Ingredient whose id = ingredientId
 
     index byName(name uniq)
   }

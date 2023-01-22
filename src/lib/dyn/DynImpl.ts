@@ -341,13 +341,21 @@ export class DynEntityClass {
 
     if (this.classObj != null) {
       const destroy = function (this: any): void {
-        // Remove the object from the indexes
-        self.removeFromIndices(this)
+        self.destroy(this)
       }
 
       // Assign the create function to the class object
       this.prototypeObj.destroy = destroy
     }
+  }
+
+  destroy(e: any) {
+    // FIXME - handle re-entrant destroy
+
+    // Remove the object from the indexes
+    this.removeFromIndices(e)
+
+    // FIXME - handle dependents
   }
 
   initializeInheritedIndexes() {
@@ -754,7 +762,27 @@ export class DynRelationship {
     const existingValue = this.index.tryGet(key)
     if (existingValue !== value) {
       if (existingValue != null) {
-        // FIXME - handle the "dependent" setting
+        if (this.src.dependentPolicy === "destroy") {
+          if (this.src.relationshipType === "has-one") {
+            // FIXME - implement this
+          } else {
+            // FIXME - implement this
+          }
+        }
+        else if (this.src.dependentPolicy === "nullify") {
+          if (this.src.relationshipType === "has-one") {
+            existingValue[this.otherKey] = null
+          } else {
+            e[this.ourKey] = null
+          }
+        }
+        else {
+          if (this.src.relationshipType === "has-one") {
+            // FIXME - throw an exception - or just let it go through
+            // to the underlying index, which might give a uniqueness
+            // error
+          }
+        }
       }
       if (value != null) {
         if (this.src.relationshipType === "has-one") {

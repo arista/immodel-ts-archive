@@ -290,10 +290,24 @@ describe("DynImpl", () => {
       it("should make the appropriate property changes", () => {
         ile1.recipe = r2
         expect(ile1.recipeId).toBe(r2.id)
+        expect(ile1.recipe).toBe(r2)
       })
     })
-    describe("setter for a has-one", () => {
+    describe("setter for a has-one with dependent-nullify", () => {
       it("should make the appropriate property changes", () => {
+        i1.location = il2
+        expect(il2.ingredientId).toBe(i1.id)
+        expect(il1.ingredientId).toBe(null)
+
+        expect(i1.location).toBe(il2)
+        expect(i2.location).toBe(null)
+
+        expect(il1.ingredient).toBe(null)
+        expect(il2.ingredient).toBe(i1)
+      })
+    })
+    describe("setter for a has-one with dependent-destroy", () => {
+      it("should delete the appropriate entities", () => {
         // FIXME - implement this
       })
     })
