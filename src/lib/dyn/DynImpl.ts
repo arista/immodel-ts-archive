@@ -125,8 +125,12 @@ export const DYN_INSTANCE_KEY = Symbol("DYN_INSTANCE_KEY")
 
 // Associated with one
 export class DynInstance {
+  // The property values
   props: {[name:string]:any} = {}
 
+  // Flag if the instance has been destroyed
+  destroyed = false
+  
   constructor() {
   }
 }
@@ -359,12 +363,22 @@ export class DynEntityClass {
   }
 
   destroy(e: any) {
-    // FIXME - handle re-entrant destroy
+    const dynInstance = e[DYN_INSTANCE_KEY]
+    if (!dynInstance.destroyed) {
+      // Mark as destroyed, in part to avoid issues with recursive
+      // destruction through dependent-destroy declarations
+      dynInstance.destroyed = true
 
-    // Remove the object from the indexes
-    this.removeFromIndices(e)
+      // FIXME - handle re-entrant destroy
 
-    // FIXME - handle dependents
+      // Remove the object from the indexes
+      this.removeFromIndices(e)
+
+      // Handle "dependent" directives on relationships
+      for(const relationship of this.relationships) {
+        relationship.onDestroy(e)
+      }
+    }
   }
 
   initializeInheritedIndexes() {
@@ -466,7 +480,6 @@ export class DynEntityProperty {
     const dynInstance = e[DYN_INSTANCE_KEY]
     const props = dynInstance.props
     // FIXME - validate the value
-    // FIXME - update indexes
 
     // Get the keys in all the dependent indexes before the change
     const indexKeysBefore = this.getIndexKeys(e)
@@ -801,6 +814,76 @@ export class DynRelationship {
           e[this.ourKey] = value[this.otherKey]
         }
       }
+    }
+  }
+
+  onDestroy(e: any): void {
+    switch(this.src.relationshipType) {
+    case "has-many":
+      this.onDestroyHasMany(e)
+      break
+    case "has-one":
+      this.onDestroyHasOne(e)
+      break
+    case "belongs-to":
+      this.onDestroyBelongsTo(e)
+      break
+    }
+  }
+
+  onDestroyHasMany(e: any) {
+    switch(this.src.dependentPolicy) {
+    case "destroy": {
+      // FIXME - optimize for no values, or 1 value
+      const others = this.onGetter(e).toArray()
+      for(const other of others) {
+        other.destroy()
+      }
+      break
+    }
+    case "nullify": {
+      // FIXME - optimize for no values, or 1 value
+      const others = this.onGetter(e).toArray()
+      for(const other of others) {
+        other[this.otherKey] = null
+      }
+      break
+    }
+    }
+  }
+
+  onDestroyHasOne(e: any) {
+    switch(this.src.dependentPolicy) {
+    case "destroy": {
+      const other = this.onGetter(e)
+      if (other != null) {
+        other.destroy()
+      }
+      break
+    }
+    case "nullify": {
+      const other = this.onGetter(e)
+      if (other != null) {
+        other[this.otherKey] = null
+      }
+      break
+    }
+    }
+  }
+
+  onDestroyBelongsTo(e: any) {
+    switch(this.src.dependentPolicy) {
+    case "destroy": {
+      const other = this.onGetter(e)
+      if (other != null) {
+        other.destroy()
+      }
+      break
+    }
+    case "nullify": {
+      // Nothing to do here, since our reference is going away
+      break
+    }
     }
   }
 }
