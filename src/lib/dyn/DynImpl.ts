@@ -120,8 +120,16 @@ export class DynImpl {
 }
 
 // The symbol of the key on the instance that points to the instance's
-// property values
-export const PROPS_KEY = Symbol("props")
+// associated DynInstance
+export const DYN_INSTANCE_KEY = Symbol("DYN_INSTANCE_KEY")
+
+// Associated with one
+export class DynInstance {
+  props: {[name:string]:any} = {}
+
+  constructor() {
+  }
+}
 
 export class DynEntityClass {
   // The class's constructor function.  Class level functions and
@@ -229,8 +237,9 @@ export class DynEntityClass {
         const ret = new (self.classObj as any)()
 
         // Create the object that will hold the property values
-        const props: any = {}
-        ret[PROPS_KEY] = props
+        const dynInstance:DynInstance = new DynInstance()
+        ret[DYN_INSTANCE_KEY] = dynInstance
+        const props = dynInstance.props
 
         // Disallow setting any other properties
         Object.seal(ret)
@@ -448,13 +457,14 @@ export class DynEntityProperty {
 
   onGetter(e: any): any {
     // FIXME - handle dependency tracker
-    const props = e[PROPS_KEY]
-    return props[this.name]
+    const dynInstance = e[DYN_INSTANCE_KEY]
+    return dynInstance.props[this.name]
   }
 
   onSetter(e: any, value: any): void {
     // FIXME - handle dependency tracker
-    const props = e[PROPS_KEY]
+    const dynInstance = e[DYN_INSTANCE_KEY]
+    const props = dynInstance.props
     // FIXME - validate the value
     // FIXME - update indexes
 
