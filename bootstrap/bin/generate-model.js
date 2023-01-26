@@ -1,1 +1,1 @@
-require("../dist/index").GenerateModelCLI.run()
+require(`../dist/index`).GenerateModelCLI.run()

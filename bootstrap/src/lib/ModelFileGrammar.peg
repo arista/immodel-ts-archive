@@ -12,7 +12,7 @@ TopLevelItemSpaced = item:TopLevelItem Space?
 
 TopLevelItem = Import / Entity
 
-Import = "import" Space name:Identifier Space "from" Space source:Identifier
+Import = "import" Space name:Identifier Space "from" Space source:String
   { return { type: "Import", name, source } }
 
 Entity = "entity" Space name:Identifier Space? extendsEntity:EntityExtends? Space? "{" Space? items:EntityItemSpaced* Space? "}"
@@ -24,61 +24,78 @@ EntityExtends = "extends" Space name:QualName
 EntityItemSpaced = item:EntityItem Space?
   { return item }
 
-EntityItem = "e"
+EntityItem = EntityProperty / EntityIndex / EntityRelationship
 
-/*
-EntityItem = PropertyDecl / IndexDecl / RelationshipDecl
+EntityProperty = name:Identifier Space? optional:Optional Space? ":" Space? propertyType:Type
+  { return { type: "EntityProperty", name, optional, propertyType } }
 
-PropertyDecl = name:Identifier Space? optional:PropertyOptional Space? ":" Space? propertyType:QualName
-  { return { type: "PropertyDecl", name, optional, propertyType } }
-
-PropertyOptional = optional: "?"?
+Optional = optional: "?"?
   { return (optional == null) ? false : true }
 
-IndexDecl = "index" Space? name:Identifier Space? properties:IndexProperties?
-  { return { type: "IndexDecl", name, properties } }
+EntityIndex = "index" Space? index:NamedIndex
+  { return { type: "EntityIndex", index } }
 
-IndexProperties = "(" Space? first:IndexProperty rest:IndexPropertiesRest* Space? ")"
+NamedIndex = name:Identifier Space? index:IndexDefinition
+  { return { name, index } }
+
+IndexDefinition = MappedIndexDefinition / SortedIndexDefinition
+
+SpacedNamedIndexDefinition = Space? index:NamedIndex
+  { return index }
+
+NamedIndexDefinitions = SpacedNamedIndexDefinition*
+
+MappedIndexDefinition = "mapped" Space? "(" Space? property:Identifier options:MappedIndexOptions ")" Space? secondaryIndexes:SecondaryIndexDefinitions?
+  { return { type: "MappedIndexDefinition", property, options, secondaryIndexes: secondaryIndexes || [] } }
+
+MappedIndexOptions = SpacedMappedIndexOption*
+
+SpacedMappedIndexOption = Space? option:MappedIndexOption
+  { return option }
+
+MappedIndexOption = "uniq"
+
+SecondaryIndexDefinitions = "{" Space? indexDefinitions:NamedIndexDefinitions Space? "}"
+  { return indexDefinitions }
+
+SortedIndexDefinition = "sorted" Space? "(" Space? properties:SortedIndexProperties Space? ")"
+  { return { type: "SortedIndexDefinition", properties } }
+
+SortedIndexProperties = first:SortedIndexProperty rest:SortedIndexPropertySpaced*
   { return [first, ...rest] }
 
-IndexPropertiesRest = "," Space? ret:IndexProperty
-  { return ret }
+SortedIndexPropertySpaced = "," Space? property:SortedIndexProperty
+  { return property }
 
-IndexProperty = name:Identifier params:IndexPropertyParams?
-  { return { name, params } }
+SortedIndexProperty = property:Identifier options:SortedIndexOptions
+  { return { property, options } }
 
-IndexPropertyParams = Space first:IndexPropertyParam rest:IndexPropertyParamsRest*
-  { return [first, ...rest] }
+SortedIndexOptions = SpacedSortedIndexOption*
 
-IndexPropertyParamsRest = Space ret:IndexPropertyParam
-  { return ret }
+SpacedSortedIndexOption = Space? option:SortedIndexOption
+  { return option }
 
-IndexPropertyParam = "hash" / "uniq" / "sort-keys" / "asc" / "desc" / "with-null" / "null-first" / "null-last"
+SortedIndexOption = "asc" / "desc"
 
-RelationshipDecl = relationshipType:RelationshipType Space name:Identifier Space? optional:PropertyOptional ":" Space? otherEntity:QualName Space "whose" Space otherKey:Identifier Space? "=" Space? ourKey:Identifier params:RelationshipDeclParams
-  { return { type: "RelationshipDecl", relationshipType, name, optional, otherEntity, otherKey, ourKey, params } }
+EntityRelationship = relationshipType:RelationshipType Space name:Identifier Space? optional:Optional ":" Space? otherEntity:QualName Space "whose" Space otherKey:Identifier Space? "=" Space? ourKey:Identifier Space? secondaryIndexes:SecondaryIndexDefinitions?
+  { return { type: "EntityRelationship", relationshipType, name, optional, otherEntity, otherKey, ourKey, secondaryIndexes: secondaryIndexes || [] } }
 
 RelationshipType = "has-many" / "has-one" / "belongs-to"
 
-RelationshipDeclParams = params:RelationshipDeclParamsElem*
-  { return params }
 
-RelationshipDeclParamsElem = "," Space? param:RelationshipDeclParam Space?
-  { return param }
+Type = PrimitiveType / ImportedType
 
-RelationshipDeclParam = RelationshipIndexDecl / RelationshipDependentDecl
+PrimitiveType = typeName: PrimitiveTypeName
+  { return { type: "PrimitiveType", typeName } }
 
-RelationshipIndexDecl = "index" Space? properties:IndexProperties
-  { return { type: "IndexDecl", properties } }
+PrimitiveTypeName = "number" / "boolean" / "string"
 
-RelationshipDependentDecl = dependent: RelationshipDependentType
-  { return {type: "DependentDecl", dependent}}
+ImportedType = "import" Space? "(" name: QualName Space? ")"
+  { return { type: "ImportedType", name } }
 
-RelationshipDependentType = "dependent-destroy" / "dependent-nullify" / "dependent-ignore"
-*/
 
 Identifier = start:IdentifierStart rest:IdentifierRest
-  { return located(start + rest) }
+  { return start + rest }
 
 IdentifierStart = [A-Za-z_]
 
@@ -86,7 +103,7 @@ IdentifierRest = chars:[A-Za-z0-9_]*
   { return chars.join("") }
 
 QualName = start:Identifier rest:(QualNameRest*)
-  { return located([start, ...rest].join(".")) }
+  { return [start, ...rest].join(".") }
 
 QualNameRest = "." str:Identifier
   { return str }
@@ -99,3 +116,24 @@ StatementSeparator = SpaceNoLineBreak? [;\n\r]+ Space?
 
 CommaOrSpace = ("," Space?) / Space
 
+String = parts:StringParts
+  { return JSON.parse(`"${parts.join("")}"`) }
+
+StringParts = SingleQuotedString / DoubleQuotedString
+
+SingleQuotedString = "\'" parts:SingleQuotedStringPart* "\'"
+  { return parts }
+
+DoubleQuotedString = "\"" parts:DoubleQuotedStringPart* "\""
+  { return parts }
+
+SingleQuotedStringPart = SingleQuotedStringChar / BackslashChar
+
+DoubleQuotedStringPart = DoubleQuotedStringChar / BackslashChar
+
+DoubleQuotedStringChar = [^"]
+
+SingleQuotedStringChar = [^']
+
+BackslashChar = "\\" ch:.
+  { return ch }
