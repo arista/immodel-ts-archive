@@ -11,7 +11,7 @@ export class GenerateModelCLI {
     const modelFileStr = fs.readFileSync(inputFilename).toString()
     console.log(modelFileStr)
     const ast = ModelFileToAST.parse(modelFileStr)
-    
+
     console.log(JSON.stringify(ast, null, 2))
   }
 

@@ -2,23 +2,27 @@ import {AST} from "./internal"
 
 export class Model {
   entities: Array<Entity> = []
-  entityByName = new Map<string,Entity>()
+  entityByName = new Map<string, Entity>()
 
-  constructor(public src:AST.ModelFile) {}
+  constructor(public src: AST.ModelFile) {}
 }
 
 export class Entity {
   declaredMembers: Array<DeclaredMember> = []
-  declaredMemberByName = new Map<string,DeclaredMember>()
+  declaredMemberByName = new Map<string, DeclaredMember>()
   members: Array<Member> = []
-  memberByName = new Map<string,Member>()
-  extendsEntity: Entity|null = null
+  memberByName = new Map<string, Member>()
+  extendsEntity: Entity | null = null
 
-  constructor(public src:AST.Entity, public name:string, model:Model) {}
+  constructor(public src: AST.Entity, public name: string, model: Model) {}
 }
 
 export class Property {
-  constructor(public src:AST.EntityProperty, public name: string, public type: Type) {}
+  constructor(
+    public src: AST.EntityProperty,
+    public name: string,
+    public type: Type
+  ) {}
 }
 
 export class DeclaredMember {
@@ -26,14 +30,13 @@ export class DeclaredMember {
 }
 
 export class PropertyDeclaredMember extends DeclaredMember {
-  constructor(public property:Property, entity:Entity) {
+  constructor(public property: Property, entity: Entity) {
     super(property.name)
   }
 }
 
 export class Member {
-  constructor(public declaredMember:DeclaredMember, public entity:Entity) {
-  }
+  constructor(public declaredMember: DeclaredMember, public entity: Entity) {}
 
   get name() {
     return this.declaredMember.name
@@ -41,7 +44,7 @@ export class Member {
 }
 
 export class PropertyMember extends Member {
-  constructor(public property:PropertyDeclaredMember, public entity:Entity) {
+  constructor(public property: PropertyDeclaredMember, public entity: Entity) {
     super(property, entity)
   }
 
@@ -50,8 +53,7 @@ export class PropertyMember extends Member {
   }
 }
 
-export class Type {
-}
+export class Type {}
 
 export class PrimitiveType extends Type {
   constructor(public typeName: AST.PrimitiveTypeName) {
