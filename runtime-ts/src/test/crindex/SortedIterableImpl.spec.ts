@@ -1,8 +1,8 @@
-import {ChainableIterable} from "@lib/ChainableIterable"
-import {ChainableIterableImpl} from "@lib/ChainableIterableImpl"
-import {SortedIterable} from "@lib/SortedIterable"
-import {SortedIterableImpl} from "@lib/SortedIterableImpl"
-import {compareNumbers} from "@lib/Sorting"
+import {ChainableIterable} from "@lib/crindex/ChainableIterable"
+import {ChainableIterableImpl} from "@lib/crindex/ChainableIterableImpl"
+import {SortedIterable} from "@lib/crindex/SortedIterable"
+import {SortedIterableImpl} from "@lib/crindex/SortedIterableImpl"
+import {compareNumbers} from "@lib/crindex/Sorting"
 
 describe("SortedIterableImpl", () => {
   let iter!: SortedIterable<number, number>

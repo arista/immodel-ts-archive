@@ -8,10 +8,10 @@ import {
   SortedKeys,
   compareStringsNullFirst,
   createUniqueHashIndex,
-} from "../index"
-import {UniqueHashIndexImpl} from "../lib/UniqueHashIndexImpl"
+} from "@lib/index"
+import {UniqueHashIndexImpl} from "@lib/crindex/UniqueHashIndexImpl"
 import {DependencyTrackerImpl} from "./DependencyTrackerImpl"
-import {notNull} from "@lib/notNull"
+import {notNull} from "@lib/crindex/notNull"
 
 describe("UniqueHashIndexImpl", () => {
   class Entity {

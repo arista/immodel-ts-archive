@@ -1,5 +1,5 @@
-import {Integer} from "@lib/Integer"
-import * as S from "@lib/Sorting"
+import {Integer} from "@lib/crindex/Integer"
+import * as S from "@lib/crindex/Sorting"
 
 describe("Sorting", () => {
   describe("insertionPoint", () => {

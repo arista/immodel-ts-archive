@@ -6,9 +6,9 @@ import {
   ItemSetMutations,
   compareIntegersNullFirst,
   createSortIndex,
-} from "../index"
+} from "@lib/index"
 import {DependencyTrackerImpl} from "./DependencyTrackerImpl"
-import {notNull} from "@lib/notNull"
+import {notNull} from "@lib/crindex/notNull"
 
 describe("SortIndexImpl", () => {
   class Entity {

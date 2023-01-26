@@ -1,5 +1,5 @@
-import {ChainableIterable} from "@lib/ChainableIterable"
-import {ChainableIterableImpl} from "@lib/ChainableIterableImpl"
+import {ChainableIterable} from "@lib/crindex/ChainableIterable"
+import {ChainableIterableImpl} from "@lib/crindex/ChainableIterableImpl"
 
 describe("ChainableIterableImpl", () => {
   let iter!: ChainableIterable<number>

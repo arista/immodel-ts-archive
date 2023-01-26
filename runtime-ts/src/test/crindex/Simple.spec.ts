@@ -1,4 +1,4 @@
-import * as S from "@lib/Simple"
+import * as S from "@lib/crindex/Simple"
 
 describe("Simple", () => {
   interface E1 {

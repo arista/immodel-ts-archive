@@ -1,7 +1,7 @@
 // Crude implementation of DependencyTracker for use with the test
 // harness
 
-import {DependencyTracker, ValueSupplier} from "../index"
+import {DependencyTracker, ValueSupplier} from "@lib/index"
 
 export class DependencyTrackerImpl implements DependencyTracker {
   currentDependent: ValueDependentImpl | null = null

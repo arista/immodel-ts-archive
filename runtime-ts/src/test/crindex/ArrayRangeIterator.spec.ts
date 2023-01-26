@@ -1,5 +1,5 @@
-import {ArrayRangeIterator} from "@lib/ArrayRangeIterator"
-import {Integer} from "@lib/Integer"
+import {ArrayRangeIterator} from "@lib/crindex/ArrayRangeIterator"
+import {Integer} from "@lib/crindex/Integer"
 
 describe("ArrayRangeIterator", () => {
   const arr = [1, 3, 5, 5, 6, 12, 24]

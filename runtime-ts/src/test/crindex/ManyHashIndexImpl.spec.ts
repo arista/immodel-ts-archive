@@ -12,10 +12,10 @@ import {
   compareStringsNullFirst,
   createManyHashIndex,
   createSortIndex,
-} from "../index"
-import {ManyHashIndexImpl} from "../lib/ManyHashIndexImpl"
+} from "@lib/index"
+import {ManyHashIndexImpl} from "@lib/crindex/ManyHashIndexImpl"
 import {DependencyTrackerImpl} from "./DependencyTrackerImpl"
-import {notNull} from "@lib/notNull"
+import {notNull} from "@lib/crindex/notNull"
 
 describe("ManyHashIndexImpl", () => {
   class Entity {
