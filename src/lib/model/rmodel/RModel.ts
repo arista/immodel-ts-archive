@@ -1038,6 +1038,6 @@ function createRRelationshipIndexes() {
 let RRelationshipIndexes = createRRelationshipIndexes()
 
 export type RRelationshipType = "has-many" | "has-one" | "belongs-to"
-export type RRelationshipDependentPolicy = "destroy" | "nullify"
+export type RRelationshipDependentPolicy = "destroy" | "nullify" | "ignore"
 
 //--------------------------------------------------

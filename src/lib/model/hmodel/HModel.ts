@@ -58,4 +58,4 @@ export interface HRelationship {
 }
 
 export type HRelationshipType = "has-many" | "has-one" | "belongs-to"
-export type HRelationshipDependentPolicy = "destroy" | "nullify"
+export type HRelationshipDependentPolicy = "destroy" | "nullify" | "ignore"

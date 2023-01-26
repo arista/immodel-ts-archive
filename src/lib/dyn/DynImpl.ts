@@ -126,13 +126,12 @@ export const DYN_INSTANCE_KEY = Symbol("DYN_INSTANCE_KEY")
 // Associated with one
 export class DynInstance {
   // The property values
-  props: {[name:string]:any} = {}
+  props: {[name: string]: any} = {}
 
   // Flag if the instance has been destroyed
   destroyed = false
-  
-  constructor() {
-  }
+
+  constructor() {}
 }
 
 export class DynEntityClass {
@@ -241,7 +240,7 @@ export class DynEntityClass {
         const ret = new (self.classObj as any)()
 
         // Create the object that will hold the property values
-        const dynInstance:DynInstance = new DynInstance()
+        const dynInstance: DynInstance = new DynInstance()
         ret[DYN_INSTANCE_KEY] = dynInstance
         const props = dynInstance.props
 
@@ -375,7 +374,7 @@ export class DynEntityClass {
       this.removeFromIndices(e)
 
       // Handle "dependent" directives on relationships
-      for(const relationship of this.relationships) {
+      for (const relationship of this.relationships) {
         relationship.onDestroy(e)
       }
     }
@@ -791,15 +790,13 @@ export class DynRelationship {
           } else {
             // FIXME - implement this
           }
-        }
-        else if (this.src.dependentPolicy === "nullify") {
+        } else if (this.src.dependentPolicy === "nullify") {
           if (this.src.relationshipType === "has-one") {
             existingValue[this.otherKey] = null
           } else {
             e[this.ourKey] = null
           }
-        }
-        else {
+        } else {
           if (this.src.relationshipType === "has-one") {
             // FIXME - throw an exception - or just let it go through
             // to the underlying index, which might give a uniqueness
@@ -818,72 +815,72 @@ export class DynRelationship {
   }
 
   onDestroy(e: any): void {
-    switch(this.src.relationshipType) {
-    case "has-many":
-      this.onDestroyHasMany(e)
-      break
-    case "has-one":
-      this.onDestroyHasOne(e)
-      break
-    case "belongs-to":
-      this.onDestroyBelongsTo(e)
-      break
+    switch (this.src.relationshipType) {
+      case "has-many":
+        this.onDestroyHasMany(e)
+        break
+      case "has-one":
+        this.onDestroyHasOne(e)
+        break
+      case "belongs-to":
+        this.onDestroyBelongsTo(e)
+        break
     }
   }
 
   onDestroyHasMany(e: any) {
-    switch(this.src.dependentPolicy) {
-    case "destroy": {
-      // FIXME - optimize for no values, or 1 value
-      const others = this.onGetter(e).toArray()
-      for(const other of others) {
-        other.destroy()
+    switch (this.src.dependentPolicy) {
+      case "destroy": {
+        // FIXME - optimize for no values, or 1 value
+        const others = this.onGetter(e).toArray()
+        for (const other of others) {
+          other.destroy()
+        }
+        break
       }
-      break
-    }
-    case "nullify": {
-      // FIXME - optimize for no values, or 1 value
-      const others = this.onGetter(e).toArray()
-      for(const other of others) {
-        other[this.otherKey] = null
+      case "nullify": {
+        // FIXME - optimize for no values, or 1 value
+        const others = this.onGetter(e).toArray()
+        for (const other of others) {
+          other[this.otherKey] = null
+        }
+        break
       }
-      break
-    }
     }
   }
 
   onDestroyHasOne(e: any) {
-    switch(this.src.dependentPolicy) {
-    case "destroy": {
-      const other = this.onGetter(e)
-      if (other != null) {
-        other.destroy()
+    switch (this.src.dependentPolicy) {
+      case "destroy": {
+        const other = this.onGetter(e)
+        if (other != null) {
+          other.destroy()
+        }
+        break
       }
-      break
-    }
-    case "nullify": {
-      const other = this.onGetter(e)
-      if (other != null) {
-        other[this.otherKey] = null
+      case "nullify": {
+        const other = this.onGetter(e)
+        if (other != null) {
+          other[this.otherKey] = null
+        }
+        break
       }
-      break
-    }
     }
   }
 
   onDestroyBelongsTo(e: any) {
-    switch(this.src.dependentPolicy) {
-    case "destroy": {
-      const other = this.onGetter(e)
-      if (other != null) {
-        other.destroy()
+    switch (this.src.dependentPolicy) {
+      case "destroy": {
+        const other = this.onGetter(e)
+        if (other != null) {
+          other.destroy()
+        }
+        break
       }
-      break
-    }
-    case "nullify": {
-      // Nothing to do here, since our reference is going away
-      break
-    }
+      case "nullify": {
+        // Nothing to do here, since our reference is going away
+        break
+      }
     }
   }
 }

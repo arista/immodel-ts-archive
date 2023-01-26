@@ -85,6 +85,7 @@ export interface ASTRelationshipDependentDecl {
 export type ASTRelationshipDependentType =
   | "dependent-destroy"
   | "dependent-nullify"
+  | "dependent-ignore"
 
 export type ASTIndexPropertyParam =
   | "hash"

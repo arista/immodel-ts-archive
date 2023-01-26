@@ -219,14 +219,19 @@ export class ASTToHModel {
                 if (dependentPolicy != null) {
                   // FIXME - better error handling
                   throw new Error(
-                    `A relationship may specify either"dependent-destroy" or "dependent-nullify"`
+                    `A relationship may specify either "dependent-destroy", "dependent-nullify", or "dependent-ignore"`
                   )
-                  switch (dependentDecl.dependent) {
+                  const dependent: AST.ASTRelationshipDependentType =
+                    dependentDecl.dependent
+                  switch (dependent) {
                     case "dependent-destroy":
                       dependentPolicy = "destroy"
                       break
                     case "dependent-nullify":
                       dependentPolicy = "nullify"
+                      break
+                    case "dependent-ignore":
+                      dependentPolicy = "ignore"
                       break
                   }
                 }

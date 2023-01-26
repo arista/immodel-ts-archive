@@ -449,16 +449,21 @@ export class HModelToRModel {
       )
     }
 
-    // FIXME - make sure both sides of the relationsip declare the same property type
+    // FIXME - make sure both sides of the relationship declare the same property type
 
-    // Validate or choose the dependent policy
-    let dependentPolicy: RM.RRelationshipDependentPolicy = "destroy"
     const targetMember =
       src.relationshipType === "belongs-to" ? ourKeyProperty : otherKeyProperty
     const targetProperty: RM.RProperty = notNull(targetMember.member.property)
-    if (src.dependentPolicy == null) {
-      dependentPolicy = targetProperty.optional ? "nullify" : "destroy"
+    // has-one and has-many default to dependent-destroy, belongs-to
+    // defaults to dependent-ignore
+    let dependentPolicy: RM.RRelationshipDependentPolicy =
+      src.relationshipType === "belongs-to" ? "ignore" : "destroy"
+    if (src.dependentPolicy != null) {
+      dependentPolicy = src.dependentPolicy
+//      dependentPolicy = targetProperty.optional ? "nullify" : "destroy"
     } else if (src.dependentPolicy === "nullify") {
+      // FIXME - better error message
+      
       // Make sure the appropriate property is declared as optional
       // FIXME - implement this
     }
