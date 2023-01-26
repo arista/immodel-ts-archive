@@ -1,0 +1,101 @@
+// Grammar for a model definition file.  The parse result is defined
+// in AST.ts
+
+GrammarRoot = root:ModelFile
+  { return { root } }
+
+ModelFile = Space? items:TopLevelItemSpaced* Space?
+  { return { items } }
+
+TopLevelItemSpaced = item:TopLevelItem Space?
+  { return item }
+
+TopLevelItem = Import / Entity
+
+Import = "import" Space name:Identifier Space "from" Space source:Identifier
+  { return { type: "Import", name, source } }
+
+Entity = "entity" Space name:Identifier Space? extendsEntity:EntityExtends? Space? "{" Space? items:EntityItemSpaced* Space? "}"
+{ return { type: "Entity", name, extendsEntity, items } }
+
+EntityExtends = "extends" Space name:QualName
+  { return name }
+
+EntityItemSpaced = item:EntityItem Space?
+  { return item }
+
+EntityItem = "e"
+
+/*
+EntityItem = PropertyDecl / IndexDecl / RelationshipDecl
+
+PropertyDecl = name:Identifier Space? optional:PropertyOptional Space? ":" Space? propertyType:QualName
+  { return { type: "PropertyDecl", name, optional, propertyType } }
+
+PropertyOptional = optional: "?"?
+  { return (optional == null) ? false : true }
+
+IndexDecl = "index" Space? name:Identifier Space? properties:IndexProperties?
+  { return { type: "IndexDecl", name, properties } }
+
+IndexProperties = "(" Space? first:IndexProperty rest:IndexPropertiesRest* Space? ")"
+  { return [first, ...rest] }
+
+IndexPropertiesRest = "," Space? ret:IndexProperty
+  { return ret }
+
+IndexProperty = name:Identifier params:IndexPropertyParams?
+  { return { name, params } }
+
+IndexPropertyParams = Space first:IndexPropertyParam rest:IndexPropertyParamsRest*
+  { return [first, ...rest] }
+
+IndexPropertyParamsRest = Space ret:IndexPropertyParam
+  { return ret }
+
+IndexPropertyParam = "hash" / "uniq" / "sort-keys" / "asc" / "desc" / "with-null" / "null-first" / "null-last"
+
+RelationshipDecl = relationshipType:RelationshipType Space name:Identifier Space? optional:PropertyOptional ":" Space? otherEntity:QualName Space "whose" Space otherKey:Identifier Space? "=" Space? ourKey:Identifier params:RelationshipDeclParams
+  { return { type: "RelationshipDecl", relationshipType, name, optional, otherEntity, otherKey, ourKey, params } }
+
+RelationshipType = "has-many" / "has-one" / "belongs-to"
+
+RelationshipDeclParams = params:RelationshipDeclParamsElem*
+  { return params }
+
+RelationshipDeclParamsElem = "," Space? param:RelationshipDeclParam Space?
+  { return param }
+
+RelationshipDeclParam = RelationshipIndexDecl / RelationshipDependentDecl
+
+RelationshipIndexDecl = "index" Space? properties:IndexProperties
+  { return { type: "IndexDecl", properties } }
+
+RelationshipDependentDecl = dependent: RelationshipDependentType
+  { return {type: "DependentDecl", dependent}}
+
+RelationshipDependentType = "dependent-destroy" / "dependent-nullify" / "dependent-ignore"
+*/
+
+Identifier = start:IdentifierStart rest:IdentifierRest
+  { return located(start + rest) }
+
+IdentifierStart = [A-Za-z_]
+
+IdentifierRest = chars:[A-Za-z0-9_]*
+  { return chars.join("") }
+
+QualName = start:Identifier rest:(QualNameRest*)
+  { return located([start, ...rest].join(".")) }
+
+QualNameRest = "." str:Identifier
+  { return str }
+
+Space = [ \n\r\t\v\b]+
+
+SpaceNoLineBreak = [ \t\v\b]+
+
+StatementSeparator = SpaceNoLineBreak? [;\n\r]+ Space?
+
+CommaOrSpace = ("," Space?) / Space
+
