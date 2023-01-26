@@ -1,2 +1,5 @@
 export {GenerateModelCLI} from "./GenerateModelCLI"
 export {ModelFileToAST} from "./ModelFileToAST"
+export {HModelBuilder} from "./HModelBuilder"
+export * as AST from "./AST"
+export * as HM from "./HModel"
