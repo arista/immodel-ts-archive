@@ -18,6 +18,10 @@ export class HModelBuilder {
     this.detectExtendsCycles()
     this.createPropertyMembers()
     this.createRelationships()
+    this.createDeclaredIndexes()
+
+    // FIXME - assign indexes to relationships
+    // FIXME - create members from declaredMembers
 
     return this.model
   }
@@ -142,8 +146,6 @@ export class HModelBuilder {
       const member = new HM.PropertyMember(dm, dest)
       dest.propertyMembers.push(member)
       dest.propertyMemberByName.set(member.name, member)
-      dest.members.push(member)
-      dest.memberByName.set(member.name, member)
     }
   }
 
@@ -197,5 +199,175 @@ export class HModelBuilder {
     entity.declaredRelationshipMemberByName.set(name, declaredMember)
     entity.declaredMembers.push(declaredMember)
     entity.declaredMemberByName.set(name, declaredMember)
+  }
+
+  createDeclaredIndexes() {
+    for (const entity of this.model.entities) {
+      this.createEntityDeclaredIndexes(entity)
+    }
+  }
+
+  createEntityDeclaredIndexes(entity: HM.Entity) {
+    for (const item of entity.src.items) {
+      if (item.type === "EntityIndex") {
+        this.createEntityDeclaredIndex(entity, item)
+      }
+    }
+  }
+
+  createEntityDeclaredIndex(entity: HM.Entity, src: AST.EntityIndex) {
+    const name = src.index.name
+    if (entity.declaredMemberByName.has(name)) {
+      throw new Error(
+        `Index "${name}" collides with another member of the same name in entity "${entity.name}"`
+      )
+    }
+    const index = this.createIndex(
+      entity,
+      src.index.name,
+      src.index.name,
+      src.index
+    )
+    const declaredMember = new HM.IndexDeclaredClassMember(index, entity)
+    entity.declaredIndexClassMembers.push(declaredMember)
+    entity.declaredIndexClassMemberByName.set(name, declaredMember)
+    entity.declaredClassMembers.push(declaredMember)
+    entity.declaredClassMemberByName.set(name, declaredMember)
+  }
+
+  createIndex(
+    entity: HM.Entity,
+    name: string,
+    fullName: string,
+    src: AST.NamedIndexDefinition
+  ): HM.Index {
+    switch (src.index.type) {
+      case "MappedIndexDefinition":
+        return this.createMappedIndex(entity, name, fullName, src.index)
+      case "SortedIndexDefinition":
+        return this.createSortedIndex(entity, name, fullName, src.index)
+    }
+  }
+
+  createMappedIndex(
+    entity: HM.Entity,
+    name: string,
+    fullName: string,
+    src: AST.MappedIndexDefinition
+  ): HM.MappedIndex {
+    const property = entity.propertyMemberByName.get(src.property)
+    if (property == null) {
+      throw new Error(
+        `Index "${entity.name}.${fullName}" references non-existent property "${src.property}"`
+      )
+    }
+    if (this.hasUniqueOption(src.options)) {
+      return this.createUniqueMappedIndex(entity, name, fullName, property, src)
+    } else {
+      return this.createManyMappedIndex(entity, name, fullName, property, src)
+    }
+  }
+
+  hasUniqueOption(options: Array<AST.MappedIndexOption>) {
+    for (const option of options) {
+      if (option === "uniq") {
+        return true
+      }
+    }
+    return false
+  }
+
+  createUniqueMappedIndex(
+    entity: HM.Entity,
+    name: string,
+    fullName: string,
+    property: HM.PropertyMember,
+    src: AST.MappedIndexDefinition
+  ): HM.MappedIndex {
+    if (src.secondaryIndexes.length > 0) {
+      throw new Error(
+        `Mapped index "${entity.name}.${fullName}" may not define secondary indexes since it is marked as "uniq"`
+      )
+    }
+    return new HM.UniqueMappedIndex({
+      name,
+      fullName,
+      property,
+    })
+  }
+
+  createManyMappedIndex(
+    entity: HM.Entity,
+    name: string,
+    fullName: string,
+    property: HM.PropertyMember,
+    src: AST.MappedIndexDefinition
+  ): HM.MappedIndex {
+    const secondaryIndexes: Array<HM.Index> = []
+    const secondaryIndexByName = new Map<string, HM.Index>()
+
+    for (const si of src.secondaryIndexes) {
+      if (secondaryIndexByName.has(si.name)) {
+        throw new Error(
+          `Mapped index "${entity.name}.${fullName}" defines multiple secondary indexes with name "${si.name}"`
+        )
+      }
+      const siFullName = `${fullName}.${si.name}`
+      const secondaryIndex = this.createIndex(entity, si.name, siFullName, si)
+      secondaryIndexes.push(secondaryIndex)
+      secondaryIndexByName.set(si.name, secondaryIndex)
+    }
+
+    return new HM.ManyMappedIndex({
+      name,
+      fullName,
+      property,
+      secondaryIndexes,
+      secondaryIndexByName,
+    })
+  }
+
+  createSortedIndex(
+    entity: HM.Entity,
+    name: string,
+    fullName: string,
+    src: AST.SortedIndexDefinition
+  ): HM.SortedIndex {
+    const properties: Array<HM.SortIndexProperty> = []
+    for (const p of src.properties) {
+      const property = entity.propertyMemberByName.get(p.property)
+      if (property == null) {
+        throw new Error(
+          `Index "${entity.name}.${fullName}" references non-existent property "${p.property}"`
+        )
+      }
+      let direction: HM.SortDirection | null = null
+      for (const option of p.options) {
+        if (option === "asc") {
+          if (direction === "desc") {
+            throw new Error(
+              `Property "${p.property}" of index "${entity.name}.${fullName}" may not specify both "asc" and "desc"`
+            )
+          }
+          direction = "asc"
+        } else if (option === "desc") {
+          if (direction === "asc") {
+            throw new Error(
+              `Property "${p.property}" of index "${entity.name}.${fullName}" may not specify both "asc" and "desc"`
+            )
+          }
+          direction = "desc"
+        }
+      }
+      const sprop = new HM.SortIndexProperty({
+        property,
+        sortDirection: direction || "asc",
+      })
+    }
+    return new HM.SortedIndex({
+      name,
+      fullName,
+      properties,
+    })
   }
 }
