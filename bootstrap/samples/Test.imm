@@ -1,6 +1,7 @@
 import ABC from "DEF"
 
 entity User {
+  id: number
   name: string
   age: number
   skill: number
@@ -8,4 +9,9 @@ entity User {
   has-many skills?:Skill whose userId = id {
     byAge sorted(age)
   }
+}
+
+entity Skill {
+  name: string
+  userId: number
 }

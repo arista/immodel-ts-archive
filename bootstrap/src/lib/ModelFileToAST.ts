@@ -7,7 +7,7 @@ export interface BootstrapParserContext {
 
 export class ModelFileToAST {
   static parse(input: string): AST.ModelFile {
-    const ret = parser.parse(input) as AST.ModelFile
-    return ret
+    const ret = parser.parse(input) as AST.GrammarRoot
+    return ret.root
   }
 }

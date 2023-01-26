@@ -7,12 +7,19 @@ export class HModelBuilder {
     this.model = new HM.Model(src)
   }
 
+  static build(src: AST.ModelFile) {
+    return new HModelBuilder(src).build()
+  }
+
   build() {
     this.createEntities()
     this.createDeclaredProperties()
     this.assignExtendsEntity()
     this.detectExtendsCycles()
-    this.preliminaryAssignMembers()
+    this.createPropertyMembers()
+    this.createRelationships()
+
+    return this.model
   }
 
   createEntities() {
@@ -57,6 +64,8 @@ export class HModelBuilder {
     const type = this.createType(src.propertyType)
     const property = new HM.Property(src, name, type)
     const declaredMember = new HM.PropertyDeclaredMember(property, entity)
+    entity.declaredPropertyMembers.push(declaredMember)
+    entity.declaredPropertyMemberByName.set(name, declaredMember)
     entity.declaredMembers.push(declaredMember)
     entity.declaredMemberByName.set(name, declaredMember)
   }
@@ -111,38 +120,82 @@ export class HModelBuilder {
     }
   }
 
-  preliminaryAssignMembers() {
+  createPropertyMembers() {
     for (const entity of this.model.entities) {
-      this.preliminaryAssignEntityMember(entity)
+      this.createEntityPropertyMembers(entity)
     }
   }
 
-  preliminaryAssignEntityMember(entity: HM.Entity) {
+  createEntityPropertyMembers(entity: HM.Entity) {
     for (let e: HM.Entity | null = entity; e != null; e = e.extendsEntity) {
-      this.preliminaryAssignEntityMembersFrom(entity, e)
+      this.createEntityPropertyMembersFrom(entity, e)
     }
   }
 
-  preliminaryAssignEntityMembersFrom(dest: HM.Entity, src: HM.Entity) {
-    for (const dm of dest.declaredMembers) {
-      if (dest.memberByName.has(dm.name)) {
+  createEntityPropertyMembersFrom(dest: HM.Entity, src: HM.Entity) {
+    for (const dm of dest.declaredPropertyMembers) {
+      if (dest.propertyMemberByName.has(dm.name)) {
         throw new Error(
           `Entity member ${dest.name}.${dm.name} conflicts with a member of the same name in inherited Entity ${src.name}`
         )
       }
-      const member = this.createMember(dm, dest)
+      const member = new HM.PropertyMember(dm, dest)
+      dest.propertyMembers.push(member)
+      dest.propertyMemberByName.set(member.name, member)
       dest.members.push(member)
       dest.memberByName.set(member.name, member)
     }
   }
 
-  createMember(declaredMember: HM.DeclaredMember, entity: HM.Entity) {
-    if (declaredMember instanceof HM.PropertyDeclaredMember) {
-      return new HM.PropertyMember(declaredMember, entity)
-    } else {
+  createRelationships() {
+    for (const entity of this.model.entities) {
+      this.createEntityRelationships(entity)
+    }
+  }
+
+  createEntityRelationships(entity: HM.Entity) {
+    for (const item of entity.src.items) {
+      if (item.type === "EntityRelationship") {
+        this.createEntityRelationship(entity, item)
+      }
+    }
+  }
+
+  createEntityRelationship(
+    entity: HM.Entity,
+    relationship: AST.EntityRelationship
+  ) {
+    const name = relationship.name
+    const relationshipType = relationship.relationshipType
+    const otherEntity = this.model.entityByName.get(relationship.otherEntity)
+    if (otherEntity == null) {
       throw new Error(
-        `Unhandled declared member ${declaredMember.constructor.name}`
+        `Relationship "${entity.name}.${name}" references Entity "${relationship.otherEntity}" which is not found`
       )
     }
+    const otherKey = otherEntity.propertyMemberByName.get(relationship.otherKey)
+    if (otherKey == null) {
+      throw new Error(
+        `Relationship "${entity.name}.${name}" references property "${otherEntity.name}.${relationship.otherKey}" which is not found`
+      )
+    }
+    const ourKey = entity.propertyMemberByName.get(relationship.ourKey)
+    if (ourKey == null) {
+      throw new Error(
+        `Relationship "${entity.name}.${name}" references property "${entity.name}.${relationship.ourKey}" which is not found`
+      )
+    }
+    const r = new HM.Relationship(relationship, {
+      name,
+      relationshipType,
+      otherEntity,
+      otherKey,
+      ourKey,
+    })
+    const declaredMember = new HM.RelationshipDeclaredMember(r, entity)
+    entity.declaredRelationshipMembers.push(declaredMember)
+    entity.declaredRelationshipMemberByName.set(name, declaredMember)
+    entity.declaredMembers.push(declaredMember)
+    entity.declaredMemberByName.set(name, declaredMember)
   }
 }

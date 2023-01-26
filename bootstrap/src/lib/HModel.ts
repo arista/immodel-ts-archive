@@ -8,10 +8,24 @@ export class Model {
 }
 
 export class Entity {
+  // All the "declared members" sharing the same namespace
+  // (properties, relationships, etc.)
+  declaredPropertyMembers: Array<PropertyDeclaredMember> = []
+  declaredPropertyMemberByName = new Map<string, PropertyDeclaredMember>()
+  declaredRelationshipMembers: Array<RelationshipDeclaredMember> = []
+  declaredRelationshipMemberByName = new Map<
+    string,
+    RelationshipDeclaredMember
+  >()
   declaredMembers: Array<DeclaredMember> = []
   declaredMemberByName = new Map<string, DeclaredMember>()
+
+  // Includes inherited members
+  propertyMembers: Array<PropertyMember> = []
+  propertyMemberByName = new Map<string, PropertyMember>()
   members: Array<Member> = []
   memberByName = new Map<string, Member>()
+
   extendsEntity: Entity | null = null
 
   constructor(public src: AST.Entity, public name: string, model: Model) {}
@@ -35,6 +49,12 @@ export class PropertyDeclaredMember extends DeclaredMember {
   }
 }
 
+export class RelationshipDeclaredMember extends DeclaredMember {
+  constructor(public relationship: Relationship, entity: Entity) {
+    super(relationship.name)
+  }
+}
+
 export class Member {
   constructor(public declaredMember: DeclaredMember, public entity: Entity) {}
 
@@ -47,9 +67,14 @@ export class PropertyMember extends Member {
   constructor(public property: PropertyDeclaredMember, public entity: Entity) {
     super(property, entity)
   }
+}
 
-  get name() {
-    return this.declaredMember.name
+export class RelationshipMember extends Member {
+  constructor(
+    public relationship: RelationshipDeclaredMember,
+    public entity: Entity
+  ) {
+    super(relationship, entity)
   }
 }
 
@@ -64,5 +89,24 @@ export class PrimitiveType extends Type {
 export class ImportedType extends Type {
   constructor(public typeName: string) {
     super()
+  }
+}
+
+export interface RelationshipProps {
+  name: string
+  relationshipType: AST.RelationshipType
+  otherEntity: Entity
+  otherKey: PropertyMember
+  ourKey: PropertyMember
+}
+
+export class Relationship {
+  constructor(
+    public src: AST.EntityRelationship,
+    public props: RelationshipProps
+  ) {}
+
+  get name() {
+    return this.props.name
   }
 }

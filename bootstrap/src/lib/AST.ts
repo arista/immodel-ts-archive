@@ -1,3 +1,7 @@
+export interface GrammarRoot {
+  root: ModelFile
+}
+
 export interface ModelFile {
   items: Array<TopLevelItem>
 }
