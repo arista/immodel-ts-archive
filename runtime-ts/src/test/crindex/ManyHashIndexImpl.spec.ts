@@ -438,6 +438,30 @@ describe("ManyHashIndexImpl", () => {
         )
       })
     })
+    describe("acting as an iterator over the values", () => {
+      it("should iterate sorted by key if available", () => {
+        const values = Array.from(index)
+        const expected = [
+          entities[1],
+          entities[0],
+          entities[2],
+          entities[4],
+          entities[5],
+          entities[3],
+        ]
+        expect(values).toEqual(expected)
+      })
+      it("should iterate even if no sorted keys available", () => {
+        delete hashConfig.compare
+        const index = new ManyHashIndexImpl(hashConfig)
+        for (const entity of entities) {
+          index.addWithKey(entity, [entity.hashValue, entity.sortValue])
+        }
+        const values = new Set(index)
+        const expected = new Set(entities)
+        expect(values).toEqual(expected)
+      })
+    })
   })
   describe("With no sorted keys", () => {
     it("should error if attempting to access the keys", () => {

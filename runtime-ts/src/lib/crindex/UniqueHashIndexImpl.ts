@@ -168,6 +168,15 @@ export class UniqueHashIndexImpl<E, K, IK>
     return this.tryGet(ikey) === item
   }
 
+  [Symbol.iterator](): Iterator<E> {
+    // Iterate over the sorted keys if availble
+    if (this.getOrCreateSortedKeys() == null) {
+      return this.values
+    } else {
+      return this.sortedValues
+    }
+  }
+
   //----------------------------------------
   // Mapped methods
 

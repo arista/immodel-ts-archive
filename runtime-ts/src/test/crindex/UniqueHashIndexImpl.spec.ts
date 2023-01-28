@@ -423,6 +423,29 @@ describe("UniqueHashIndexImpl", () => {
         )
       })
     })
+    describe("acting as an iterator over the values", () => {
+      it("should iterate sorted by key if available", () => {
+        const values = Array.from(index)
+        const expected = [
+          entities[3],
+          entities[1],
+          entities[4],
+          entities[0],
+          entities[2],
+        ]
+        expect(values).toEqual(expected)
+      })
+      it("should iterate even if no sorted keys available", () => {
+        delete config.compare
+        const index = new UniqueHashIndexImpl(config)
+        for (const entity of entities) {
+          index.addWithKey(entity, entity.value)
+        }
+        const values = new Set(index)
+        const expected = new Set(entities)
+        expect(values).toEqual(expected)
+      })
+    })
   })
   describe("With no sorted keys", () => {
     it("should error if attempting to access the keys", () => {
