@@ -16,11 +16,18 @@ export class HModelBuilder {
     this.createDeclaredProperties()
     this.assignExtendsEntity()
     this.detectExtendsCycles()
+    this.assignAssignableTo()
+    this.assignAssignableFrom()
     this.createPropertyMembers()
     this.createRelationships()
     this.createDeclaredIndexes()
 
-    // FIXME - assign indexes to relationships
+    // Set up the inherited indexes, so they can be found when
+    // assigning indexes to relationships in the next step
+    this.createIndexClassMembers()
+
+    this.assignIndexesToRelationships()
+
     // FIXME - create members from declaredMembers
 
     return this.model
@@ -124,6 +131,30 @@ export class HModelBuilder {
     }
   }
 
+  assignAssignableTo() {
+    for (const entity of this.model.entities) {
+      this.assignEntityAssignableTo(entity)
+    }
+  }
+
+  assignEntityAssignableTo(entity: HM.Entity) {
+    for (let e: HM.Entity | null = entity; e != null; e = e.extendsEntity) {
+      entity.assignableTo.push(e)
+    }
+  }
+
+  assignAssignableFrom() {
+    for (const entity of this.model.entities) {
+      this.assignEntityAssignableFrom(entity)
+    }
+  }
+
+  assignEntityAssignableFrom(entity: HM.Entity) {
+    for (const e of entity.assignableTo) {
+      e.assignableFrom.push(entity)
+    }
+  }
+
   createPropertyMembers() {
     for (const entity of this.model.entities) {
       this.createEntityPropertyMembers(entity)
@@ -204,6 +235,28 @@ export class HModelBuilder {
   createDeclaredIndexes() {
     for (const entity of this.model.entities) {
       this.createEntityDeclaredIndexes(entity)
+    }
+  }
+
+  createIndexClassMembers() {
+    for (const entity of this.model.entities) {
+      this.createEntityIndexClassMembers(entity)
+    }
+  }
+
+  createEntityIndexClassMembers(entity: HM.Entity) {
+    for (let e: HM.Entity | null = entity; e != null; e = e.extendsEntity) {
+      for (const dm of e.declaredIndexClassMembers) {
+        const existing = entity.indexClassMemberByName.get(dm.name)
+        if (existing != null) {
+          throw new Error(
+            `Index "${e.name}.${dm.name}" conflicts with index of the same name "${existing.entity.name}.${existing.name}"`
+          )
+        }
+        const m = new HM.IndexClassMember(dm, entity)
+        entity.indexClassMembers.push(m)
+        entity.indexClassMemberByName.set(m.name, m)
+      }
     }
   }
 
@@ -369,5 +422,58 @@ export class HModelBuilder {
       fullName,
       properties,
     })
+  }
+
+  assignIndexesToRelationships() {
+    for (const entity of this.model.entities) {
+      this.assignIndexesToEntityRelationships(entity)
+    }
+  }
+
+  assignIndexesToEntityRelationships(entity: HM.Entity) {
+    for (const relationship of entity.declaredRelationshipMembers) {
+      this.assignIndexToRelationship(relationship, entity)
+    }
+  }
+
+  assignIndexToRelationship(
+    relationship: HM.RelationshipDeclaredMember,
+    entity: HM.Entity
+  ) {
+    // Search the indexes on the other entity
+    const otherEntity = relationship.relationship.otherEntity
+    for (const im of otherEntity.indexClassMembers) {
+      // FIXME - implement this
+    }
+  }
+
+  addCreatedIndex(entity: HM.Entity, index: HM.Index) {
+    // Add to the declared members
+    const dm = new HM.IndexDeclaredClassMember(index, entity)
+    const existingdm = entity.declaredIndexClassMemberByName.get(dm.name)
+    if (existingdm != null) {
+      throw new Error(
+        `Created index "${dm.name}" conflicts with existing index in "${entity.name}"`
+      )
+    }
+    entity.declaredIndexClassMemberByName.set(dm.name, dm)
+    entity.declaredIndexClassMembers.push(dm)
+    entity.declaredClassMemberByName.set(dm.name, dm)
+    entity.declaredClassMembers.push(dm)
+
+    // Add to members of all descendants
+    for (const e of entity.assignableFrom) {
+      const m = new HM.IndexClassMember(dm, e)
+      const existingm = entity.indexClassMemberByName.get(m.name)
+      if (existingm != null) {
+        throw new Error(
+          `Created index "${entity}.${m.name}" conflicts with existing index in "${entity.name}"`
+        )
+      }
+      entity.indexClassMemberByName.set(m.name, m)
+      entity.indexClassMembers.push(m)
+      entity.classMemberByName.set(m.name, m)
+      entity.classMembers.push(m)
+    }
   }
 }

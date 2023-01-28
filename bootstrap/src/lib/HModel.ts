@@ -1,4 +1,5 @@
 import {AST} from "./internal"
+import {notNull} from "./notNull"
 
 export class Model {
   entities: Array<Entity> = []
@@ -34,8 +35,18 @@ export class Entity {
   declaredClassMemberByName = new Map<string, DeclaredClassMember>()
 
   // Includes inherited members
+  indexClassMembers: Array<IndexClassMember> = []
+  indexClassMemberByName = new Map<string, IndexClassMember>()
   classMembers: Array<ClassMember> = []
   classMemberByName = new Map<string, ClassMember>()
+
+  // All the Entity types that this can be assigned to (i.e., this
+  // plus ancestors)
+  assignableTo: Array<Entity> = []
+
+  // All the Entity types that this can be assigned from (i.e., this
+  // plus descendants)
+  assignableFrom: Array<Entity> = []
 
   extendsEntity: Entity | null = null
 
@@ -112,6 +123,7 @@ export interface RelationshipProps {
 }
 
 export class Relationship {
+  _index: IndexClassMember | null = null
   constructor(
     public src: AST.EntityRelationship,
     public props: RelationshipProps
@@ -119,6 +131,30 @@ export class Relationship {
 
   get name() {
     return this.props.name
+  }
+
+  get relationshipType() {
+    return this.props.relationshipType
+  }
+
+  get otherEntity() {
+    return this.props.otherEntity
+  }
+
+  get otherKey() {
+    return this.props.otherKey
+  }
+
+  get ourKey() {
+    return this.props.ourKey
+  }
+
+  get index(): IndexClassMember {
+    return notNull(this._index)
+  }
+
+  set index(index: IndexClassMember) {
+    this._index = index
   }
 }
 
