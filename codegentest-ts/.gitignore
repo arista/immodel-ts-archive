@@ -7,3 +7,4 @@ tmp
 .rpt2_cache
 .~lock*
 build
+src/lib/model

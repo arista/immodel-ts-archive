@@ -4,5 +4,5 @@
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 
 # use "exec" to make node take over the running process, allowing it to receive signals
-exec node ${DIR}/generate-model.js "$@"
-
+#exec node ${DIR}/generate-model.js "$@"
+exec node ${DIR}/generate-model.js ${DIR}/../samples/Test.imm ${DIR}/../../codgentest-ts/src/lib/model
