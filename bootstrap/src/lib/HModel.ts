@@ -8,6 +8,12 @@ export class Model {
   constructor(public src: AST.ModelFile) {}
 }
 
+export interface EntityProps {
+  name: string
+  simpleName: string
+  model: Model
+}
+
 export class Entity {
   // All the "declared members" sharing the same namespace
   // (properties, relationships, etc.)
@@ -50,7 +56,19 @@ export class Entity {
 
   extendsEntity: Entity | null = null
 
-  constructor(public src: AST.Entity, public name: string, model: Model) {}
+  constructor(public src: AST.Entity, public props: EntityProps) {}
+
+  get name() {
+    return this.props.name
+  }
+
+  get simpleName() {
+    return this.props.simpleName
+  }
+
+  get model() {
+    return this.props.model
+  }
 }
 
 export class Property {
@@ -120,6 +138,7 @@ export interface RelationshipProps {
   otherEntity: Entity
   otherKey: PropertyMember
   ourKey: PropertyMember
+  secondaryIndexes: SecondaryIndexes
 }
 
 export class Relationship {
@@ -147,6 +166,10 @@ export class Relationship {
 
   get ourKey() {
     return this.props.ourKey
+  }
+
+  get secondaryIndexes() {
+    return this.props.secondaryIndexes
   }
 
   get index(): IndexClassMember {
@@ -187,7 +210,6 @@ export class IndexClassMember extends ClassMember {
 
 export interface IndexProps {
   name: string
-  fullName: string
 }
 
 export class Index {
@@ -199,7 +221,6 @@ export class Index {
 }
 
 export interface MappedIndexProps extends IndexProps {
-  name: string
   property: PropertyMember
 }
 
@@ -207,16 +228,32 @@ export class MappedIndex extends Index {
   constructor(public props: MappedIndexProps) {
     super(props)
   }
+
+  get name() {
+    return this.props.name
+  }
+
+  get property() {
+    return this.props.property
+  }
+}
+
+export class SecondaryIndexes {
+  indexes: Array<Index> = []
+  indexByName = new Map<string, Index>()
 }
 
 export interface ManyMappedIndexProps extends MappedIndexProps {
-  secondaryIndexes: Array<Index>
-  secondaryIndexByName: Map<string, Index>
+  secondaryIndexes: SecondaryIndexes
 }
 
 export class ManyMappedIndex extends MappedIndex {
   constructor(public props: ManyMappedIndexProps) {
     super(props)
+  }
+
+  get secondaryIndexes() {
+    return this.props.secondaryIndexes
   }
 }
 
@@ -229,22 +266,34 @@ export class UniqueMappedIndex extends MappedIndex {
 }
 
 export interface SortedIndexProps extends IndexProps {
-  properties: Array<SortIndexProperty>
+  properties: Array<SortedIndexProperty>
 }
 
 export class SortedIndex extends Index {
   constructor(public props: SortedIndexProps) {
     super(props)
   }
+
+  get properties() {
+    return this.props.properties
+  }
 }
 
-export interface SortIndexPropertyProps {
+export interface SortedIndexPropertyProps {
   property: PropertyMember
   sortDirection: SortDirection
 }
 
 export type SortDirection = "asc" | "desc"
 
-export class SortIndexProperty {
-  constructor(public props: SortIndexPropertyProps) {}
+export class SortedIndexProperty {
+  constructor(public props: SortedIndexPropertyProps) {}
+
+  get property() {
+    return this.props.property
+  }
+
+  get sortDirection() {
+    return this.props.sortDirection
+  }
 }
