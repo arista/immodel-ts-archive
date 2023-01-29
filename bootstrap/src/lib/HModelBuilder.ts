@@ -223,6 +223,11 @@ export class HModelBuilder {
       )
     }
 
+    // Make sure the properties are the same type
+    if (otherKey.propertyType !== ourKey.propertyType) {
+      `Relationship "${entity.name}.${name}" tries to associate properties of different types`
+    }
+
     // Only has-many may define secondary indexes
     if (
       relationship.secondaryIndexes.length > 0 &&
@@ -497,6 +502,7 @@ export class HModelBuilder {
         property,
         sortDirection: direction || "asc",
       })
+      properties.push(sprop)
     }
     return new HM.SortedIndex({
       name,
