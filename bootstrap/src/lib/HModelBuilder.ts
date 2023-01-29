@@ -224,7 +224,7 @@ export class HModelBuilder {
     }
 
     // Make sure the properties are the same type
-    if (otherKey.propertyType !== ourKey.propertyType) {
+    if (otherKey.property.property.type !== ourKey.property.property.type) {
       `Relationship "${entity.name}.${name}" tries to associate properties of different types`
     }
 
