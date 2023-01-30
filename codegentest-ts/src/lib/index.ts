@@ -1,2 +1,2 @@
-export * from "./model/index"
+export * from "./model/entities"
 

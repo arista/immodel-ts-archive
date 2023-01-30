@@ -73,7 +73,7 @@
     }
   },
   "dependencies": {
-    "minicodegen": "^0.0.2",
+    "minicodegen": "^0.0.3",
     "pegjs": "^0.10.0"
   }
 }

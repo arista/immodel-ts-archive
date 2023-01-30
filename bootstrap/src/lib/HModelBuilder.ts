@@ -172,7 +172,7 @@ export class HModelBuilder {
   }
 
   createEntityPropertyMembersFrom(dest: HM.Entity, src: HM.Entity) {
-    for (const dm of dest.declaredPropertyMembers) {
+    for (const dm of src.declaredPropertyMembers) {
       if (dest.propertyMemberByName.has(dm.name)) {
         throw new Error(
           `Entity member ${dest.name}.${dm.name} conflicts with a member of the same name in inherited Entity ${src.name}`

@@ -10,6 +10,6 @@ entity User {
 }
 
 entity Skill {
-  name: string
+  name2: string
   userId: number
 }
