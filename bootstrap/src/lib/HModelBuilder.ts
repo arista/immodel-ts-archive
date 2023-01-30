@@ -187,6 +187,7 @@ export class HModelBuilder {
         `Relationship "${entity.name}.${name}" references property "${entity.name}.${relationship.ourKey}" which is not found`
       )
     }
+    // FIXME - check that the keys are comparable
     const r = new HM.Relationship(relationship, {
       name,
       relationshipType,
@@ -261,6 +262,8 @@ export class HModelBuilder {
         `Index "${entity.name}.${fullName}" references non-existent property "${src.property}"`
       )
     }
+    // FIXME - check the indexability of the property
+
     if (this.hasUniqueOption(src.options)) {
       return this.createUniqueMappedIndex(entity, name, fullName, property, src)
     } else {
@@ -341,6 +344,7 @@ export class HModelBuilder {
           `Index "${entity.name}.${fullName}" references non-existent property "${p.property}"`
         )
       }
+      // FIXME - check the indexability of the property
       let direction: HM.SortDirection | null = null
       for (const option of p.options) {
         if (option === "asc") {
