@@ -16,6 +16,7 @@ import {SortedKeys} from "./SortedKeys"
 import {ItemSet} from "./ItemSet"
 import {ItemSetMutations} from "./ItemSetMutations"
 import {MapEntry} from "./MapEntry"
+import {NestedIterator} from "./NestedIterator"
 
 // Index implementing a ManyHashIndex, exposing values as a Mapped.
 // Each key is mapped to a set of values, themselves held in a index
@@ -231,6 +232,15 @@ export class ManyHashIndexImpl<
 
     // Pass the call to the next index
     return entry.secondaryIndex.has(item)
+  }
+
+  [Symbol.iterator](): Iterator<E> {
+    // Iterate over the sorted keys if availble
+    if (this.getOrCreateSortedKeys() == null) {
+      return new NestedIterator(this.values)
+    } else {
+      return new NestedIterator(this.sortedValues)
+    }
   }
 
   //----------------------------------------

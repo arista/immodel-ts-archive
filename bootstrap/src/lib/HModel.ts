@@ -1,10 +1,17 @@
 import {AST} from "./internal"
+import {notNull} from "./notNull"
 
 export class Model {
   entities: Array<Entity> = []
   entityByName = new Map<string, Entity>()
 
   constructor(public src: AST.ModelFile) {}
+}
+
+export interface EntityProps {
+  name: string
+  simpleName: string
+  model: Model
 }
 
 export class Entity {
@@ -34,12 +41,34 @@ export class Entity {
   declaredClassMemberByName = new Map<string, DeclaredClassMember>()
 
   // Includes inherited members
+  indexClassMembers: Array<IndexClassMember> = []
+  indexClassMemberByName = new Map<string, IndexClassMember>()
   classMembers: Array<ClassMember> = []
   classMemberByName = new Map<string, ClassMember>()
 
+  // All the Entity types that this can be assigned to (i.e., this
+  // plus ancestors)
+  assignableTo: Array<Entity> = []
+
+  // All the Entity types that this can be assigned from (i.e., this
+  // plus descendants)
+  assignableFrom: Array<Entity> = []
+
   extendsEntity: Entity | null = null
 
-  constructor(public src: AST.Entity, public name: string, model: Model) {}
+  constructor(public src: AST.Entity, public props: EntityProps) {}
+
+  get name() {
+    return this.props.name
+  }
+
+  get simpleName() {
+    return this.props.simpleName
+  }
+
+  get model() {
+    return this.props.model
+  }
 }
 
 export class Property {
@@ -109,9 +138,11 @@ export interface RelationshipProps {
   otherEntity: Entity
   otherKey: PropertyMember
   ourKey: PropertyMember
+  secondaryIndexes: SecondaryIndexes
 }
 
 export class Relationship {
+  _index: IndexClassMember | null = null
   constructor(
     public src: AST.EntityRelationship,
     public props: RelationshipProps
@@ -119,6 +150,34 @@ export class Relationship {
 
   get name() {
     return this.props.name
+  }
+
+  get relationshipType() {
+    return this.props.relationshipType
+  }
+
+  get otherEntity() {
+    return this.props.otherEntity
+  }
+
+  get otherKey() {
+    return this.props.otherKey
+  }
+
+  get ourKey() {
+    return this.props.ourKey
+  }
+
+  get secondaryIndexes() {
+    return this.props.secondaryIndexes
+  }
+
+  get index(): IndexClassMember {
+    return notNull(this._index)
+  }
+
+  set index(index: IndexClassMember) {
+    this._index = index
   }
 }
 
@@ -151,7 +210,6 @@ export class IndexClassMember extends ClassMember {
 
 export interface IndexProps {
   name: string
-  fullName: string
 }
 
 export class Index {
@@ -163,7 +221,6 @@ export class Index {
 }
 
 export interface MappedIndexProps extends IndexProps {
-  name: string
   property: PropertyMember
 }
 
@@ -171,16 +228,32 @@ export class MappedIndex extends Index {
   constructor(public props: MappedIndexProps) {
     super(props)
   }
+
+  get name() {
+    return this.props.name
+  }
+
+  get property() {
+    return this.props.property
+  }
+}
+
+export class SecondaryIndexes {
+  indexes: Array<Index> = []
+  indexByName = new Map<string, Index>()
 }
 
 export interface ManyMappedIndexProps extends MappedIndexProps {
-  secondaryIndexes: Array<Index>
-  secondaryIndexByName: Map<string, Index>
+  secondaryIndexes: SecondaryIndexes
 }
 
 export class ManyMappedIndex extends MappedIndex {
   constructor(public props: ManyMappedIndexProps) {
     super(props)
+  }
+
+  get secondaryIndexes() {
+    return this.props.secondaryIndexes
   }
 }
 
@@ -193,22 +266,34 @@ export class UniqueMappedIndex extends MappedIndex {
 }
 
 export interface SortedIndexProps extends IndexProps {
-  properties: Array<SortIndexProperty>
+  properties: Array<SortedIndexProperty>
 }
 
 export class SortedIndex extends Index {
   constructor(public props: SortedIndexProps) {
     super(props)
   }
+
+  get properties() {
+    return this.props.properties
+  }
 }
 
-export interface SortIndexPropertyProps {
+export interface SortedIndexPropertyProps {
   property: PropertyMember
   sortDirection: SortDirection
 }
 
 export type SortDirection = "asc" | "desc"
 
-export class SortIndexProperty {
-  constructor(public props: SortIndexPropertyProps) {}
+export class SortedIndexProperty {
+  constructor(public props: SortedIndexPropertyProps) {}
+
+  get property() {
+    return this.props.property
+  }
+
+  get sortDirection() {
+    return this.props.sortDirection
+  }
 }
