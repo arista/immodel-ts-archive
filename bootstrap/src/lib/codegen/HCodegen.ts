@@ -1,5 +1,6 @@
 import {CodeFiles, Codegen} from "minicodegen"
-import * as HM from "./HModel"
+import {HM} from "../internal"
+import {References} from "./References"
 
 export class HCodegen {
   files = new CodeFiles()
@@ -96,6 +97,17 @@ class EntitySourceFile {
     this.cg.println(`}`)
 
     this.addImports()
+  }
+
+  generateCreateProps() {
+    this.cg.print(`export class ${this.entity.simpleName}CreateProps`)
+    if (this.entity.extendsEntity != null) {
+      this.cg.print(` extends ${this.importEntity(this.entity.extendsEntity)} abcdef`)
+    }
+    this.cg.println(` {`)
+    this.cg.indent(()=>{
+    })
+    this.cg.println(`}`)
   }
 
   addImports() {
