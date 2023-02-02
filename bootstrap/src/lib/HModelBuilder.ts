@@ -225,7 +225,7 @@ export class HModelBuilder {
 
     // Make sure the properties are the same type
     if (otherKey.property.property.type !== ourKey.property.property.type) {
-      `Relationship "${entity.name}.${name}" tries to associate properties of different types`
+      ;`Relationship "${entity.name}.${name}" tries to associate properties of different types`
     }
 
     // Only has-many may define secondary indexes

@@ -4,7 +4,9 @@ import * as fs from "fs"
 export class GenerateModelCLI {
   run() {
     if (process.argv.length < 4) {
-      console.log(`Usage: node generate-model {input model file} {output directory}`)
+      console.log(
+        `Usage: node generate-model {input model file} {output directory}`
+      )
     }
 
     const inputFilename = process.argv[2]

@@ -4,17 +4,16 @@ import {Imports} from "./Imports"
 
 export class HCodegen {
   files = new CodeFiles()
-  
-  constructor(public model:HM.Model, public outDir:string) {
-  }
+
+  constructor(public model: HM.Model, public outDir: string) {}
 
   run() {
     this.generateEntities()
     this.generateEntitiesIndexFile()
     this.writeFiles()
   }
-  
-  static generateCode(model:HM.Model, outDir:string) {
+
+  static generateCode(model: HM.Model, outDir: string) {
     new HCodegen(model, outDir).run()
   }
 
@@ -26,36 +25,37 @@ export class HCodegen {
     })
   }
 
-  createFileCodegen(path: string):Codegen {
+  createFileCodegen(path: string): Codegen {
     const cg = Codegen()
     cg.addToCodeFiles(this.files, path)
     return cg
   }
 
   generateEntities() {
-    for(const entity of this.model.entities) {
+    for (const entity of this.model.entities) {
       this.generateEntity(entity)
     }
   }
 
-  generateEntity(entity:HM.Entity) {
+  generateEntity(entity: HM.Entity) {
     const cg = this.createFileCodegen(`entities/${entity.name}.ts`)
     new EntitySourceFile(cg, entity).generate()
   }
 
   generateEntitiesIndexFile() {
     const cg = this.createFileCodegen(`entities.ts`)
-    for(const entity of this.model.entities) {
-      cg.println(`export {${entity.simpleName}} from "./entities/${entity.simpleName}"`)
+    for (const entity of this.model.entities) {
+      cg.println(
+        `export {${entity.simpleName}} from "./entities/${entity.simpleName}"`
+      )
     }
   }
 }
 
 class EntitySourceFile {
   imports = new Imports()
-  
-  constructor(public cg:Codegen, public entity:HM.Entity) {
-  }
+
+  constructor(public cg: Codegen, public entity: HM.Entity) {}
 
   generate() {
     const cg = this.cg
@@ -76,8 +76,7 @@ class EntitySourceFile {
       cg.print(` extends ${entitySuper}`)
     }
     cg.println(` {`)
-    cg.indent(()=>{
-    })
+    cg.indent(() => {})
     cg.println(`}`)
   }
 
@@ -85,12 +84,13 @@ class EntitySourceFile {
     const cg = this.cg
     cg.print(`export class ${this.entity.simpleName}CreateProps`)
     if (this.entity.extendsEntity != null) {
-      const createPropsSuper = this.imports.importEntityCreateProps(this.entity.extendsEntity)
+      const createPropsSuper = this.imports.importEntityCreateProps(
+        this.entity.extendsEntity
+      )
       cg.print(` extends ${createPropsSuper}`)
     }
     cg.println(` {`)
-    cg.indent(()=>{
-    })
+    cg.indent(() => {})
     cg.println(`}`)
   }
 }
