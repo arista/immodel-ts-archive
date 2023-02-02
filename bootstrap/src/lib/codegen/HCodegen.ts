@@ -1,6 +1,6 @@
 import {CodeFiles, Codegen} from "minicodegen"
 import {HM} from "../internal"
-import {References} from "./References"
+import {Imports} from "./Imports"
 
 export class HCodegen {
   files = new CodeFiles()
@@ -52,82 +52,46 @@ export class HCodegen {
 }
 
 class EntitySourceFile {
-  importedItems:Array<ImportedItem> = []
-  importedItemByName = new Map<string,ImportedItem>()
-
-  importedEntities = new Map<HM.Entity,ImportedEntity>()
-  importsCodegen = Codegen()
+  imports = new Imports()
   
   constructor(public cg:Codegen, public entity:HM.Entity) {
   }
 
-  generateImportName(baseName:string) {
-    let ix = 0
-    while(true) {
-      const nameToTry = (ix == 0) ? baseName : `${baseName}${ix}`
-      if (!this.importedItemByName.has(nameToTry)) {
-        return nameToTry
-      }
-      ix++
-    }
-  }
-
-  importEntity(entity:HM.Entity):string {
-    const existing = this.importedEntities.get(entity)
-    if (existing != null) {
-      return existing.localName
-    }
-    const localName = this.generateImportName(entity.simpleName)
-    const item:ImportedEntity = {type: "ImportedEntity", entity, localName}
-    this.importedEntities.set(entity, item)
-    this.importedItems.push(item)
-    this.importedItemByName.set(item.localName, item)
-    return item.localName
-  }
-
   generate() {
-    this.cg.insert(this.importsCodegen)
-    this.cg.print(`export class ${this.entity.simpleName}`)
-    if (this.entity.extendsEntity != null) {
-      this.cg.print(` extends ${this.importEntity(this.entity.extendsEntity)}`)
-    }
-    this.cg.println(` {`)
-    this.cg.indent(()=>{
-    })
-    this.cg.println(`}`)
+    const cg = this.cg
+    cg.insert(this.imports.codegen)
 
-    this.addImports()
+    this.generateEntityClass()
+    cg.println(``)
+    this.generateCreateProps()
+
+    this.imports.generateImports()
+  }
+
+  generateEntityClass() {
+    const cg = this.cg
+    cg.print(`export class ${this.entity.simpleName}`)
+    if (this.entity.extendsEntity != null) {
+      const entitySuper = this.imports.importEntity(this.entity.extendsEntity)
+      cg.print(` extends ${entitySuper}`)
+    }
+    cg.println(` {`)
+    cg.indent(()=>{
+    })
+    cg.println(`}`)
   }
 
   generateCreateProps() {
-    this.cg.print(`export class ${this.entity.simpleName}CreateProps`)
+    const cg = this.cg
+    cg.print(`export class ${this.entity.simpleName}CreateProps`)
     if (this.entity.extendsEntity != null) {
-      this.cg.print(` extends ${this.importEntity(this.entity.extendsEntity)} abcdef`)
+      const createPropsSuper = this.imports.importEntityCreateProps(this.entity.extendsEntity)
+      cg.print(` extends ${createPropsSuper}`)
     }
-    this.cg.println(` {`)
-    this.cg.indent(()=>{
+    cg.println(` {`)
+    cg.indent(()=>{
     })
-    this.cg.println(`}`)
-  }
-
-  addImports() {
-    let hasImport = false
-    for(const item of this.importedItems) {
-      hasImport = true
-      switch(item.type) {
-      case "ImportedEntity":
-        if (item.entity.simpleName !== item.localName) {
-          this.importsCodegen.println(`import {${item.entity.simpleName} as ${item.localName}} from "./${item.entity.simpleName}"`)
-        }
-        else {
-          this.importsCodegen.println(`import {${item.entity.simpleName}} from "./${item.entity.simpleName}"`)
-        }
-        break
-      }
-    }
-    if (hasImport) {
-      this.importsCodegen.println("")
-    }
+    cg.println(`}`)
   }
 }
 

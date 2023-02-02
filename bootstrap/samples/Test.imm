@@ -9,7 +9,11 @@ entity User {
   }
 }
 
-entity Skill {
-  name2: string
+entity Attribute {
+  order: number
+}
+
+entity Skill extends Attribute {
+  name: string
   userId: number
 }
