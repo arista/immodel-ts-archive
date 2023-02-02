@@ -100,14 +100,19 @@ export class Imports {
   generateImports() {
     const cg = this.cg
     let hasImport = false
+
+    // Get the source files in sorted order
     const sourceFiles = [...this.sourceFiles].sort()
     for (const sourceFile of sourceFiles) {
       const sfimports = this.importsBySourceFile.get(sourceFile)
       if (sfimports != null && sfimports.length != null) {
+        // Get the source file's imports in sorted order
         const imports = [...sfimports].sort((v1, v2) =>
           orderStrings(v1.base.importedName, v2.base.importedName)
         )
+
         if (imports.length === 1) {
+          // Handle the case of a single import from a file
           const i = imports[0]
           const {importedName, exportedName} = i.base
           if (importedName === exportedName) {
@@ -119,6 +124,7 @@ export class Imports {
           }
           hasImport = true
         } else {
+          // Handle the case of multiple imports from a file
           cg.println(`import {`)
           cg.indent(() => {
             for (let ix = 0; ix < imports.length; ix++) {
@@ -141,6 +147,7 @@ export class Imports {
         }
       }
     }
+    // Add a separator line if there were any imports
     if (hasImport) {
       cg.println("")
     }
