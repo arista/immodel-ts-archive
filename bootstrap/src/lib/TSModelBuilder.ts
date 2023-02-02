@@ -18,7 +18,7 @@ export class TSModelBuilder {
   }
 
   createEntitySourceFiles() {
-    for(const hentity of this.src.entities) {
+    for (const hentity of this.src.entities) {
       this.createEntitySourceFile(hentity)
     }
   }
@@ -36,14 +36,12 @@ export class TSModelBuilder {
   }
 
   createEntityClass(src: HM.Entity) {
-    const ret = new TS.EntityClass({
-    })
+    const ret = new TS.EntityClass({})
     return ret
   }
 
   createEntityCreateProps(src: HM.Entity) {
-    const ret = new TS.EntityCreateProps({
-    })
+    const ret = new TS.EntityCreateProps({})
     return ret
   }
 }

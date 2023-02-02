@@ -5,8 +5,7 @@ import * as HM from "./HModel"
 //--------------------------------------------------
 // Model
 
-export interface ModelProps {
-}
+export interface ModelProps {}
 
 export class Model {
   constructor(public props: ModelProps) {}
@@ -40,19 +39,17 @@ export class EntitySourceFile extends SourceFile {
 //--------------------------------------------------
 // EntityClass
 
-export interface EntityClassProps {
-}
+export interface EntityClassProps {}
 
 export class EntityClass {
-  constructor(public props:EntityClassProps) {}
+  constructor(public props: EntityClassProps) {}
 }
 
 //--------------------------------------------------
 // EntityCreateProps
 
-export interface EntityCreatePropsProps {
-}
+export interface EntityCreatePropsProps {}
 
 export class EntityCreateProps {
-  constructor(public props:EntityCreatePropsProps) {}
+  constructor(public props: EntityCreatePropsProps) {}
 }
