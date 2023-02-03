@@ -1,7 +1,6 @@
 import {
   ModelFileToAST,
   HModelBuilder,
-  HCodegen,
   TSModelBuilder,
   TSCodegen,
 } from "./internal"
