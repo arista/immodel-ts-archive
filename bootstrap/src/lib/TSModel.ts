@@ -1,92 +1,102 @@
 // Model used for code generation
 
-import * as HM from "./HModel"
-
 //--------------------------------------------------
 // Model
 
-export interface ModelProps {
-  sourceFiles: Array<SourceFile>
-}
-
 export class Model {
-  constructor(public props: ModelProps) {}
-}
-
-//--------------------------------------------------
-// SourceFile
-
-export interface SourceFileProps {
-  fileName: string
-}
-
-export class SourceFile {
-  constructor(public props: SourceFileProps) {}
+  sourceFiles:Array<SourceFile> = []
+  
+  constructor() {}
 }
 
 //--------------------------------------------------
 // SourceFileImports
 
-export interface SourceFileImportsProps {
-  importFiles: Array<SourceFileImportFile>
-}
-
 export class SourceFileImports {
-  constructor(public props: SourceFileImportsProps) {}
+  imports: Array<ImportFromSource> = []
+  importByImportedName = new Map<string, ImportFromSource>()
+  importByExportedName = new Map<string, ImportFromSource>()
+  importsBySource = new Map<string, ImportsFromSource>()
+  importSources: Array<ImportsFromSource> = []
+
+  importFromSource(source: string, exportedName: string): string {
+    const existingSource = this.importsBySource.get(source)
+    if (existingSource != null) {
+      const existingImport = existingSource.importByExportedName.get(exportedName)
+      if (existingImport != null) {
+        return existingImport.importedName
+      }
+    }
+
+    const importedName = this.toUniqueImportedName(exportedName)
+    const i:ImportFromSource = { source, exportedName, importedName }
+    this.imports.push(i)
+    this.importByImportedName.set(i.importedName, i)
+    this.importByExportedName.set(i.exportedName, i)
+    const sourceImports = this.getOrCreateImportsForSource(i.source)
+    sourceImports.addImport(i)
+    return i.importedName
+  }
+
+  toUniqueImportedName(exportedName: string): string {
+    for (let i = 0; true; i++) {
+      const tryName = i == 0 ? exportedName : `${exportedName}${i}`
+      if (!this.importByImportedName.has(tryName)) {
+        return tryName
+      }
+    }
+  }
+
+  getOrCreateImportsForSource(source: string) {
+    const existing = this.importsBySource.get(source)
+    if (existing != null) {
+      return existing
+    }
+    const ret = new ImportsFromSource()
+    this.importsBySource.set(source, ret)
+    this.importSources.push(ret)
+    return ret
+  }
 }
 
 //--------------------------------------------------
-// SourceFileImportFile
+// ImportsFromSource
 
-export interface SourceFileImportFileProps {
-  fileName: string
-  imports: Array<SourceFileImport>
-}
+class ImportsFromSource {
+  imports: Array<ImportFromSource> = []
+  importByImportedName = new Map<string, ImportFromSource>()
+  importByExportedName = new Map<string, ImportFromSource>()
 
-export class SourceFileImportFile {
-  constructor(public props: SourceFileImportFileProps) {}
+  addImport(i:ImportFromSource) {
+    this.imports.push(i)
+    this.importByImportedName.set(i.importedName, i)
+    this.importByExportedName.set(i.exportedName, i)
+  }
 }
 
 //--------------------------------------------------
-// SourceFileImport
+// ImportFromSource
 
-export interface SourceFileImportProps {
+export interface ImportFromSource {
+  importedName: string
   exportedName: string
-  importedName?: string|null
+  source: string
 }
 
-export class SourceFileImport {
-  constructor(public props: SourceFileImportProps) {}
+//--------------------------------------------------
+// SourceFile
+
+export class SourceFile {
+  imports = new SourceFileImports()
+
+  constructor(public file:string) {}
 }
 
 //--------------------------------------------------
 // EntitySourceFile
 
-export interface EntitySourceFileProps extends SourceFileProps {
-  entityClass: EntityClass
-  createProps: EntityCreateProps
-}
-
 export class EntitySourceFile extends SourceFile {
-  constructor(public props: EntitySourceFileProps) {
-    super(props)
+  constructor(public file:string) {
+    super(file)
   }
-}
-
-//--------------------------------------------------
-// EntityClass
-
-export interface EntityClassProps {}
-
-export class EntityClass {
-  constructor(public props: EntityClassProps) {}
-}
-
-//--------------------------------------------------
-// EntityCreateProps
-
-export interface EntityCreatePropsProps {}
-
-export class EntityCreateProps {
-  constructor(public props: EntityCreatePropsProps) {}
 }
