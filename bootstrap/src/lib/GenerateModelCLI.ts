@@ -1,4 +1,10 @@
-import {ModelFileToAST, HModelBuilder, HCodegen} from "./internal"
+import {
+  ModelFileToAST,
+  HModelBuilder,
+  HCodegen,
+  TSModelBuilder,
+  TSCodegen,
+} from "./internal"
 import * as fs from "fs"
 
 export class GenerateModelCLI {
@@ -14,7 +20,8 @@ export class GenerateModelCLI {
     const modelFileStr = fs.readFileSync(inputFilename).toString()
     const ast = ModelFileToAST.parse(modelFileStr)
     const hmodel = HModelBuilder.build(ast)
-    HCodegen.generateCode(hmodel, outputDirectory)
+    const tsmodel = TSModelBuilder.build(hmodel)
+    TSCodegen.generateCode(tsmodel, outputDirectory)
   }
 
   static run() {

@@ -4,8 +4,8 @@
 // Model
 
 export class Model {
-  sourceFiles:Array<SourceFile> = []
-  
+  sourceFiles: Array<SourceFile> = []
+
   constructor() {}
 }
 
@@ -22,14 +22,15 @@ export class SourceFileImports {
   importFromSource(source: string, exportedName: string): string {
     const existingSource = this.importsBySource.get(source)
     if (existingSource != null) {
-      const existingImport = existingSource.importByExportedName.get(exportedName)
+      const existingImport =
+        existingSource.importByExportedName.get(exportedName)
       if (existingImport != null) {
         return existingImport.importedName
       }
     }
 
     const importedName = this.toUniqueImportedName(exportedName)
-    const i:ImportFromSource = { source, exportedName, importedName }
+    const i: ImportFromSource = {source, exportedName, importedName}
     this.imports.push(i)
     this.importByImportedName.set(i.importedName, i)
     this.importByExportedName.set(i.exportedName, i)
@@ -52,7 +53,7 @@ export class SourceFileImports {
     if (existing != null) {
       return existing
     }
-    const ret = new ImportsFromSource()
+    const ret = new ImportsFromSource(source)
     this.importsBySource.set(source, ret)
     this.importSources.push(ret)
     return ret
@@ -67,7 +68,9 @@ class ImportsFromSource {
   importByImportedName = new Map<string, ImportFromSource>()
   importByExportedName = new Map<string, ImportFromSource>()
 
-  addImport(i:ImportFromSource) {
+  constructor(public source: string) {}
+
+  addImport(i: ImportFromSource) {
     this.imports.push(i)
     this.importByImportedName.set(i.importedName, i)
     this.importByExportedName.set(i.exportedName, i)
@@ -86,17 +89,84 @@ export interface ImportFromSource {
 //--------------------------------------------------
 // SourceFile
 
-export class SourceFile {
-  imports = new SourceFileImports()
+export interface SourceFileProps {
+  imports: SourceFileImports
+  file: string
+}
 
-  constructor(public file:string) {}
+export class SourceFile {
+  constructor(public props: SourceFileProps) {}
+
+  get imports() {
+    return this.props.imports
+  }
+
+  get file() {
+    return this.props.file
+  }
 }
 
 //--------------------------------------------------
 // EntitySourceFile
 
+export interface EntitySourceFileProps extends SourceFileProps {
+  entityClassName: string
+  entityClassExtends: string | null
+  createPropsName: string
+  createPropsExtends: string | null
+}
+
 export class EntitySourceFile extends SourceFile {
-  constructor(public file:string) {
-    super(file)
+  constructor(public props: EntitySourceFileProps) {
+    super(props)
+  }
+
+  get entityClassName() {
+    return this.props.entityClassName
+  }
+
+  get entityClassExtends() {
+    return this.props.entityClassExtends
+  }
+
+  get createPropsName() {
+    return this.props.createPropsName
+  }
+
+  get createPropsExtends() {
+    return this.props.createPropsExtends
+  }
+}
+
+//--------------------------------------------------
+// PackageIndexSourceFile
+
+export interface PackageIndexSourceFileProps extends SourceFileProps {}
+
+export class PackageIndexSourceFile extends SourceFile {
+  exports: Array<PackageIndexExport> = []
+
+  constructor(public props: PackageIndexSourceFileProps) {
+    super(props)
+  }
+}
+
+//--------------------------------------------------
+// PackageIndexExport
+
+export interface PackageIndexExportProps {
+  name: string
+  source: string
+}
+
+export class PackageIndexExport {
+  constructor(public props: PackageIndexExportProps) {}
+
+  get name() {
+    return this.props.name
+  }
+
+  get source() {
+    return this.props.source
   }
 }
