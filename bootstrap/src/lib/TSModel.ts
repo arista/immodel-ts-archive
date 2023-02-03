@@ -5,7 +5,9 @@ import * as HM from "./HModel"
 //--------------------------------------------------
 // Model
 
-export interface ModelProps {}
+export interface ModelProps {
+  sourceFiles: Array<SourceFile>
+}
 
 export class Model {
   constructor(public props: ModelProps) {}
@@ -20,6 +22,41 @@ export interface SourceFileProps {
 
 export class SourceFile {
   constructor(public props: SourceFileProps) {}
+}
+
+//--------------------------------------------------
+// SourceFileImports
+
+export interface SourceFileImportsProps {
+  importFiles: Array<SourceFileImportFile>
+}
+
+export class SourceFileImports {
+  constructor(public props: SourceFileImportsProps) {}
+}
+
+//--------------------------------------------------
+// SourceFileImportFile
+
+export interface SourceFileImportFileProps {
+  fileName: string
+  imports: Array<SourceFileImport>
+}
+
+export class SourceFileImportFile {
+  constructor(public props: SourceFileImportFileProps) {}
+}
+
+//--------------------------------------------------
+// SourceFileImport
+
+export interface SourceFileImportProps {
+  exportedName: string
+  importedName?: string|null
+}
+
+export class SourceFileImport {
+  constructor(public props: SourceFileImportProps) {}
 }
 
 //--------------------------------------------------
