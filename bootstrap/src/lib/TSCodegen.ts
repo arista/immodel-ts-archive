@@ -107,6 +107,7 @@ export class TSCodegen {
       this.generateEntityClassProperties(sourceFile, cg)
       cg.println(``)
       this.generateEntityClassConstructor(sourceFile, cg)
+      this.generateEntityPropertyGettersAndSetters(sourceFile, cg)
     })
     cg.println(`}`)
   }
@@ -213,6 +214,52 @@ export class TSCodegen {
     } else if (type instanceof HM.ImportedType) {
       throw new Error(`ImportedType not supported`)
     }
+  }
+
+  generateEntityPropertyGettersAndSetters(entity:TS.EntitySourceFile, cg: Codegen) {
+    for (const property of entity.properties) {
+      cg.println(``)
+      this.generateEntityPropertyGetter(entity, property, cg)
+      cg.println(``)
+      this.generateEntityPropertySetter(entity, property, cg)
+    }
+  }
+
+  generateEntityPropertyGetter(sourceFile: TS.EntitySourceFile, property: TS.EntityProperty, cg: Codegen) {
+    cg.print(`get ${property.name}():`)
+    this.generateType(sourceFile, property.type, cg)
+    if (property.requirement === "nullable") {
+      cg.print(` | null`)
+    }
+    cg.println(` {`)
+    cg.indent(()=>{
+      if (property.requirement === "nonNullAssertion") {
+        cg.println(`const ret = this.${property.memberVariableName}`)
+        cg.println(`if (ret == null) {`)
+        cg.println(`  throw new Error("Unexpected null value")`)
+        cg.println(`}`)
+        cg.println(`return ret`)
+      }
+      else {
+        cg.println(`return this.${property.memberVariableName}`)
+      }
+    })
+    cg.println(`}`)
+  }
+
+  generateEntityPropertySetter(sourceFile: TS.EntitySourceFile, property: TS.EntityProperty, cg: Codegen) {
+    cg.print(`set ${property.name}(value: `)
+    this.generateType(sourceFile, property.type, cg)
+    if (property.requirement === "nullable") {
+      cg.print(` | null`)
+    }
+    cg.println(`) {`)
+    cg.indent(()=>{
+      cg.println(`if (value !== this.${property.memberVariableName}) {`)
+      cg.println(`  this.${property.memberVariableName} = value`)
+      cg.println(`}`)
+    })
+    cg.println(`}`)
   }
 
   generatePackageIndexSourceFile(
