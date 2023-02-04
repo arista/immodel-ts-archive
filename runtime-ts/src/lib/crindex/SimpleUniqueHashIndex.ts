@@ -53,6 +53,10 @@ class Config<E, IK> implements UniqueHashIndexConfig<IK, IK, E> {
     return this.compare(k1, k2) === SortKeyOrdering.KEY1_EQUALS_KEY2
   }
 
+  get sortKeys() {
+    return true
+  }
+
   compare(k1: IK, k2: IK) {
     return compareValues(k1, k2)
   }

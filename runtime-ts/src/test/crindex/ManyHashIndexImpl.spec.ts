@@ -69,6 +69,7 @@ describe("ManyHashIndexImpl", () => {
       isIndexable: (k) => k[0] != null,
       toIndexableKey: (k) => notNull(k[0]),
       keysEqual: (k1, k2) => k1 == k2,
+      sortKeys: true,
       compare: compareStringsNullFirst,
       createSecondaryIndex: () => createSortIndex(sortConfig),
       getNextKey: (k) => k[1],
@@ -452,6 +453,7 @@ describe("ManyHashIndexImpl", () => {
         expect(values).toEqual(expected)
       })
       it("should iterate even if no sorted keys available", () => {
+        hashConfig.sortKeys = false
         delete hashConfig.compare
         const index = new ManyHashIndexImpl(hashConfig)
         for (const entity of entities) {
@@ -465,6 +467,7 @@ describe("ManyHashIndexImpl", () => {
   })
   describe("With no sorted keys", () => {
     it("should error if attempting to access the keys", () => {
+      hashConfig.sortKeys = false
       delete hashConfig.compare
       const index = new ManyHashIndexImpl(hashConfig)
       expect(() => index.sortedKeys).toThrow(

@@ -42,9 +42,12 @@ export abstract class HashIndexImpl<
   }
 
   getOrCreateSortedKeys(): SortedHashKeys<IK> | null {
+    if (!this.config.sortKeys) {
+      return null
+    }
     const compare = this.config.compare
     if (compare == null) {
-      return null
+      throw new Error(`compare must be specified if sortKeys is true`)
     } else if (this._sortedKeys != null) {
       return this._sortedKeys
     } else {

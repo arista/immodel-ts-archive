@@ -42,6 +42,7 @@ describe("UniqueHashIndexImpl", () => {
         return notNull(k)
       },
       keysEqual: (k1: Key, k2: Key) => k1 === k2,
+      sortKeys: true,
       compare: compareStringsNullFirst,
       toKey: (e: Entity) => e.value,
       onAdd: (e: Entity) => addCalls.push(e),
@@ -436,6 +437,7 @@ describe("UniqueHashIndexImpl", () => {
         expect(values).toEqual(expected)
       })
       it("should iterate even if no sorted keys available", () => {
+        config.sortKeys = false
         delete config.compare
         const index = new UniqueHashIndexImpl(config)
         for (const entity of entities) {
@@ -449,6 +451,7 @@ describe("UniqueHashIndexImpl", () => {
   })
   describe("With no sorted keys", () => {
     it("should error if attempting to access the keys", () => {
+      config.sortKeys = false
       delete config.compare
       const index = new UniqueHashIndexImpl(config)
       expect(() => index.sortedKeys).toThrow(

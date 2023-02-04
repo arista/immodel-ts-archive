@@ -69,6 +69,10 @@ class Config<E, IK, K2, IK2, I2 extends SimpleIndex<E, K2>>
     return this.compare(k1, k2) === SortKeyOrdering.KEY1_EQUALS_KEY2
   }
 
+  get sortKeys() {
+    return true
+  }
+
   compare(k1: IK, k2: IK) {
     return compareValues(k1, k2)
   }
