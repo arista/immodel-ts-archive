@@ -105,14 +105,7 @@ export class TSCodegen {
     cg.println(` {`)
     cg.indent(() => {
       this.generateEntityClassProperties(sourceFile, cg)
-      cg.println(`constructor(props: ${sourceFile.createPropsName}) {`)
-      cg.indent(() => {
-        if (sourceFile.entityClassExtends != null) {
-          cg.println(`super(props)`)
-        }
-        this.generateEntityClassConstructor(sourceFile, cg)
-      })
-      cg.println(`}`)
+      this.generateEntityClassConstructor(sourceFile, cg)
     })
     cg.println(`}`)
   }
@@ -184,9 +177,16 @@ export class TSCodegen {
   }
 
   generateEntityClassConstructor(entity: TS.EntitySourceFile, cg: Codegen) {
-    for (const property of entity.properties) {
-      this.generateEntityClassConstructorProperty(entity, property, cg)
-    }
+    cg.println(`constructor(props: ${entity.createPropsName}) {`)
+    cg.indent(() => {
+      if (entity.entityClassExtends != null) {
+        cg.println(`super(props)`)
+      }
+      for (const property of entity.properties) {
+        this.generateEntityClassConstructorProperty(entity, property, cg)
+      }
+    })
+    cg.println(`}`)
   }
 
   generateEntityClassConstructorProperty(
