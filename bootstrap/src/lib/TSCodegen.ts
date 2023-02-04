@@ -105,6 +105,7 @@ export class TSCodegen {
     cg.println(` {`)
     cg.indent(() => {
       this.generateEntityClassProperties(sourceFile, cg)
+      cg.println(``)
       this.generateEntityClassConstructor(sourceFile, cg)
     })
     cg.println(`}`)
