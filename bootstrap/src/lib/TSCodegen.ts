@@ -1,4 +1,5 @@
 import * as TS from "./TSModel"
+import * as HM from "./HModel"
 import {CodeFiles, Codegen} from "minicodegen"
 
 export class TSCodegen {
@@ -103,15 +104,39 @@ export class TSCodegen {
     }
     cg.println(` {`)
     cg.indent(() => {
+      this.generateEntityClassProperties(sourceFile, cg)
       cg.println(`constructor(props: ${sourceFile.createPropsName}) {`)
       cg.indent(() => {
         if (sourceFile.entityClassExtends != null) {
           cg.println(`super(props)`)
         }
+        this.generateEntityClassConstructor(sourceFile, cg)
       })
       cg.println(`}`)
     })
     cg.println(`}`)
+  }
+
+  generateEntityClassProperties(entity: TS.EntitySourceFile, cg: Codegen) {
+    for (const property of entity.properties) {
+      this.generateEntityClassProperty(entity, property, cg)
+    }
+  }
+
+  generateEntityClassProperty(
+    sourceFile: TS.EntitySourceFile,
+    property: TS.EntityProperty,
+    cg: Codegen
+  ) {
+    cg.print(`${property.memberVariableName}: `)
+    this.generateType(sourceFile, property.type, cg)
+    if (
+      property.requirement === "nullable" ||
+      property.requirement == "nonNullAssertion"
+    ) {
+      cg.print(` | null`)
+    }
+    cg.println(``)
   }
 
   generateEntityCreateProps(sourceFile: TS.EntitySourceFile, cg: Codegen) {
@@ -120,8 +145,73 @@ export class TSCodegen {
       cg.print(` extends ${sourceFile.createPropsExtends}`)
     }
     cg.println(` {`)
-    cg.indent(() => {})
+    cg.indent(() => {
+      this.generateEntityCreatePropsProperties(sourceFile, cg)
+    })
     cg.println(`}`)
+  }
+
+  generateEntityCreatePropsProperties(
+    entity: TS.EntitySourceFile,
+    cg: Codegen
+  ) {
+    for (const property of entity.properties) {
+      this.generateEntityCreatePropsProperty(entity, property, cg)
+    }
+  }
+
+  generateEntityCreatePropsProperty(
+    sourceFile: TS.EntitySourceFile,
+    property: TS.EntityProperty,
+    cg: Codegen
+  ) {
+    cg.print(`${property.name}`)
+    if (
+      property.requirement === "nullable" ||
+      property.requirement == "nonNullAssertion"
+    ) {
+      cg.print(`?`)
+    }
+    cg.print(`: `)
+    this.generateType(sourceFile, property.type, cg)
+    if (
+      property.requirement === "nullable" ||
+      property.requirement == "nonNullAssertion"
+    ) {
+      cg.print(` | null | undefined`)
+    }
+    cg.println(``)
+  }
+
+  generateEntityClassConstructor(entity: TS.EntitySourceFile, cg: Codegen) {
+    for (const property of entity.properties) {
+      this.generateEntityClassConstructorProperty(entity, property, cg)
+    }
+  }
+
+  generateEntityClassConstructorProperty(
+    sourceFile: TS.EntitySourceFile,
+    property: TS.EntityProperty,
+    cg: Codegen
+  ) {
+    if (
+      property.requirement === "nullable" ||
+      property.requirement == "nonNullAssertion"
+    ) {
+      cg.println(
+        `this.${property.memberVariableName} = (props.${property.name} == null) ? null : props.${property.name}`
+      )
+    } else if (property.requirement === "nonNull") {
+      cg.println(`this.${property.memberVariableName} = props.${property.name}`)
+    }
+  }
+
+  generateType(sourceFile: TS.EntitySourceFile, type: HM.Type, cg: Codegen) {
+    if (type instanceof HM.PrimitiveType) {
+      cg.print(type.typeName)
+    } else if (type instanceof HM.ImportedType) {
+      throw new Error(`ImportedType not supported`)
+    }
   }
 
   generatePackageIndexSourceFile(

@@ -77,7 +77,8 @@ export class HModelBuilder {
       )
     }
     const type = this.createType(src.propertyType)
-    const property = new HM.Property(src, name, type)
+    const requirement = src.requirement
+    const property = new HM.Property(src, name, type, requirement)
     const declaredMember = new HM.PropertyDeclaredMember(property, entity)
     entity.declaredPropertyMembers.push(declaredMember)
     entity.declaredPropertyMemberByName.set(name, declaredMember)

@@ -1,5 +1,7 @@
 // Model used for code generation
 
+import * as HM from "./HModel"
+
 //--------------------------------------------------
 // Model
 
@@ -117,6 +119,8 @@ export interface EntitySourceFileProps extends SourceFileProps {
 }
 
 export class EntitySourceFile extends SourceFile {
+  properties: Array<EntityProperty> = []
+
   constructor(public props: EntitySourceFileProps) {
     super(props)
   }
@@ -135,6 +139,36 @@ export class EntitySourceFile extends SourceFile {
 
   get createPropsExtends() {
     return this.props.createPropsExtends
+  }
+}
+
+//--------------------------------------------------
+// EntityProperty
+
+export interface EntityPropertyProps {
+  name: string
+  memberVariableName: string
+  type: HM.Type
+  requirement: HM.Requirement
+}
+
+export class EntityProperty {
+  constructor(public props: EntityPropertyProps) {}
+
+  get name() {
+    return this.props.name
+  }
+
+  get memberVariableName() {
+    return this.props.memberVariableName
+  }
+
+  get type() {
+    return this.props.type
+  }
+
+  get requirement() {
+    return this.props.requirement
   }
 }
 

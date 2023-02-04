@@ -10,10 +10,10 @@ entity User {
 }
 
 entity Attribute {
-  order: number
+  order?: number
 }
 
 entity Skill extends Attribute {
   name: string
-  userId: number
+  userId!: number
 }

@@ -75,9 +75,12 @@ export class Property {
   constructor(
     public src: AST.EntityProperty,
     public name: string,
-    public type: Type
+    public type: Type,
+    public requirement: Requirement
   ) {}
 }
+
+export type Requirement = "nonNull" | "nullable" | "nonNullAssertion"
 
 export class DeclaredMember {
   constructor(public name: string) {}

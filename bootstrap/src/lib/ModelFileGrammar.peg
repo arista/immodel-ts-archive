@@ -26,11 +26,19 @@ EntityItemSpaced = item:EntityItem Space?
 
 EntityItem = EntityProperty / EntityIndex / EntityRelationship
 
-EntityProperty = name:Identifier Space? optional:Optional Space? ":" Space? propertyType:Type
-  { return { type: "EntityProperty", name, optional, propertyType } }
+EntityProperty = name:Identifier Space? requirement:Requirement Space? ":" Space? propertyType:Type
+  { return { type: "EntityProperty", name, requirement, propertyType } }
 
-Optional = optional: "?"?
-  { return (optional == null) ? false : true }
+Requirement = requirement:RequirementPresent?
+  { return (requirement == null) ? "nonNull" : requirement }
+
+RequirementPresent = Nullable / NonNullAssertion
+
+Nullable = "?"
+  { return "nullable" }
+
+NonNullAssertion = "!"
+  { return "nonNullAssertion" }
 
 EntityIndex = "index" Space? index:NamedIndex
   { return { type: "EntityIndex", index } }
@@ -82,6 +90,8 @@ EntityRelationship = relationshipType:RelationshipType Space name:Identifier Spa
 
 RelationshipType = "has-many" / "has-one" / "belongs-to"
 
+Optional = optional:"?"?
+  { return (optional == null) ? false : true }
 
 Type = PrimitiveType / ImportedType
 

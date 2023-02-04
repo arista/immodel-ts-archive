@@ -26,9 +26,11 @@ export type EntityItem = EntityProperty | EntityIndex | EntityRelationship
 export interface EntityProperty {
   type: "EntityProperty"
   name: string
-  options: boolean
+  requirement: Requirement
   propertyType: Type
 }
+
+export type Requirement = "nonNull" | "nullable" | "nonNullAssertion"
 
 export interface EntityIndex {
   type: "EntityIndex"

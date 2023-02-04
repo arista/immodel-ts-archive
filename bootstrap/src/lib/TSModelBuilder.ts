@@ -61,6 +61,20 @@ export class TSModelBuilder {
       createPropsName,
       createPropsExtends,
     })
+
+    // Add the properties
+    for (const property of entity.declaredPropertyMembers) {
+      const {name, type, requirement} = property.property
+      const memberVariableName = `_p_${name}`
+      const tsprop = new TS.EntityProperty({
+        name,
+        memberVariableName,
+        type,
+        requirement,
+      })
+      ret.properties.push(tsprop)
+    }
+
     this.model.sourceFiles.push(ret)
   }
 
