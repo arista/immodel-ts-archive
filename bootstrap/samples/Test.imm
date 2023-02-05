@@ -7,6 +7,8 @@ entity User {
   has-many skills?:Skill whose userId = id {
     byName sorted(name)
   }
+
+  index byId mapped(id uniq)
 }
 
 entity Attribute {
@@ -16,4 +18,27 @@ entity Attribute {
 entity Skill extends Attribute {
   name: string
   userId!: number
+}
+
+domain billing {
+  entity Account extends billing.collection.CollectionAttempt {
+    name: string
+  }
+
+  entity Invoice extends Account {
+    amount: number
+  }
+
+  domain accounting {
+    entity Debit extends billing.Account {
+    }
+  }
+
+  domain collection {
+    entity Collector extends billing.accounting.Debit {
+    }
+
+    entity CollectionAttempt {
+    }
+  }
 }

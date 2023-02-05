@@ -173,28 +173,44 @@ export class EntityProperty {
 }
 
 //--------------------------------------------------
-// PackageIndexSourceFile
+// DomainIndexSourceFile
 
-export interface PackageIndexSourceFileProps extends SourceFileProps {}
+export interface DomainIndexSourceFileProps extends SourceFileProps {}
 
-export class PackageIndexSourceFile extends SourceFile {
-  exports: Array<PackageIndexExport> = []
+export class DomainIndexSourceFile extends SourceFile {
+  entityExports: Array<DomainIndexEntityExport> = []
+  domainExports: Array<DomainIndexDomainExport> = []
 
-  constructor(public props: PackageIndexSourceFileProps) {
+  constructor(public props: DomainIndexSourceFileProps) {
     super(props)
   }
 }
 
 //--------------------------------------------------
-// PackageIndexExport
+// DomainIndexEntityExport
 
-export interface PackageIndexExportProps {
+export interface DomainIndexEntityExportProps {
+  source: string
+}
+
+export class DomainIndexEntityExport {
+  constructor(public props: DomainIndexEntityExportProps) {}
+
+  get source() {
+    return this.props.source
+  }
+}
+
+//--------------------------------------------------
+// DomainIndexDomainExport
+
+export interface DomainIndexDomainExportProps {
   name: string
   source: string
 }
 
-export class PackageIndexExport {
-  constructor(public props: PackageIndexExportProps) {}
+export class DomainIndexDomainExport {
+  constructor(public props: DomainIndexDomainExportProps) {}
 
   get name() {
     return this.props.name

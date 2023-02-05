@@ -36,27 +36,61 @@ export class HModelBuilder {
   createEntities() {
     for (const item of this.model.src.items) {
       if (item.type === "Entity") {
-        this.createEntity(item)
+        this.createEntity(item, this.model.topLevelDomain)
+      } else if (item.type === "Domain") {
+        this.createDomain(item, this.model.topLevelDomain)
+      } else if (item.type === "Import") {
+        // FIXME - implement this
       }
     }
   }
 
-  createEntity(src: AST.Entity) {
-    const name = src.name
-    if (this.model.entityByName.has(name)) {
-      throw new Error(`Entity "${name}" is declared mutliple times`)
+  createDomain(src: AST.Domain, domain: HM.Domain) {
+    const simpleName = src.name
+    const fullName = domain.toFullName(simpleName)
+    if (
+      domain.entityBySimpleName.has(simpleName) ||
+      domain.domainBySimpleName.has(simpleName)
+    ) {
+      throw new Error(
+        `Domain "${fullName}" conflicts with another item of the same name`
+      )
     }
-    const entity = new HM.Entity(src, {
-      name,
-      simpleName: name,
-      model: this.model,
-    })
-    this.model.entityByName.set(name, entity)
-    this.model.entities.push(entity)
+    const newDomain = new HM.NamedDomain(fullName, simpleName)
+    domain.domainBySimpleName.set(simpleName, newDomain)
+    domain.domains.push(newDomain)
+    this.model.allDomainByFullName.set(fullName, newDomain)
+    this.model.allDomains.push(newDomain)
+
+    for (const item of src.items) {
+      if (item.type === "Entity") {
+        this.createEntity(item, newDomain)
+      } else if (item.type === "Domain") {
+        this.createDomain(item, newDomain)
+      }
+    }
+  }
+
+  createEntity(src: AST.Entity, domain: HM.Domain) {
+    const simpleName = src.name
+    const fullName = domain.toFullName(simpleName)
+    if (
+      domain.entityBySimpleName.has(simpleName) ||
+      domain.domainBySimpleName.has(simpleName)
+    ) {
+      throw new Error(
+        `Entity "${fullName}" conflicts with another item of the same name`
+      )
+    }
+    const entity = new HM.Entity(src, {domain, fullName, simpleName})
+    domain.entityBySimpleName.set(simpleName, entity)
+    domain.entities.push(entity)
+    this.model.allEntityByFullName.set(fullName, entity)
+    this.model.allEntities.push(entity)
   }
 
   createDeclaredProperties() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       this.createEntityDeclaredProperties(entity)
     }
   }
@@ -73,7 +107,7 @@ export class HModelBuilder {
     const name = src.name
     if (entity.declaredMemberByName.has(name)) {
       throw new Error(
-        `Property "${name}" collides with another member of the same name in entity "${entity.name}"`
+        `Property "${name}" collides with another member of the same name in entity "${entity.fullName}"`
       )
     }
     const type = this.createType(src.propertyType)
@@ -104,13 +138,13 @@ export class HModelBuilder {
   }
 
   assignExtendsEntity() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       if (entity.src.extendsEntity != null) {
         const extendsEntityDecl = entity.src.extendsEntity
-        const extendsEntity = this.model.entityByName.get(extendsEntityDecl)
+        const extendsEntity = this.resolveEntityName(extendsEntityDecl, entity)
         if (extendsEntity == null) {
           throw new Error(
-            `Entity "${entity.name}" declares that it extends non-existent entity "${extendsEntityDecl}"`
+            `Entity "${entity.fullName}" declares that it extends non-existent entity "${extendsEntityDecl}"`
           )
         }
         entity.extendsEntity = extendsEntity
@@ -121,7 +155,7 @@ export class HModelBuilder {
   }
 
   detectExtendsCycles() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       this.detectEntityExtendsCycle(entity)
     }
   }
@@ -130,14 +164,14 @@ export class HModelBuilder {
     for (let e = entity.extendsEntity; e != null; e = e.extendsEntity) {
       if (e === entity) {
         throw new Error(
-          `Entity "${entity.name}" directly or indirectly extends itself`
+          `Entity "${entity.fullName}" directly or indirectly extends itself`
         )
       }
     }
   }
 
   assignAssignableTo() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       this.assignEntityAssignableTo(entity)
     }
   }
@@ -149,7 +183,7 @@ export class HModelBuilder {
   }
 
   assignAssignableFrom() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       this.assignEntityAssignableFrom(entity)
     }
   }
@@ -161,7 +195,7 @@ export class HModelBuilder {
   }
 
   createPropertyMembers() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       this.createEntityPropertyMembers(entity)
     }
   }
@@ -176,7 +210,7 @@ export class HModelBuilder {
     for (const dm of src.declaredPropertyMembers) {
       if (dest.propertyMemberByName.has(dm.name)) {
         throw new Error(
-          `Entity member ${dest.name}.${dm.name} conflicts with a member of the same name in inherited Entity ${src.name}`
+          `Entity member ${dest.fullName}.${dm.name} conflicts with a member of the same name in inherited Entity ${src.fullName}`
         )
       }
       const member = new HM.PropertyMember(dm, dest)
@@ -186,7 +220,7 @@ export class HModelBuilder {
   }
 
   createRelationships() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       this.createEntityRelationships(entity)
     }
   }
@@ -205,28 +239,29 @@ export class HModelBuilder {
   ) {
     const name = relationship.name
     const relationshipType = relationship.relationshipType
-    const otherEntity = this.model.entityByName.get(relationship.otherEntity)
+    // FIXME - do resolve entityName
+    const otherEntity = this.resolveEntityName(relationship.otherEntity, entity)
     if (otherEntity == null) {
       throw new Error(
-        `Relationship "${entity.name}.${name}" references Entity "${relationship.otherEntity}" which is not found`
+        `Relationship "${entity.fullName}.${name}" references Entity "${relationship.otherEntity}" which is not found`
       )
     }
     const otherKey = otherEntity.propertyMemberByName.get(relationship.otherKey)
     if (otherKey == null) {
       throw new Error(
-        `Relationship "${entity.name}.${name}" references property "${otherEntity.name}.${relationship.otherKey}" which is not found`
+        `Relationship "${entity.fullName}.${name}" references property "${otherEntity.fullName}.${relationship.otherKey}" which is not found`
       )
     }
     const ourKey = entity.propertyMemberByName.get(relationship.ourKey)
     if (ourKey == null) {
       throw new Error(
-        `Relationship "${entity.name}.${name}" references property "${entity.name}.${relationship.ourKey}" which is not found`
+        `Relationship "${entity.fullName}.${name}" references property "${entity.fullName}.${relationship.ourKey}" which is not found`
       )
     }
 
     // Make sure the properties are the same type
     if (otherKey.property.property.type !== ourKey.property.property.type) {
-      ;`Relationship "${entity.name}.${name}" tries to associate properties of different types`
+      ;`Relationship "${entity.fullName}.${name}" tries to associate properties of different types`
     }
 
     // Only has-many may define secondary indexes
@@ -235,7 +270,7 @@ export class HModelBuilder {
       relationshipType !== "has-many"
     ) {
       throw new Error(
-        `Relationship "${entity.name}.${name}" may not define secondary indexes because it is not a "has-many" relationship`
+        `Relationship "${entity.fullName}.${name}" may not define secondary indexes because it is not a "has-many" relationship`
       )
     }
 
@@ -244,7 +279,7 @@ export class HModelBuilder {
       relationship.secondaryIndexes,
       otherEntity,
       `has-many relationship`,
-      `${entity.name}.${name}`
+      `${entity.fullName}.${name}`
     )
 
     const r = new HM.Relationship(relationship, {
@@ -262,14 +297,37 @@ export class HModelBuilder {
     entity.declaredMemberByName.set(name, declaredMember)
   }
 
+  resolveEntityName(name: string, relativeTo: HM.Entity): HM.Entity | null {
+    // Check the same package first
+    const domainEntity = relativeTo.domain.entityBySimpleName.get(name)
+    if (domainEntity != null) {
+      return domainEntity
+    }
+
+    // Check the top level
+    const topLevelEntity =
+      this.model.topLevelDomain.entityBySimpleName.get(name)
+    if (topLevelEntity != null) {
+      return topLevelEntity
+    }
+
+    // Search for the full name
+    const fullyQualifiedEntity = this.model.allEntityByFullName.get(name)
+    if (fullyQualifiedEntity != null) {
+      return fullyQualifiedEntity
+    }
+
+    return null
+  }
+
   createDeclaredIndexes() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       this.createEntityDeclaredIndexes(entity)
     }
   }
 
   createIndexClassMembers() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       this.createEntityIndexClassMembers(entity)
     }
   }
@@ -280,7 +338,7 @@ export class HModelBuilder {
         const existing = entity.indexClassMemberByName.get(dm.name)
         if (existing != null) {
           throw new Error(
-            `Index "${e.name}.${dm.name}" conflicts with index of the same name "${existing.entity.name}.${existing.name}"`
+            `Index "${e.fullName}.${dm.name}" conflicts with index of the same name "${existing.entity.fullName}.${existing.name}"`
           )
         }
         const m = new HM.IndexClassMember(dm, entity)
@@ -302,13 +360,13 @@ export class HModelBuilder {
     const name = src.index.name
     if (entity.declaredMemberByName.has(name)) {
       throw new Error(
-        `Index "${name}" collides with another member of the same name in entity "${entity.name}"`
+        `Index "${name}" collides with another member of the same name in entity "${entity.fullName}"`
       )
     }
     const index = this.createIndex(
       entity,
       "Index",
-      `${entity.name}.${src.index.name}`,
+      `${entity.fullName}.${src.index.name}`,
       src.index.name,
       src.index
     )
@@ -515,7 +573,7 @@ export class HModelBuilder {
   }
 
   assignIndexesToRelationships() {
-    for (const entity of this.model.entities) {
+    for (const entity of this.model.allEntities) {
       this.assignIndexesToEntityRelationships(entity)
     }
   }
@@ -812,7 +870,7 @@ export class HModelBuilder {
     const existingdm = entity.declaredIndexClassMemberByName.get(dm.name)
     if (existingdm != null) {
       throw new Error(
-        `Created index "${dm.name}" conflicts with existing index in "${entity.name}"`
+        `Created index "${dm.name}" conflicts with existing index in "${entity.fullName}"`
       )
     }
     entity.declaredIndexClassMemberByName.set(dm.name, dm)
@@ -826,7 +884,7 @@ export class HModelBuilder {
       const existingm = entity.indexClassMemberByName.get(m.name)
       if (existingm != null) {
         throw new Error(
-          `Created index "${entity}.${m.name}" conflicts with existing index in "${entity.name}"`
+          `Created index "${entity.fullName}.${m.name}" conflicts with existing index in "${entity.fullName}"`
         )
       }
       entity.indexClassMemberByName.set(m.name, m)

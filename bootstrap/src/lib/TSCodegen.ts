@@ -38,8 +38,8 @@ export class TSCodegen {
 
     if (sourceFile instanceof TS.EntitySourceFile) {
       this.generateEntitySourceFile(sourceFile, cg)
-    } else if (sourceFile instanceof TS.PackageIndexSourceFile) {
-      this.generatePackageIndexSourceFile(sourceFile, cg)
+    } else if (sourceFile instanceof TS.DomainIndexSourceFile) {
+      this.generateDomainIndexSourceFile(sourceFile, cg)
     }
   }
 
@@ -216,7 +216,10 @@ export class TSCodegen {
     }
   }
 
-  generateEntityPropertyGettersAndSetters(entity:TS.EntitySourceFile, cg: Codegen) {
+  generateEntityPropertyGettersAndSetters(
+    entity: TS.EntitySourceFile,
+    cg: Codegen
+  ) {
     for (const property of entity.properties) {
       cg.println(``)
       this.generateEntityPropertyGetter(entity, property, cg)
@@ -225,36 +228,43 @@ export class TSCodegen {
     }
   }
 
-  generateEntityPropertyGetter(sourceFile: TS.EntitySourceFile, property: TS.EntityProperty, cg: Codegen) {
+  generateEntityPropertyGetter(
+    sourceFile: TS.EntitySourceFile,
+    property: TS.EntityProperty,
+    cg: Codegen
+  ) {
     cg.print(`get ${property.name}():`)
     this.generateType(sourceFile, property.type, cg)
     if (property.requirement === "nullable") {
       cg.print(` | null`)
     }
     cg.println(` {`)
-    cg.indent(()=>{
+    cg.indent(() => {
       if (property.requirement === "nonNullAssertion") {
         cg.println(`const ret = this.${property.memberVariableName}`)
         cg.println(`if (ret == null) {`)
         cg.println(`  throw new Error("Unexpected null value")`)
         cg.println(`}`)
         cg.println(`return ret`)
-      }
-      else {
+      } else {
         cg.println(`return this.${property.memberVariableName}`)
       }
     })
     cg.println(`}`)
   }
 
-  generateEntityPropertySetter(sourceFile: TS.EntitySourceFile, property: TS.EntityProperty, cg: Codegen) {
+  generateEntityPropertySetter(
+    sourceFile: TS.EntitySourceFile,
+    property: TS.EntityProperty,
+    cg: Codegen
+  ) {
     cg.print(`set ${property.name}(value: `)
     this.generateType(sourceFile, property.type, cg)
     if (property.requirement === "nullable") {
       cg.print(` | null`)
     }
     cg.println(`) {`)
-    cg.indent(()=>{
+    cg.indent(() => {
       cg.println(`if (value !== this.${property.memberVariableName}) {`)
       cg.println(`  this.${property.memberVariableName} = value`)
       cg.println(`}`)
@@ -262,12 +272,21 @@ export class TSCodegen {
     cg.println(`}`)
   }
 
-  generatePackageIndexSourceFile(
-    sourceFile: TS.PackageIndexSourceFile,
+  generateDomainIndexSourceFile(
+    sourceFile: TS.DomainIndexSourceFile,
     cg: Codegen
   ) {
-    for (const e of sourceFile.exports) {
-      cg.println(`export {${e.name}} from "${e.source}"`)
+    for (const e of sourceFile.entityExports) {
+      cg.println(`export * from "${e.source}"`)
+    }
+    if (
+      sourceFile.entityExports.length > 0 &&
+      sourceFile.domainExports.length > 0
+    ) {
+      cg.println(``)
+    }
+    for (const e of sourceFile.domainExports) {
+      cg.println(`export * as ${e.name} from "${e.source}"`)
     }
   }
 }

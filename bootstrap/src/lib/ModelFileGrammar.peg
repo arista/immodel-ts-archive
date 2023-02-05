@@ -10,10 +10,18 @@ ModelFile = Space? items:TopLevelItemSpaced* Space?
 TopLevelItemSpaced = item:TopLevelItem Space?
   { return item }
 
-TopLevelItem = Import / Entity
+TopLevelItem = Import / Domain / Entity
 
 Import = "import" Space name:Identifier Space "from" Space source:String
   { return { type: "Import", name, source } }
+
+Domain = "domain" Space name:Identifier Space? "{" Space? items:DomainItemSpaced* Space? "}"
+  { return { type: "Domain", name, items} }
+
+DomainItemSpaced = item:DomainItem Space?
+  { return item }
+
+DomainItem = Domain / Entity
 
 Entity = "entity" Space name:Identifier Space? extendsEntity:EntityExtends? Space? "{" Space? items:EntityItemSpaced* Space? "}"
 { return { type: "Entity", name, extendsEntity, items } }

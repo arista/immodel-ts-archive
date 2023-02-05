@@ -6,13 +6,21 @@ export interface ModelFile {
   items: Array<TopLevelItem>
 }
 
-export type TopLevelItem = Import | Entity
+export type TopLevelItem = Import | Domain | Entity
 
 export interface Import {
   type: "Import"
   name: string
   source: string
 }
+
+export interface Domain {
+  type: "Domain"
+  name: string
+  items: Array<DomainItem>
+}
+
+export type DomainItem = Domain | Entity
 
 export interface Entity {
   type: "Entity"

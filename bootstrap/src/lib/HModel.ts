@@ -2,16 +2,65 @@ import {AST} from "./internal"
 import {notNull} from "./notNull"
 
 export class Model {
-  entities: Array<Entity> = []
-  entityByName = new Map<string, Entity>()
+  allEntities: Array<Entity> = []
+  allEntityByFullName = new Map<string, Entity>()
+  allDomains: Array<Domain> = []
+  allDomainByFullName = new Map<string, Domain>()
+
+  topLevelDomain = new Domain()
 
   constructor(public src: AST.ModelFile) {}
 }
 
+export class Domain {
+  domains: Array<NamedDomain> = []
+  domainBySimpleName = new Map<string, NamedDomain>()
+  entities: Array<Entity> = []
+  entityBySimpleName = new Map<string, Entity>()
+
+  constructor() {}
+
+  get fullName(): string | null {
+    return null
+  }
+
+  toFullName(simpleName: string) {
+    return simpleName
+  }
+
+  get empty() {
+    if (this.entities.length > 0) {
+      return false
+    }
+    if (this.domains.length === 0) {
+      return true
+    }
+    for (const domain of this.domains) {
+      if (!domain.empty) {
+        return false
+      }
+    }
+  }
+}
+
+export class NamedDomain extends Domain {
+  constructor(public _fullName: string, public simpleName: string) {
+    super()
+  }
+
+  get fullName(): string | null {
+    return this._fullName
+  }
+
+  toFullName(simpleName: string) {
+    return `${this.fullName}.${simpleName}`
+  }
+}
+
 export interface EntityProps {
-  name: string
+  domain: Domain
+  fullName: string
   simpleName: string
-  model: Model
 }
 
 export class Entity {
@@ -58,16 +107,16 @@ export class Entity {
 
   constructor(public src: AST.Entity, public props: EntityProps) {}
 
-  get name() {
-    return this.props.name
+  get domain() {
+    return this.props.domain
+  }
+
+  get fullName() {
+    return this.props.fullName
   }
 
   get simpleName() {
     return this.props.simpleName
-  }
-
-  get model() {
-    return this.props.model
   }
 }
 
