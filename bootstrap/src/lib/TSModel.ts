@@ -254,4 +254,15 @@ export interface EntityUniqueMappedIndex extends EntityIndexBase {
 
 export interface EntitySortedIndex extends EntityIndexBase {
   type: "EntitySortedIndex"
+  properties: Array<EntitySortedIndexProperty>
+}
+
+export interface EntitySortedIndexProperty {
+  propertyName: string
+  direction: HM.SortDirection
+  kType: HM.Type
+  kNullable: boolean
+  ikType: HM.Type
+  ikNullable: boolean
+  compareFnc: string
 }

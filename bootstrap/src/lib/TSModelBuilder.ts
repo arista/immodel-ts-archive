@@ -160,7 +160,60 @@ export class TSModelBuilder {
   }
 
   buildEntitySortedIndex(name: string, index: HM.SortedIndex, entity: HM.Entity, dest: TS.EntitySourceFile) {
-    console.log(`FIXME: buildEntitySortedIndex not implemented for ${entity.fullName}.${name}`)
+    const runtimeImport = dest.imports.importFromSource("@immodel/runtime", "*", "IRT")
+    const baseName = `${entity.simpleName}Index${this.capitalize(name)}`
+    const properties:Array<TS.EntitySortedIndexProperty> = []
+    for(const sip of index.properties) {
+      const propertyName = sip.property.property.name
+      const property = sip.property.property.property
+      const kType = property.type
+      const kNullable = property.requirement === "nullable"
+      const ikType = property.type
+      const ikNullable = false
+      const direction = sip.sortDirection
+      const compareFnc = this.computeCompareFnc(property.type, property.requirement === "nullable")
+      if (compareFnc == null) {
+        throw new Error(`Index ${entity.fullName}.${index.name} cannot index property ${propertyName} because its type is not indexable`)
+      }
+
+      const p:TS.EntitySortedIndexProperty = {
+        propertyName,
+        compareFnc,
+        kType,
+        kNullable,
+        ikType,
+        ikNullable,
+        direction,
+      }
+      properties.push(p)
+    }
+
+    const ix:TS.EntitySortedIndex = {
+      type: "EntitySortedIndex",
+      runtimeImport,
+      baseName,
+      properties,
+    }
+
+    dest.indexes.push(ix)
+  }
+
+  computeCompareFnc(type: HM.Type, nullable: boolean):string|null {
+    if (type instanceof HM.PrimitiveType) {
+      switch(type.typeName) {
+      case "boolean":
+        return nullable ? "compareBooleansNullLast" : "compareBooleans"
+      case "number":
+        return nullable ? "compareNumbersNullLast" : "compareNumbers"
+      case "string":
+        return nullable ? "compareStringsNullLast" : "compareStrings"
+      default:
+        return null
+      }
+    }
+    else {
+      return null
+    }
   }
 
   buildDomainIndexSourceFiles() {

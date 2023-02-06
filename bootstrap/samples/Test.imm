@@ -1,7 +1,7 @@
 entity User {
   id?: number
   name: string
-  age: number
+  age?: number
   skill: number
 
   has-many skills?:Skill whose userId = id {
@@ -9,6 +9,7 @@ entity User {
   }
 
   index byId mapped(id uniq)
+  index byNameAge sorted(name, age desc)
 }
 
 entity Attribute {

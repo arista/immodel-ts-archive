@@ -354,7 +354,7 @@ export class TSCodegen {
 
     cg.println(`const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}) => k1 === k2`)
 
-    cg.println(`const ${baseName}ToKey = (e: ${eName}) => e.${index.propertyName}`)
+    cg.println(`const ${baseName}ToKey = (e: ${eName}): ${kName} => e.${index.propertyName}`)
     cg.println(`type ${baseName}Config = ${irt}.UniqueHashIndexConfig<${kName}, ${ikName}, ${eName}>`)
     cg.println(`type ${baseName} =`)
     cg.indent(()=>{
@@ -387,6 +387,138 @@ export class TSCodegen {
   }
 
   generateEntitySortedIndex(sourceFile: TS.EntitySourceFile, index: TS.EntitySortedIndex, cg: Codegen) {
+    const baseName = index.baseName
+    const kName = `${baseName}K`
+    const ikName = `${baseName}IK`
+    const eName = sourceFile.entityClassName
+    const irt = index.runtimeImport
+    
+    cg.println(`export interface ${kName} {`)
+    cg.indent(()=>{
+      for(const p of index.properties) {
+        cg.print(`${p.propertyName}: `)
+        this.generateType(sourceFile, p.kType, cg, p.kNullable)
+        cg.println(``)
+      }
+    })
+    cg.println(`}`)
+
+    cg.println(`export interface ${ikName} {`)
+    cg.indent(()=>{
+      for(const p of index.properties) {
+        cg.print(`${p.propertyName}: `)
+        this.generateType(sourceFile, p.ikType, cg, p.ikNullable)
+        cg.println(``)
+      }
+    })
+    cg.println(`}`)
+
+    cg.println(`const ${baseName}IsIndexable = (k: ${kName}) => {`)
+    cg.indent(()=>{
+      for(const p of index.properties) {
+        if (p.kNullable && !p.ikNullable) {
+          cg.println(`if (k.${p.propertyName} == null) {`)
+          cg.indent(()=>{
+            cg.println(`return false`)
+          })
+          cg.println(`}`)
+        }
+      }
+      cg.println(`return true`)
+    })
+    cg.println(`}`)
+
+    cg.println(`const ${baseName}ToIndexableKey = (k: ${kName}):${ikName} => {`)
+    cg.indent(()=>{
+      cg.println(`return {`)
+      cg.indent(()=>{
+        for(const p of index.properties) {
+          cg.print(`${p.propertyName}: `)
+          if (p.kNullable && !p.ikNullable) {
+            cg.println(`${irt}.notNull(k.${p.propertyName}),`)
+          }
+          else {
+            cg.println(`k.${p.propertyName},`)
+          }
+        }
+      })
+      cg.println(`}`)
+    })
+    cg.println(`}`)
+
+    cg.println(`const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}): boolean => {`)
+    cg.indent(()=>{
+      for(const p of index.properties) {
+        cg.println(`if (k1.${p.propertyName} !== k2.${p.propertyName}) {`)
+        cg.indent(()=>{
+          cg.println('return false')
+        })
+        cg.println(`}`)
+      }
+      cg.println(`return true`)
+    })
+    cg.println(`}`)
+
+    cg.println(`const ${baseName}ToKey = (e: ${eName}): ${kName} => {`)
+    cg.indent(()=>{
+      cg.println(`return {`)
+      cg.indent(()=>{
+        for(const p of index.properties) {
+          cg.println(`${p.propertyName}: e.${p.propertyName},`)
+        }
+      })
+      cg.println(`}`)
+    })
+    cg.println(`}`)
+
+    cg.println(`const ${baseName}Compare = (k1: ${ikName}, k2: ${ikName}): ${irt}.SortKeyOrdering => {`)
+    cg.indent(()=>{
+      for(const p of index.properties) {
+        cg.println(`{`)
+        cg.indent(()=>{
+          cg.print(`const cmp = ${irt}.${p.compareFnc}`)
+          if (p.direction === "desc") {
+            cg.println(`(k2.${p.propertyName}, k1.${p.propertyName})`)
+          }
+          else {
+            cg.println(`(k1.${p.propertyName}, k2.${p.propertyName})`)
+          }
+          cg.println(`if (cmp != ${irt}.SortKeyOrdering.KEY1_EQUALS_KEY2) {`)
+          cg.println(`  return cmp`)
+          cg.println(`}`)
+        })
+        cg.println(`}`)
+      }
+      cg.println(`return ${irt}.SortKeyOrdering.KEY1_EQUALS_KEY2`)
+    })
+    cg.println(`}`)
+
+    cg.println(`type ${baseName}Config = ${irt}.SortIndexConfig<${kName}, ${ikName}, ${eName}>`)
+    cg.println(`type ${baseName} =`)
+    cg.indent(()=>{
+      cg.println(`${irt}.Sorted<${ikName}, ${eName}>`)
+      cg.println(`& ${irt}.ItemSetMutations<${eName}>`)
+    })
+    cg.println(`type Mutable${baseName} =`)
+    cg.indent(()=>{
+      cg.println(`${baseName}`)
+      cg.println(`& ${irt}.IndexMutations<${eName}, ${kName}>`)
+    })
+    cg.println(`function create${baseName}():Mutable${baseName} {`)
+    cg.indent(()=>{
+      cg.println(`const config:${baseName}Config = {`)
+      cg.indent(()=>{
+        // FIXME - add name?
+        cg.println(`isIndexable: ${baseName}IsIndexable,`)
+        cg.println(`toIndexableKey: ${baseName}ToIndexableKey,`)
+        cg.println(`keysEqual: ${baseName}KeysEqual,`)
+        cg.println(`toKey: ${baseName}ToKey,`)
+        cg.println(`compare: ${baseName}Compare,`)
+      })
+      cg.println(`}`)
+      cg.println(`return ${irt}.createSortIndex(config)`)
+    })
+    cg.println(`}`)
   }
   
 }
