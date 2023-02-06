@@ -1,5 +1,5 @@
 entity User {
-  id: number
+  id?: number
   name: string
   age: number
   skill: number

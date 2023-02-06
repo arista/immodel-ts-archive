@@ -47,7 +47,7 @@ export class TSCodegen {
     let hadImports = false
     const sortedSources = [...imports.importSources].sort()
     for (const source of sortedSources) {
-      const importedNames = source.imports.map((i) => i.importedName)
+      const importedNames = source.nonStarImports.map((i) => i.importedName)
       const sortedImportNames = [...importedNames].sort()
       if (sortedImportNames.length > 1) {
         cg.println(`import {`)
@@ -85,6 +85,16 @@ export class TSCodegen {
         }
         hadImports = true
       }
+
+      const starImportedNames = source.starImports.map((i) => i.importedName)
+      const sortedStarImportNames = [...starImportedNames].sort()
+      for(const importedName of sortedStarImportNames) {
+        const i = source.importByImportedName.get(importedName)
+        if (i != null) {
+          cg.println(`import * as ${i.importedName} from "${i.source}"`)
+          hadImports = true
+        }
+      }
     }
     if (hadImports) {
       cg.println(``)
@@ -95,6 +105,8 @@ export class TSCodegen {
     this.generateEntityClass(sourceFile, cg)
     cg.println(``)
     this.generateEntityCreateProps(sourceFile, cg)
+    cg.println(``)
+    this.generateEntityIndexes(sourceFile, cg)
   }
 
   generateEntityClass(sourceFile: TS.EntitySourceFile, cg: Codegen) {
@@ -124,13 +136,8 @@ export class TSCodegen {
     cg: Codegen
   ) {
     cg.print(`${property.memberVariableName}: `)
-    this.generateType(sourceFile, property.type, cg)
-    if (
-      property.requirement === "nullable" ||
-      property.requirement == "nonNullAssertion"
-    ) {
-      cg.print(` | null`)
-    }
+    const nullable = property.requirement === "nullable" || property.requirement == "nonNullAssertion"
+    this.generateType(sourceFile, property.type, cg, nullable)
     cg.println(``)
   }
 
@@ -208,11 +215,14 @@ export class TSCodegen {
     }
   }
 
-  generateType(sourceFile: TS.EntitySourceFile, type: HM.Type, cg: Codegen) {
+  generateType(sourceFile: TS.EntitySourceFile, type: HM.Type, cg: Codegen, nullable: boolean = false) {
     if (type instanceof HM.PrimitiveType) {
       cg.print(type.typeName)
     } else if (type instanceof HM.ImportedType) {
       throw new Error(`ImportedType not supported`)
+    }
+    if (nullable) {
+      cg.print(` | null`)
     }
   }
 
@@ -289,4 +299,94 @@ export class TSCodegen {
       cg.println(`export * as ${e.name} from "${e.source}"`)
     }
   }
+
+  generateEntityIndexes(sourceFile: TS.EntitySourceFile, cg: Codegen) {
+    for(const index of sourceFile.indexes) {
+      cg.println(``)
+      this.generateEntityIndex(sourceFile, index, cg)
+    }
+  }
+
+  generateEntityIndex(sourceFile: TS.EntitySourceFile, index: TS.EntityIndex, cg: Codegen) {
+    switch(index.type) {
+    case "EntityUniqueMappedIndex":
+      this.generateEntityUniqueMappedIndex(sourceFile, index, cg)
+      break
+    case "EntityManyMappedIndex":
+      this.generateEntityManyMappedIndex(sourceFile, index, cg)
+      break
+    case "EntitySortedIndex":
+      this.generateEntitySortedIndex(sourceFile, index, cg)
+      break
+    }
+  }
+
+  generateEntityUniqueMappedIndex(sourceFile: TS.EntitySourceFile, index: TS.EntityUniqueMappedIndex, cg: Codegen) {
+    const baseName = index.baseName
+    const kName = `${baseName}K`
+    const ikName = `${baseName}IK`
+    const eName = sourceFile.entityClassName
+    const irt = index.runtimeImport
+    
+    cg.print(`export type ${kName} = `)
+    this.generateType(sourceFile, index.kType, cg, index.kNullable)
+    cg.println('')
+
+    cg.print(`export type ${ikName} = `)
+    this.generateType(sourceFile, index.ikType, cg, index.ikNullable)
+    cg.println('')
+
+    cg.print(`const ${baseName}IsIndexable = (k: ${kName}) => `)
+    if (index.kNullable && !index.ikNullable) {
+      cg.println(`k != null`)
+    }
+    else {
+      cg.println(`true`)
+    }
+
+    cg.print(`const ${baseName}ToIndexableKey = (k: ${kName}):${ikName} => `)
+    if (index.kNullable && !index.ikNullable) {
+      cg.println(`${irt}.notNull(k)`)
+    }
+    else {
+      cg.println(`k`)
+    }
+
+    cg.println(`const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}) => k1 === k2`)
+
+    cg.println(`const ${baseName}ToKey = (e: ${eName}) => e.${index.propertyName}`)
+    cg.println(`type ${baseName}Config = ${irt}.UniqueHashIndexConfig<${kName}, ${ikName}, ${eName}>`)
+    cg.println(`type ${baseName} =`)
+    cg.indent(()=>{
+      cg.println(`${irt}.Mapped<${ikName}, ${eName}, ${eName}>`)
+      cg.println(`& ${irt}.ItemSetMutations<${eName}>`)
+      // FIXME - add SortedKeys<IK, E> if the keys are sorted
+    })
+    cg.println(`type Mutable${baseName} =`)
+    cg.indent(()=>{
+      cg.println(`${baseName}`)
+      cg.println(`& ${irt}.IndexMutations<${eName}, ${kName}>`)
+    })
+    cg.println(`function create${baseName}():Mutable${baseName} {`)
+    cg.indent(()=>{
+      cg.println(`const config:${baseName}Config = {`)
+      cg.indent(()=>{
+        // FIXME - add name?
+        cg.println(`isIndexable: ${baseName}IsIndexable,`)
+        cg.println(`toIndexableKey: ${baseName}ToIndexableKey,`)
+        cg.println(`keysEqual: ${baseName}KeysEqual,`)
+        cg.println(`toKey: ${baseName}ToKey,`)
+      })
+      cg.println(`}`)
+      cg.println(`return ${irt}.createUniqueHashIndex(config)`)
+    })
+    cg.println(`}`)
+  }
+
+  generateEntityManyMappedIndex(sourceFile: TS.EntitySourceFile, index: TS.EntityManyMappedIndex, cg: Codegen) {
+  }
+
+  generateEntitySortedIndex(sourceFile: TS.EntitySourceFile, index: TS.EntitySortedIndex, cg: Codegen) {
+  }
+  
 }

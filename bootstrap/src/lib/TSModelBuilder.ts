@@ -107,7 +107,60 @@ export class TSModelBuilder {
       ret.properties.push(tsprop)
     }
 
+    // Add the indexes
+    for(const ix of entity.declaredIndexClassMembers) {
+      this.buildEntityIndex(ix.name, ix.index, entity, ret)
+    }
+
     this.model.sourceFiles.push(ret)
+  }
+
+  buildEntityIndex(name: string, index: HM.Index, entity: HM.Entity, dest: TS.EntitySourceFile) {
+    if (index instanceof HM.UniqueMappedIndex) {
+      this.buildEntityUniqueMappedIndex(name, index, entity, dest)
+    }
+    else if (index instanceof HM.ManyMappedIndex) {
+      this.buildEntityManyMappedIndex(name, index, entity, dest)
+    }
+    else if (index instanceof HM.SortedIndex) {
+      this.buildEntitySortedIndex(name, index, entity, dest)
+    }
+  }
+
+  capitalize(val:string):string {
+    return `${val.substring(0, 1).toUpperCase()}${val.substring(1)}`
+  }
+
+  buildEntityUniqueMappedIndex(name: string, index: HM.UniqueMappedIndex, entity: HM.Entity, dest: TS.EntitySourceFile) {
+    const runtimeImport = dest.imports.importFromSource("@immodel/runtime", "*", "IRT")
+    const baseName = `${entity.simpleName}Index${this.capitalize(name)}`
+    const propertyName = index.property.property.name
+    const property = index.property.property.property
+    const kType = property.type
+    const kNullable = property.requirement === "nullable"
+    const ikType = property.type
+    const ikNullable = false
+
+    const ix:TS.EntityUniqueMappedIndex = {
+      type: "EntityUniqueMappedIndex",
+      propertyName,
+      runtimeImport,
+      baseName,
+      kType,
+      kNullable,
+      ikType,
+      ikNullable,
+    }
+
+    dest.indexes.push(ix)
+  }
+
+  buildEntityManyMappedIndex(name: string, index: HM.ManyMappedIndex, entity: HM.Entity, dest: TS.EntitySourceFile) {
+    console.log(`FIXME: buildEntityManyMappedIndex not implemented for ${entity.fullName}.${name}`)
+  }
+
+  buildEntitySortedIndex(name: string, index: HM.SortedIndex, entity: HM.Entity, dest: TS.EntitySourceFile) {
+    console.log(`FIXME: buildEntitySortedIndex not implemented for ${entity.fullName}.${name}`)
   }
 
   buildDomainIndexSourceFiles() {

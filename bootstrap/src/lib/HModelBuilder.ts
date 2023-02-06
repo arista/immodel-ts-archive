@@ -366,8 +366,8 @@ export class HModelBuilder {
     const index = this.createIndex(
       entity,
       "Index",
-      `${entity.fullName}.${src.index.name}`,
       src.index.name,
+      `${entity.fullName}.${src.index.name}`,
       src.index
     )
     const declaredMember = new HM.IndexDeclaredClassMember(index, entity)

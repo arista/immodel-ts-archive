@@ -21,7 +21,7 @@ export class SourceFileImports {
   importsBySource = new Map<string, ImportsFromSource>()
   importSources: Array<ImportsFromSource> = []
 
-  importFromSource(source: string, exportedName: string): string {
+  importFromSource(source: string, exportedName: string, suggestedImportedName: string|null = null): string {
     const existingSource = this.importsBySource.get(source)
     if (existingSource != null) {
       const existingImport =
@@ -31,7 +31,8 @@ export class SourceFileImports {
       }
     }
 
-    const importedName = this.toUniqueImportedName(exportedName)
+    const baseImportedName = suggestedImportedName == null ? exportedName : suggestedImportedName
+    const importedName = this.toUniqueImportedName(baseImportedName)
     const i: ImportFromSource = {source, exportedName, importedName}
     this.imports.push(i)
     this.importByImportedName.set(i.importedName, i)
@@ -66,14 +67,20 @@ export class SourceFileImports {
 // ImportsFromSource
 
 class ImportsFromSource {
-  imports: Array<ImportFromSource> = []
+  nonStarImports: Array<ImportFromSource> = []
+  starImports: Array<ImportFromSource> = []
   importByImportedName = new Map<string, ImportFromSource>()
   importByExportedName = new Map<string, ImportFromSource>()
 
   constructor(public source: string) {}
 
   addImport(i: ImportFromSource) {
-    this.imports.push(i)
+    if (i.exportedName === "*") {
+      this.starImports.push(i)
+    }
+    else {
+      this.nonStarImports.push(i)
+    }
     this.importByImportedName.set(i.importedName, i)
     this.importByExportedName.set(i.exportedName, i)
   }
@@ -120,6 +127,7 @@ export interface EntitySourceFileProps extends SourceFileProps {
 
 export class EntitySourceFile extends SourceFile {
   properties: Array<EntityProperty> = []
+  indexes: Array<EntityIndex> = []
 
   constructor(public props: EntitySourceFileProps) {
     super(props)
@@ -219,4 +227,31 @@ export class DomainIndexDomainExport {
   get source() {
     return this.props.source
   }
+}
+
+//--------------------------------------------------
+// EntityIndex
+
+export type EntityIndex = EntityManyMappedIndex | EntityUniqueMappedIndex | EntitySortedIndex
+
+export interface EntityIndexBase {
+  runtimeImport: string
+  baseName: string
+}
+
+export interface EntityManyMappedIndex extends EntityIndexBase {
+  type: "EntityManyMappedIndex"
+}
+
+export interface EntityUniqueMappedIndex extends EntityIndexBase {
+  type: "EntityUniqueMappedIndex"
+  propertyName: string
+  kType: HM.Type
+  kNullable: boolean
+  ikType: HM.Type
+  ikNullable: boolean
+}
+
+export interface EntitySortedIndex extends EntityIndexBase {
+  type: "EntitySortedIndex"
 }

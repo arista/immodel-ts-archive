@@ -52,3 +52,5 @@ export {SimpleIndexes} from "./SimpleIndexes"
 export {SimpleSortIndex} from "./SimpleSortIndex"
 export {SimpleUniqueHashIndex} from "./SimpleUniqueHashIndex"
 export {SimpleManyHashIndex} from "./SimpleManyHashIndex"
+
+export {notNull} from "./notNull"
