@@ -108,31 +108,43 @@ export class TSModelBuilder {
     }
 
     // Add the indexes
-    for(const ix of entity.declaredIndexClassMembers) {
+    for (const ix of entity.declaredIndexClassMembers) {
       this.buildEntityIndex(ix.name, ix.index, entity, ret)
     }
 
     this.model.sourceFiles.push(ret)
   }
 
-  buildEntityIndex(name: string, index: HM.Index, entity: HM.Entity, dest: TS.EntitySourceFile) {
+  buildEntityIndex(
+    name: string,
+    index: HM.Index,
+    entity: HM.Entity,
+    dest: TS.EntitySourceFile
+  ) {
     if (index instanceof HM.UniqueMappedIndex) {
       this.buildEntityUniqueMappedIndex(name, index, entity, dest)
-    }
-    else if (index instanceof HM.ManyMappedIndex) {
+    } else if (index instanceof HM.ManyMappedIndex) {
       this.buildEntityManyMappedIndex(name, index, entity, dest)
-    }
-    else if (index instanceof HM.SortedIndex) {
+    } else if (index instanceof HM.SortedIndex) {
       this.buildEntitySortedIndex(name, index, entity, dest)
     }
   }
 
-  capitalize(val:string):string {
+  capitalize(val: string): string {
     return `${val.substring(0, 1).toUpperCase()}${val.substring(1)}`
   }
 
-  buildEntityUniqueMappedIndex(name: string, index: HM.UniqueMappedIndex, entity: HM.Entity, dest: TS.EntitySourceFile) {
-    const runtimeImport = dest.imports.importFromSource("@immodel/runtime", "*", "IRT")
+  buildEntityUniqueMappedIndex(
+    name: string,
+    index: HM.UniqueMappedIndex,
+    entity: HM.Entity,
+    dest: TS.EntitySourceFile
+  ) {
+    const runtimeImport = dest.imports.importFromSource(
+      "@immodel/runtime",
+      "*",
+      "IRT"
+    )
     const baseName = `${entity.simpleName}Index${this.capitalize(name)}`
     const propertyName = index.property.property.name
     const property = index.property.property.property
@@ -141,7 +153,7 @@ export class TSModelBuilder {
     const ikType = property.type
     const ikNullable = false
 
-    const ix:TS.EntityUniqueMappedIndex = {
+    const ix: TS.EntityUniqueMappedIndex = {
       type: "EntityUniqueMappedIndex",
       propertyName,
       runtimeImport,
@@ -155,15 +167,31 @@ export class TSModelBuilder {
     dest.indexes.push(ix)
   }
 
-  buildEntityManyMappedIndex(name: string, index: HM.ManyMappedIndex, entity: HM.Entity, dest: TS.EntitySourceFile) {
-    console.log(`FIXME: buildEntityManyMappedIndex not implemented for ${entity.fullName}.${name}`)
+  buildEntityManyMappedIndex(
+    name: string,
+    index: HM.ManyMappedIndex,
+    entity: HM.Entity,
+    dest: TS.EntitySourceFile
+  ) {
+    console.log(
+      `FIXME: buildEntityManyMappedIndex not implemented for ${entity.fullName}.${name}`
+    )
   }
 
-  buildEntitySortedIndex(name: string, index: HM.SortedIndex, entity: HM.Entity, dest: TS.EntitySourceFile) {
-    const runtimeImport = dest.imports.importFromSource("@immodel/runtime", "*", "IRT")
+  buildEntitySortedIndex(
+    name: string,
+    index: HM.SortedIndex,
+    entity: HM.Entity,
+    dest: TS.EntitySourceFile
+  ) {
+    const runtimeImport = dest.imports.importFromSource(
+      "@immodel/runtime",
+      "*",
+      "IRT"
+    )
     const baseName = `${entity.simpleName}Index${this.capitalize(name)}`
-    const properties:Array<TS.EntitySortedIndexProperty> = []
-    for(const sip of index.properties) {
+    const properties: Array<TS.EntitySortedIndexProperty> = []
+    for (const sip of index.properties) {
       const propertyName = sip.property.property.name
       const property = sip.property.property.property
       const kType = property.type
@@ -171,12 +199,17 @@ export class TSModelBuilder {
       const ikType = property.type
       const ikNullable = false
       const direction = sip.sortDirection
-      const compareFnc = this.computeCompareFnc(property.type, property.requirement === "nullable")
+      const compareFnc = this.computeCompareFnc(
+        property.type,
+        property.requirement === "nullable"
+      )
       if (compareFnc == null) {
-        throw new Error(`Index ${entity.fullName}.${index.name} cannot index property ${propertyName} because its type is not indexable`)
+        throw new Error(
+          `Index ${entity.fullName}.${index.name} cannot index property ${propertyName} because its type is not indexable`
+        )
       }
 
-      const p:TS.EntitySortedIndexProperty = {
+      const p: TS.EntitySortedIndexProperty = {
         propertyName,
         compareFnc,
         kType,
@@ -188,7 +221,7 @@ export class TSModelBuilder {
       properties.push(p)
     }
 
-    const ix:TS.EntitySortedIndex = {
+    const ix: TS.EntitySortedIndex = {
       type: "EntitySortedIndex",
       runtimeImport,
       baseName,
@@ -198,20 +231,19 @@ export class TSModelBuilder {
     dest.indexes.push(ix)
   }
 
-  computeCompareFnc(type: HM.Type, nullable: boolean):string|null {
+  computeCompareFnc(type: HM.Type, nullable: boolean): string | null {
     if (type instanceof HM.PrimitiveType) {
-      switch(type.typeName) {
-      case "boolean":
-        return nullable ? "compareBooleansNullLast" : "compareBooleans"
-      case "number":
-        return nullable ? "compareNumbersNullLast" : "compareNumbers"
-      case "string":
-        return nullable ? "compareStringsNullLast" : "compareStrings"
-      default:
-        return null
+      switch (type.typeName) {
+        case "boolean":
+          return nullable ? "compareBooleansNullLast" : "compareBooleans"
+        case "number":
+          return nullable ? "compareNumbersNullLast" : "compareNumbers"
+        case "string":
+          return nullable ? "compareStringsNullLast" : "compareStrings"
+        default:
+          return null
       }
-    }
-    else {
+    } else {
       return null
     }
   }

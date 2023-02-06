@@ -21,7 +21,11 @@ export class SourceFileImports {
   importsBySource = new Map<string, ImportsFromSource>()
   importSources: Array<ImportsFromSource> = []
 
-  importFromSource(source: string, exportedName: string, suggestedImportedName: string|null = null): string {
+  importFromSource(
+    source: string,
+    exportedName: string,
+    suggestedImportedName: string | null = null
+  ): string {
     const existingSource = this.importsBySource.get(source)
     if (existingSource != null) {
       const existingImport =
@@ -31,7 +35,8 @@ export class SourceFileImports {
       }
     }
 
-    const baseImportedName = suggestedImportedName == null ? exportedName : suggestedImportedName
+    const baseImportedName =
+      suggestedImportedName == null ? exportedName : suggestedImportedName
     const importedName = this.toUniqueImportedName(baseImportedName)
     const i: ImportFromSource = {source, exportedName, importedName}
     this.imports.push(i)
@@ -77,8 +82,7 @@ class ImportsFromSource {
   addImport(i: ImportFromSource) {
     if (i.exportedName === "*") {
       this.starImports.push(i)
-    }
-    else {
+    } else {
       this.nonStarImports.push(i)
     }
     this.importByImportedName.set(i.importedName, i)
@@ -232,7 +236,10 @@ export class DomainIndexDomainExport {
 //--------------------------------------------------
 // EntityIndex
 
-export type EntityIndex = EntityManyMappedIndex | EntityUniqueMappedIndex | EntitySortedIndex
+export type EntityIndex =
+  | EntityManyMappedIndex
+  | EntityUniqueMappedIndex
+  | EntitySortedIndex
 
 export interface EntityIndexBase {
   runtimeImport: string
