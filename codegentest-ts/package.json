@@ -64,5 +64,6 @@
     }
   },
   "dependencies": {
+    "@immodel/runtime": "file:../runtime-ts"
   }
 }
