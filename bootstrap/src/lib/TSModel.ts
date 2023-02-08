@@ -248,6 +248,17 @@ export interface EntityIndexBase {
 
 export interface EntityManyMappedIndex extends EntityIndexBase {
   type: "EntityManyMappedIndex"
+  propertyName: string
+  kType: HM.Type
+  kNullable: boolean
+  ikType: HM.Type
+  ikNullable: boolean
+  secondaryIndexes: Array<SecondaryIndex>
+}
+
+export interface SecondaryIndex {
+  name: string
+  index: EntityIndex
 }
 
 export interface EntityUniqueMappedIndex extends EntityIndexBase {

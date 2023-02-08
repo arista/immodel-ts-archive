@@ -406,7 +406,67 @@ export class TSCodegen {
     sourceFile: TS.EntitySourceFile,
     index: TS.EntityManyMappedIndex,
     cg: Codegen
-  ) {}
+  ) {
+    const baseName = index.baseName
+    const kName = `${baseName}K`
+    const ikName = `${baseName}IK`
+    const eName = sourceFile.entityClassName
+    const irt = index.runtimeImport
+
+    cg.println(`export interface ${kName} {`)
+    cg.indent(() => {
+      cg.print(`key: `)
+      this.generateType(sourceFile, index.kType, cg, index.kNullable)
+      cg.println("")
+      cg.println(`nextKey: {`)
+      cg.indent(()=>{
+        for(const secondaryIndex of index.secondaryIndexes) {
+          cg.println(`${secondaryIndex.name}: ${secondaryIndex.index.baseName}K`)
+        }
+      })
+      cg.println(`}`)
+    })
+    cg.println(`}`)
+    cg.println("")
+
+    cg.print(`export type ${ikName} = `)
+    this.generateType(sourceFile, index.ikType, cg, index.ikNullable)
+    cg.println("")
+
+    cg.println(`const ${baseName}IsIndexable = (k: ${kName}) => {`)
+    cg.indent(()=>{
+      // the key must be indexable
+      if (index.kNullable && !index.ikNullable) {
+        cg.println(`if (k.key == null) {`)
+        cg.indent(()=>{
+          cg.println(`return false`)
+        })
+        cg.println(`}`)
+      }
+
+      if (index.secondaryIndexes.length == 0) {
+        cg.println(`return true`)
+      }
+      else {
+        // at least one of the secondary indexes must be indexable
+        for(const secondaryIndex of index.secondaryIndexes) {
+          cg.println(`if (${secondaryIndex.index.baseName}IsIndexable(k.nextKey.${secondaryIndex.name})) {`)
+          cg.indent(()=>{
+            cg.println(`return true`)
+          })
+          cg.println(`}`)
+        }
+        cg.println(`return false`)
+      }
+    })
+    cg.println(`}`)
+
+    // Recursively generate the secondary indexes
+    for(const secondaryIndex of index.secondaryIndexes) {
+      cg.println(``)
+      this.generateEntityIndex(sourceFile, secondaryIndex.index, cg)
+    }
+  }
 
   generateEntitySortedIndex(
     sourceFile: TS.EntitySourceFile,

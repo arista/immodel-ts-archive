@@ -115,18 +115,31 @@ export class TSModelBuilder {
     this.model.sourceFiles.push(ret)
   }
 
-  buildEntityIndex(
+  buildEntityIndex(name: string,
+                   index: HM.Index,
+                   entity: HM.Entity,
+                   dest: TS.EntitySourceFile) {
+    const namePrefix = `${entity.simpleName}Index`
+    const ix = this.createEntityIndex(name, namePrefix, index, entity, dest)
+    dest.indexes.push(ix)
+  }
+
+  createEntityIndex(
     name: string,
+    namePrefix: string,
     index: HM.Index,
     entity: HM.Entity,
     dest: TS.EntitySourceFile
-  ) {
+  ): TS.EntityIndex {
     if (index instanceof HM.UniqueMappedIndex) {
-      this.buildEntityUniqueMappedIndex(name, index, entity, dest)
+      return this.createEntityUniqueMappedIndex(name, namePrefix, index, entity, dest)
     } else if (index instanceof HM.ManyMappedIndex) {
-      this.buildEntityManyMappedIndex(name, index, entity, dest)
+      return this.createEntityManyMappedIndex(name, namePrefix, index, entity, dest)
     } else if (index instanceof HM.SortedIndex) {
-      this.buildEntitySortedIndex(name, index, entity, dest)
+      return this.createEntitySortedIndex(name, namePrefix, index, entity, dest)
+    }
+    else {
+      throw new Error(`Unexpected index type`)
     }
   }
 
@@ -134,8 +147,9 @@ export class TSModelBuilder {
     return `${val.substring(0, 1).toUpperCase()}${val.substring(1)}`
   }
 
-  buildEntityUniqueMappedIndex(
+  createEntityUniqueMappedIndex(
     name: string,
+    namePrefix: string,
     index: HM.UniqueMappedIndex,
     entity: HM.Entity,
     dest: TS.EntitySourceFile
@@ -145,7 +159,7 @@ export class TSModelBuilder {
       "*",
       "IRT"
     )
-    const baseName = `${entity.simpleName}Index${this.capitalize(name)}`
+    const baseName = `${namePrefix}${this.capitalize(name)}`
     const propertyName = index.property.property.name
     const property = index.property.property.property
     const kType = property.type
@@ -164,22 +178,61 @@ export class TSModelBuilder {
       ikNullable,
     }
 
-    dest.indexes.push(ix)
+    return ix
   }
 
-  buildEntityManyMappedIndex(
+  createEntityManyMappedIndex(
     name: string,
+    namePrefix: string,
     index: HM.ManyMappedIndex,
     entity: HM.Entity,
     dest: TS.EntitySourceFile
   ) {
-    console.log(
-      `FIXME: buildEntityManyMappedIndex not implemented for ${entity.fullName}.${name}`
+    const runtimeImport = dest.imports.importFromSource(
+      "@immodel/runtime",
+      "*",
+      "IRT"
     )
+    const baseName = `${namePrefix}${this.capitalize(name)}`
+    const propertyName = index.property.property.name
+    const property = index.property.property.property
+    const kType = property.type
+    const kNullable = property.requirement === "nullable"
+    const ikType = property.type
+    const ikNullable = false
+
+    // Add the nested secondary indexes
+    const secondaryIndexes:Array<TS.SecondaryIndex> = []
+    const secondaryIndexNames = [...index.secondaryIndexes.indexByName.keys()].sort()
+    for(const secondaryIndexName of secondaryIndexNames) {
+      const secondaryIndex = index.secondaryIndexes.indexByName.get(secondaryIndexName)
+      if (secondaryIndex != null) {
+        const tssecondaryIndex = this.createEntityIndex(secondaryIndexName, baseName, secondaryIndex, entity, dest)
+        secondaryIndexes.push({
+          name: secondaryIndexName,
+          index: tssecondaryIndex
+        })
+      }
+    }
+
+    const ix: TS.EntityManyMappedIndex = {
+      type: "EntityManyMappedIndex",
+      propertyName,
+      runtimeImport,
+      baseName,
+      kType,
+      kNullable,
+      ikType,
+      ikNullable,
+      secondaryIndexes,
+    }
+
+    return ix
   }
 
-  buildEntitySortedIndex(
+  createEntitySortedIndex(
     name: string,
+    namePrefix: string,
     index: HM.SortedIndex,
     entity: HM.Entity,
     dest: TS.EntitySourceFile
@@ -189,7 +242,7 @@ export class TSModelBuilder {
       "*",
       "IRT"
     )
-    const baseName = `${entity.simpleName}Index${this.capitalize(name)}`
+    const baseName = `${namePrefix}${this.capitalize(name)}`
     const properties: Array<TS.EntitySortedIndexProperty> = []
     for (const sip of index.properties) {
       const propertyName = sip.property.property.name
@@ -228,7 +281,7 @@ export class TSModelBuilder {
       properties,
     }
 
-    dest.indexes.push(ix)
+    return ix
   }
 
   computeCompareFnc(type: HM.Type, nullable: boolean): string | null {
