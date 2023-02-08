@@ -419,9 +419,11 @@ export class TSCodegen {
       this.generateType(sourceFile, index.kType, cg, index.kNullable)
       cg.println("")
       cg.println(`nextKey: {`)
-      cg.indent(()=>{
-        for(const secondaryIndex of index.secondaryIndexes) {
-          cg.println(`${secondaryIndex.name}: ${secondaryIndex.index.baseName}K`)
+      cg.indent(() => {
+        for (const secondaryIndex of index.secondaryIndexes) {
+          cg.println(
+            `${secondaryIndex.name}: ${secondaryIndex.index.baseName}K`
+          )
         }
       })
       cg.println(`}`)
@@ -434,11 +436,11 @@ export class TSCodegen {
     cg.println("")
 
     cg.println(`const ${baseName}IsIndexable = (k: ${kName}) => {`)
-    cg.indent(()=>{
+    cg.indent(() => {
       // the key must be indexable
       if (index.kNullable && !index.ikNullable) {
         cg.println(`if (k.key == null) {`)
-        cg.indent(()=>{
+        cg.indent(() => {
           cg.println(`return false`)
         })
         cg.println(`}`)
@@ -446,12 +448,13 @@ export class TSCodegen {
 
       if (index.secondaryIndexes.length == 0) {
         cg.println(`return true`)
-      }
-      else {
+      } else {
         // at least one of the secondary indexes must be indexable
-        for(const secondaryIndex of index.secondaryIndexes) {
-          cg.println(`if (${secondaryIndex.index.baseName}IsIndexable(k.nextKey.${secondaryIndex.name})) {`)
-          cg.indent(()=>{
+        for (const secondaryIndex of index.secondaryIndexes) {
+          cg.println(
+            `if (${secondaryIndex.index.baseName}IsIndexable(k.nextKey.${secondaryIndex.name})) {`
+          )
+          cg.indent(() => {
             cg.println(`return true`)
           })
           cg.println(`}`)
@@ -462,7 +465,7 @@ export class TSCodegen {
     cg.println(`}`)
 
     // Recursively generate the secondary indexes
-    for(const secondaryIndex of index.secondaryIndexes) {
+    for (const secondaryIndex of index.secondaryIndexes) {
       cg.println(``)
       this.generateEntityIndex(sourceFile, secondaryIndex.index, cg)
     }

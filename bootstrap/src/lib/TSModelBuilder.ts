@@ -115,10 +115,12 @@ export class TSModelBuilder {
     this.model.sourceFiles.push(ret)
   }
 
-  buildEntityIndex(name: string,
-                   index: HM.Index,
-                   entity: HM.Entity,
-                   dest: TS.EntitySourceFile) {
+  buildEntityIndex(
+    name: string,
+    index: HM.Index,
+    entity: HM.Entity,
+    dest: TS.EntitySourceFile
+  ) {
     const namePrefix = `${entity.simpleName}Index`
     const ix = this.createEntityIndex(name, namePrefix, index, entity, dest)
     dest.indexes.push(ix)
@@ -132,13 +134,24 @@ export class TSModelBuilder {
     dest: TS.EntitySourceFile
   ): TS.EntityIndex {
     if (index instanceof HM.UniqueMappedIndex) {
-      return this.createEntityUniqueMappedIndex(name, namePrefix, index, entity, dest)
+      return this.createEntityUniqueMappedIndex(
+        name,
+        namePrefix,
+        index,
+        entity,
+        dest
+      )
     } else if (index instanceof HM.ManyMappedIndex) {
-      return this.createEntityManyMappedIndex(name, namePrefix, index, entity, dest)
+      return this.createEntityManyMappedIndex(
+        name,
+        namePrefix,
+        index,
+        entity,
+        dest
+      )
     } else if (index instanceof HM.SortedIndex) {
       return this.createEntitySortedIndex(name, namePrefix, index, entity, dest)
-    }
-    else {
+    } else {
       throw new Error(`Unexpected index type`)
     }
   }
@@ -202,15 +215,24 @@ export class TSModelBuilder {
     const ikNullable = false
 
     // Add the nested secondary indexes
-    const secondaryIndexes:Array<TS.SecondaryIndex> = []
-    const secondaryIndexNames = [...index.secondaryIndexes.indexByName.keys()].sort()
-    for(const secondaryIndexName of secondaryIndexNames) {
-      const secondaryIndex = index.secondaryIndexes.indexByName.get(secondaryIndexName)
+    const secondaryIndexes: Array<TS.SecondaryIndex> = []
+    const secondaryIndexNames = [
+      ...index.secondaryIndexes.indexByName.keys(),
+    ].sort()
+    for (const secondaryIndexName of secondaryIndexNames) {
+      const secondaryIndex =
+        index.secondaryIndexes.indexByName.get(secondaryIndexName)
       if (secondaryIndex != null) {
-        const tssecondaryIndex = this.createEntityIndex(secondaryIndexName, baseName, secondaryIndex, entity, dest)
+        const tssecondaryIndex = this.createEntityIndex(
+          secondaryIndexName,
+          baseName,
+          secondaryIndex,
+          entity,
+          dest
+        )
         secondaryIndexes.push({
           name: secondaryIndexName,
-          index: tssecondaryIndex
+          index: tssecondaryIndex,
         })
       }
     }
