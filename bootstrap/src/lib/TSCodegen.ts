@@ -319,6 +319,9 @@ export class TSCodegen {
     index: TS.EntityIndex,
     cg: Codegen
   ) {
+    cg.println(``)
+    cg.println(`//--------------------------------------------------`)
+    cg.println(`// Index ${index.baseName}`)
     switch (index.type) {
       case "EntityUniqueMappedIndex":
         this.generateEntityUniqueMappedIndex(sourceFile, index, cg)
@@ -413,6 +416,7 @@ export class TSCodegen {
     const eName = sourceFile.entityClassName
     const irt = index.runtimeImport
 
+    cg.println("")
     cg.println(`export interface ${kName} {`)
     cg.indent(() => {
       cg.print(`key: `)
@@ -429,12 +433,13 @@ export class TSCodegen {
       cg.println(`}`)
     })
     cg.println(`}`)
-    cg.println("")
 
+    cg.println("")
     cg.print(`export type ${ikName} = `)
     this.generateType(sourceFile, index.ikType, cg, index.ikNullable)
-    cg.println("")
+    cg.println(``)
 
+    cg.println(``)
     cg.println(`const ${baseName}IsIndexable = (k: ${kName}) => {`)
     cg.indent(() => {
       // the key must be indexable
@@ -463,6 +468,19 @@ export class TSCodegen {
       }
     })
     cg.println(`}`)
+
+    cg.println("")
+    cg.print(`const ${baseName}ToIndexableKey = (k: ${kName}):${ikName} => `)
+    if (index.kNullable && !index.ikNullable) {
+      cg.println(`${irt}.notNull(k.key)`)
+    } else {
+      cg.println(`k.key`)
+    }
+
+    cg.println("")
+    cg.println(
+      `const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}) => k1 === k2`
+    )
 
     // Recursively generate the secondary indexes
     for (const secondaryIndex of index.secondaryIndexes) {
