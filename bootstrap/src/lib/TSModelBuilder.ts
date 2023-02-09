@@ -68,6 +68,7 @@ export class TSModelBuilder {
     let entityClassExtends: string | null = null
     const createPropsName = `${entityClassName}CreateProps`
     let createPropsExtends: string | null = null
+    const entitiesClassName = `${entityClassName}Entities`
 
     const extendsEntity = entity.extendsEntity
     if (extendsEntity != null) {
@@ -90,6 +91,7 @@ export class TSModelBuilder {
       file,
       entityClassName,
       entityClassExtends,
+      entitiesClassName,
       createPropsName,
       createPropsExtends,
     })
@@ -182,6 +184,7 @@ export class TSModelBuilder {
 
     const ix: TS.EntityUniqueMappedIndex = {
       type: "EntityUniqueMappedIndex",
+      name,
       propertyName,
       runtimeImport,
       baseName,
@@ -239,6 +242,7 @@ export class TSModelBuilder {
 
     const ix: TS.EntityManyMappedIndex = {
       type: "EntityManyMappedIndex",
+      name,
       propertyName,
       runtimeImport,
       baseName,
@@ -299,6 +303,7 @@ export class TSModelBuilder {
     const ix: TS.EntitySortedIndex = {
       type: "EntitySortedIndex",
       runtimeImport,
+      name,
       baseName,
       properties,
     }

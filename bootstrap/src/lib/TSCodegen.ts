@@ -104,6 +104,8 @@ export class TSCodegen {
     cg.println()
     this.generateEntityCreateProps(sourceFile, cg)
     cg.println()
+    this.generateEntitiesClass(sourceFile, cg)
+
     this.generateEntityIndexes(sourceFile, cg)
   }
 
@@ -146,6 +148,62 @@ export class TSCodegen {
     }
     cg.block(` {`, `}`, () => {
       this.generateEntityCreatePropsProperties(sourceFile, cg)
+    })
+  }
+
+  generateEntitiesClass(sourceFile: TS.EntitySourceFile, cg: Codegen) {
+    cg.block(`export class ${sourceFile.entitiesClassName} {`, `}`, () => {
+      for (const index of sourceFile.indexes) {
+        cg.println(`_${index.name}: Mutable${index.baseName} | null = null`)
+      }
+      cg.println()
+      cg.block(`constructor() {`, `}`, () => {})
+      cg.println()
+      cg.block(
+        `create(props: ${sourceFile.createPropsName}): ${sourceFile.entityClassName} {`,
+        `}`,
+        () => {
+          cg.println(`const ret = new ${sourceFile.entityClassName}(props)`)
+          cg.println(`this.addToIndexes(ret)`)
+          cg.println(`return ret`)
+        }
+      )
+
+      cg.println()
+      cg.block(`addToIndexes(e:${sourceFile.entityClassName}) {`, `}`, () => {
+        for (const index of sourceFile.indexes) {
+          cg.block(`{`, `}`, () => {
+            cg.println(`const key = ${index.baseName}ToKey(e)`)
+            cg.println(`this.${index.name}.addWithKey(e, key)`)
+          })
+        }
+        // FIXME - add to the superclass indexes
+      })
+
+      cg.println()
+      cg.block(
+        `removeFromIndexes(e:${sourceFile.entityClassName}) {`,
+        `}`,
+        () => {
+          for (const index of sourceFile.indexes) {
+            cg.block(`{`, `}`, () => {
+              cg.println(`const key = ${index.baseName}ToKey(e)`)
+              cg.println(`this.${index.name}.removeWithKey(e, key)`)
+            })
+          }
+          // FIXME - remove from the superclass indexes
+        }
+      )
+
+      for (const index of sourceFile.indexes) {
+        cg.println()
+        cg.block(`get ${index.name}(): Mutable${index.baseName} {`, `}`, () => {
+          cg.block(`if (this._${index.name} == null) {`, `}`, () => {
+            cg.println(`this._${index.name} = create${index.baseName}()`)
+          })
+          cg.println(`return this._${index.name}`)
+        })
+      }
     })
   }
 
@@ -301,7 +359,6 @@ export class TSCodegen {
 
   generateEntityIndexes(sourceFile: TS.EntitySourceFile, cg: Codegen) {
     for (const index of sourceFile.indexes) {
-      cg.println()
       this.generateEntityIndex(sourceFile, index, cg)
     }
   }
