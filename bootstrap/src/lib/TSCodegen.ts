@@ -338,14 +338,22 @@ export class TSCodegen {
     const eName = sourceFile.entityClassName
     const irt = index.runtimeImport
 
+    cg.println()
+    cg.println("// The key extracted from the entity")
     cg.print(`export type ${kName} = `)
     this.generateType(sourceFile, index.kType, cg, index.kNullable)
     cg.println()
 
+    cg.println()
+    cg.println("// The indexable key")
     cg.print(`export type ${ikName} = `)
     this.generateType(sourceFile, index.ikType, cg, index.ikNullable)
     cg.println()
 
+    cg.println()
+    cg.println(
+      "// Returns true if the key can be turned into an indexable key and included in the index"
+    )
     cg.print(`const ${baseName}IsIndexable = (k: ${kName}) => `)
     if (index.kNullable && !index.ikNullable) {
       cg.println(`k != null`)
@@ -353,6 +361,8 @@ export class TSCodegen {
       cg.println(`true`)
     }
 
+    cg.println()
+    cg.println("// Converts the key to an indexable key")
     cg.print(`const ${baseName}ToIndexableKey = (k: ${kName}):${ikName} => `)
     if (index.kNullable && !index.ikNullable) {
       cg.println(`${irt}.notNull(k)`)
@@ -360,27 +370,43 @@ export class TSCodegen {
       cg.println(`k`)
     }
 
+    cg.println()
+    cg.println("// Returns true if two keys are equal")
     cg.println(
       `const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}) => k1 === k2`
     )
 
+    cg.println()
+    cg.println("// Extracts the key from the entity")
     cg.println(
       `const ${baseName}ToKey = (e: ${eName}): ${kName} => e.${index.propertyName}`
     )
+
+    cg.println()
+    cg.println("// The configuration for the index")
     cg.println(
       `type ${baseName}Config = ${irt}.UniqueHashIndexConfig<${kName}, ${ikName}, ${eName}>`
     )
+
+    cg.println()
+    cg.println("// The index as presented to the application")
     cg.println(`type ${baseName} =`)
     cg.indent(() => {
       cg.println(`${irt}.Mapped<${ikName}, ${eName}, ${eName}>`)
       cg.println(`& ${irt}.ItemSetMutations<${eName}>`)
       // FIXME - add SortedKeys<IK, E> if the keys are sorted
     })
+
+    cg.println()
+    cg.println("// The index as used internally")
     cg.println(`type Mutable${baseName} =`)
     cg.indent(() => {
       cg.println(`${baseName}`)
       cg.println(`& ${irt}.IndexMutations<${eName}, ${kName}>`)
     })
+
+    cg.println()
+    cg.println("// The index creation function")
     cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
       cg.block(`const config:${baseName}Config = {`, `}`, () => {
         // FIXME - add name?
@@ -407,6 +433,7 @@ export class TSCodegen {
     const irt = index.runtimeImport
 
     cg.println()
+    cg.println("// The key extracted from the entity")
     cg.block(`export interface ${kName} {`, `}`, () => {
       cg.print(`key: `)
       this.generateType(sourceFile, index.kType, cg, index.kNullable)
@@ -415,6 +442,7 @@ export class TSCodegen {
     })
 
     cg.println()
+    cg.println("// The keys of the secondary indexes")
     cg.block(`export interface ${k2Name} {`, `}`, () => {
       for (const secondaryIndex of index.secondaryIndexes) {
         cg.println(`${secondaryIndex.name}: ${secondaryIndex.index.baseName}K`)
@@ -422,12 +450,16 @@ export class TSCodegen {
     })
 
     cg.println()
+    cg.println("// The indexable key")
     cg.print(`export type ${ikName} = `)
     this.generateType(sourceFile, index.ikType, cg, index.ikNullable)
     cg.println()
+    cg.println(
+      "// Returns true if the key can be turned into an indexable key and included in the index"
+    )
     cg.block(`const ${baseName}IsIndexable = (k: ${kName}) => {`, `}`, () => {
-      // the key must be indexable
       if (index.kNullable && !index.ikNullable) {
+        cg.println(`// The key must be indexable`)
         cg.block(`if (k.key == null) {`, `}`, () => {
           cg.println(`return false`)
         })
@@ -436,7 +468,7 @@ export class TSCodegen {
       if (index.secondaryIndexes.length == 0) {
         cg.println(`return true`)
       } else {
-        // at least one of the secondary indexes must be indexable
+        cg.println(`// At least one secondary index must be indexable`)
         for (const secondaryIndex of index.secondaryIndexes) {
           cg.block(
             `if (${secondaryIndex.index.baseName}IsIndexable(k.nextKey.${secondaryIndex.name})) {`,
@@ -451,6 +483,7 @@ export class TSCodegen {
     })
 
     cg.println()
+    cg.println("// Converts the key to the indexable key for this index")
     cg.print(`const ${baseName}ToIndexableKey = (k: ${kName}):${ikName} => `)
     if (index.kNullable && !index.ikNullable) {
       cg.println(`${irt}.notNull(k.key)`)
@@ -459,17 +492,21 @@ export class TSCodegen {
     }
 
     cg.println()
+    cg.println("// Returns true if two keys are equal")
     cg.println(
       `const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}) => k1 === k2`
     )
 
     cg.println()
+    cg.println("// Extracts the key from the entity")
     cg.block(
       `const ${baseName}ToKey = (e: ${eName}): ${kName} => {`,
       `}`,
       () => {
         cg.block(`return {`, `}`, () => {
+          cg.println(`// The key from this index`)
           cg.println(`key: e.${index.propertyName},`)
+          cg.println(`// The keys from the secondary indexes`)
           cg.block(`nextKey: {`, `}`, () => {
             for (const secondaryIndex of index.secondaryIndexes) {
               cg.println(
@@ -482,16 +519,54 @@ export class TSCodegen {
     )
 
     cg.println()
+    cg.println(`// Return the key for the next level of secondary indexes`)
     cg.println(`const ${baseName}GetNextKey = (key: ${kName}) => key.nextKey`)
-    cg.println()
-    cg.println(
-      `const ${baseName}CreateSecondaryIndex = (key: ${ikName}) => new ${i2Name}(key)`
-    )
-    cg.println()
 
     cg.println()
+    cg.println(`// Creates the set of secondary indexes`)
+    cg.println(
+      `const ${baseName}CreateSecondaryIndex = (key: ${ikName}) => new ${i2Name}Impl(key)`
+    )
+
+    cg.println()
+    cg.println(
+      `// The set of secondary indexes corresponding to each key in the index`
+    )
+    cg.block(`export interface ${baseName}SecondaryIndexes {`, `}`, () => {
+      for (const secondaryIndex of index.secondaryIndexes) {
+        cg.println(
+          `${secondaryIndex.name}: Mutable${secondaryIndex.index.baseName}`
+        )
+      }
+    })
+
+    cg.println()
+    cg.println(
+      `// The value corresponding to a key in the index, as exposed to the application.`
+    )
+    cg.println(
+      `// The set of secondary indexes is exposed as properties, allowing the`
+    )
+    cg.println(
+      `// application to further examine the key's Entities through those indexes.`
+    )
+    cg.println(
+      `// The value also implements ItemSet, allowing the application to perform`
+    )
+    cg.println(
+      `// basic operations on all the Entities corresponding to the key,`
+    )
+    cg.println(
+      `// including iteration, without having to consult a secondary index.`
+    )
+    cg.println(
+      `export type ${i2Name} = ${baseName}SecondaryIndexes & ${irt}.ItemSet<${eName}>`
+    )
+
+    cg.println()
+    cg.println(`// Internal implementation of ${i2Name}`)
     cg.block(
-      `export class ${i2Name} implements ${irt}.ItemSet<${eName}>, ${irt}.IndexMutations<${eName}, ${k2Name}> {`,
+      `class ${i2Name}Impl implements ${i2Name}, ${irt}.IndexMutations<${eName}, ${k2Name}> {`,
       `}`,
       () => {
         for (const secondaryIndex of index.secondaryIndexes) {
@@ -508,6 +583,7 @@ export class TSCodegen {
           }
         })
         cg.println()
+        cg.println(`// Returns the count of the largest secondary index`)
         cg.block(`get count(): ${irt}.Integer {`, `}`, () => {
           cg.println(`let ret = 0`)
           for (const secondaryIndex of index.secondaryIndexes) {
@@ -521,6 +597,7 @@ export class TSCodegen {
           cg.println(`return ret`)
         })
         cg.println()
+        cg.println(`// Returns true if all the secondary indexes are empty`)
         cg.block(`get isEmpty(): boolean {`, `}`, () => {
           for (const secondaryIndex of index.secondaryIndexes) {
             cg.block(`if (this.${secondaryIndex.name}.isEmpty) {`, `}`, () => {
@@ -530,6 +607,7 @@ export class TSCodegen {
           cg.println(`return true`)
         })
         cg.println()
+        cg.println(`// Returns true if any secondary index contains the entity`)
         cg.block(`has(e: ${eName}): boolean {`, `}`, () => {
           for (const secondaryIndex of index.secondaryIndexes) {
             cg.block(`if (this.${secondaryIndex.name}.has(e)) {`, `}`, () => {
@@ -538,6 +616,17 @@ export class TSCodegen {
           }
           cg.println(`return false`)
         })
+        cg.println()
+        cg.println(
+          `// Returns an iterator over the first of the secondary indexes`
+        )
+        cg.block(`[Symbol.iterator](): Iterator<${eName}> {`, `}`, () => {
+          const secondaryIndex = index.secondaryIndexes[0]
+          cg.println(`return this.${secondaryIndex.name}[Symbol.iterator]()`)
+        })
+        cg.println()
+        cg.println(`//-------------------------------------`)
+        cg.println(`// Internal methods used by the indexes`)
         cg.println()
         cg.block(
           `addWithKey(e: ${eName}, key: ${k2Name}): number {`,
@@ -595,31 +684,33 @@ export class TSCodegen {
             cg.println(`return ret`)
           }
         )
-        cg.println()
-        cg.block(`[Symbol.iterator](): Iterator<${eName}> {`, `}`, () => {
-          const secondaryIndex = index.secondaryIndexes[0]
-          cg.println(`return this.${secondaryIndex.name}[Symbol.iterator]()`)
-        })
       }
     )
 
     cg.println()
+    cg.println("// The configuration for the index")
     cg.println(
-      `type ${baseName}Config = ${irt}.ManyHashIndexConfig<${eName}, ${kName}, ${ikName}, ${k2Name}, ${i2Name}>`
+      `type ${baseName}Config = ${irt}.ManyHashIndexConfig<${eName}, ${kName}, ${ikName}, ${k2Name}, ${i2Name}Impl>`
     )
+
     cg.println()
+    cg.println("// The index as presented to the application")
     cg.println(`type ${baseName} =`)
     cg.indent(() => {
       cg.println(`${irt}.Mapped<${ikName}, ${i2Name}, ${eName}>`)
       cg.println(`& ${irt}.ItemSetMutations<${eName}>`)
     })
+
     cg.println()
+    cg.println("// The index as used internally")
     cg.println(`type Mutable${baseName} =`)
     cg.indent(() => {
       cg.println(`${baseName}`)
       cg.println(`& ${irt}.IndexMutations<${eName}, ${kName}>`)
     })
+
     cg.println()
+    cg.println("// The index creation function")
     cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
       cg.block(`const config:${baseName}Config = {`, `}`, () => {
         // FIXME - add name?
@@ -650,6 +741,8 @@ export class TSCodegen {
     const eName = sourceFile.entityClassName
     const irt = index.runtimeImport
 
+    cg.println()
+    cg.println("// The key extracted from the entity")
     cg.block(`export interface ${kName} {`, `}`, () => {
       for (const p of index.properties) {
         cg.print(`${p.propertyName}: `)
@@ -658,6 +751,8 @@ export class TSCodegen {
       }
     })
 
+    cg.println()
+    cg.println("// The indexable key")
     cg.block(`export interface ${ikName} {`, `}`, () => {
       for (const p of index.properties) {
         cg.print(`${p.propertyName}: `)
@@ -666,6 +761,10 @@ export class TSCodegen {
       }
     })
 
+    cg.println()
+    cg.println(
+      "// Returns true if the key can be turned into an indexable key and included in the index"
+    )
     cg.block(`const ${baseName}IsIndexable = (k: ${kName}) => {`, `}`, () => {
       for (const p of index.properties) {
         if (p.kNullable && !p.ikNullable) {
@@ -677,6 +776,8 @@ export class TSCodegen {
       cg.println(`return true`)
     })
 
+    cg.println()
+    cg.println("// Converts the key to an indexable key")
     cg.block(
       `const ${baseName}ToIndexableKey = (k: ${kName}):${ikName} => {`,
       `}`,
@@ -694,6 +795,8 @@ export class TSCodegen {
       }
     )
 
+    cg.println()
+    cg.println("// Returns true if two keys are equal")
     cg.block(
       `const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}): boolean => {`,
       `}`,
@@ -711,6 +814,8 @@ export class TSCodegen {
       }
     )
 
+    cg.println()
+    cg.println("// Extracts the key from the entity")
     cg.block(
       `const ${baseName}ToKey = (e: ${eName}): ${kName} => {`,
       `}`,
@@ -723,6 +828,8 @@ export class TSCodegen {
       }
     )
 
+    cg.println()
+    cg.println("// Compares two keys for sort ordering")
     cg.block(
       `const ${baseName}Compare = (k1: ${ikName}, k2: ${ikName}): ${irt}.SortKeyOrdering => {`,
       `}`,
@@ -744,19 +851,30 @@ export class TSCodegen {
       }
     )
 
+    cg.println()
+    cg.println("// The configuration for the index")
     cg.println(
       `type ${baseName}Config = ${irt}.SortIndexConfig<${kName}, ${ikName}, ${eName}>`
     )
+
+    cg.println()
+    cg.println("// The index as presented to the application")
     cg.println(`type ${baseName} =`)
     cg.indent(() => {
       cg.println(`${irt}.Sorted<${ikName}, ${eName}>`)
       cg.println(`& ${irt}.ItemSetMutations<${eName}>`)
     })
+
+    cg.println()
+    cg.println("// The index as used internally")
     cg.println(`type Mutable${baseName} =`)
     cg.indent(() => {
       cg.println(`${baseName}`)
       cg.println(`& ${irt}.IndexMutations<${eName}, ${kName}>`)
     })
+
+    cg.println()
+    cg.println("// The index creation function")
     cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
       cg.block(`const config:${baseName}Config = {`, `}`, () => {
         // FIXME - add name?
