@@ -239,6 +239,60 @@ export class DomainIndexDomainExport {
 }
 
 //--------------------------------------------------
+// DomainEntitiesSourceFile
+
+export interface DomainEntitiesSourceFileProps extends SourceFileProps {}
+
+export class DomainEntitiesSourceFile extends SourceFile {
+  entitiesClasses: Array<DomainEntitiesClass> = []
+  domains: Array<DomainEntitiesDomain> = []
+
+  constructor(public props: DomainEntitiesSourceFileProps) {
+    super(props)
+  }
+}
+
+//--------------------------------------------------
+// DomainEntitiesClass
+
+export interface DomainEntitiesClassProps {
+  name: string
+  entitiesClassName: string
+}
+
+export class DomainEntitiesClass {
+  constructor(public props: DomainEntitiesClassProps) {}
+
+  get name() {
+    return this.props.name
+  }
+
+  get entitiesClassName() {
+    return this.props.entitiesClassName
+  }
+}
+
+//--------------------------------------------------
+// DomainEntitiesDomain
+
+export interface DomainEntitiesDomainProps {
+  name: string
+  domainEntitiesClassName: string
+}
+
+export class DomainEntitiesDomain {
+  constructor(public props: DomainEntitiesDomainProps) {}
+
+  get name() {
+    return this.props.name
+  }
+
+  get domainEntitiesClassName() {
+    return this.props.domainEntitiesClassName
+  }
+}
+
+//--------------------------------------------------
 // ModelIndexSourceFile
 
 export interface ModelIndexSourceFileProps extends SourceFileProps {}
@@ -246,6 +300,23 @@ export interface ModelIndexSourceFileProps extends SourceFileProps {}
 export class ModelIndexSourceFile extends SourceFile {
   constructor(public props: ModelIndexSourceFileProps) {
     super(props)
+  }
+}
+
+//--------------------------------------------------
+// ModelSourceFile
+
+export interface ModelSourceFileProps extends SourceFileProps {
+  domainEntitiesClassName: string
+}
+
+export class ModelSourceFile extends SourceFile {
+  constructor(public props: ModelSourceFileProps) {
+    super(props)
+  }
+
+  get domainEntitiesClassName() {
+    return this.props.domainEntitiesClassName
   }
 }
 

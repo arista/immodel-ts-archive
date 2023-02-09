@@ -13,7 +13,9 @@ export class TSModelBuilder {
   build(): TS.Model {
     this.buildEntitySourceFiles()
     this.buildDomainIndexSourceFiles()
+    this.buildDomainEntitiesSourceFiles()
     this.buildModelIndexFile()
+    this.buildModelSourceFile()
     return this.model
   }
 
@@ -350,7 +352,7 @@ export class TSModelBuilder {
 
       const entityNames = domain.entities.map((e) => e.simpleName)
       const sortedEntityNames = [...entityNames]
-      for (const entityName of entityNames) {
+      for (const entityName of sortedEntityNames) {
         const entity = domain.entityBySimpleName.get(entityName)
         if (entity != null) {
           const name = entity.simpleName
@@ -362,7 +364,7 @@ export class TSModelBuilder {
 
       const domainNames = domain.domains.map((e) => e.simpleName)
       const sortedDomainNames = [...domainNames]
-      for (const domainName of domainNames) {
+      for (const domainName of sortedDomainNames) {
         const childDomain = domain.domainBySimpleName.get(domainName)
         if (childDomain != null && !childDomain.empty) {
           const name = childDomain.simpleName
@@ -374,12 +376,81 @@ export class TSModelBuilder {
     }
   }
 
+  buildDomainEntitiesSourceFiles() {
+    this.buildDomainEntitiesSourceFile(this.src.topLevelDomain)
+    for (const domain of this.src.allDomains) {
+      this.buildDomainEntitiesSourceFile(domain)
+    }
+  }
+
+  buildDomainEntitiesSourceFile(domain: HM.Domain) {
+    const imports = new TS.SourceFileImports()
+    const file = `entities/${[
+      ...this.fullNameToParts(domain.fullName),
+      `DomainEntities.ts`,
+    ].join("/")}`
+    const f = new TS.DomainEntitiesSourceFile({imports, file})
+    this.model.sourceFiles.push(f)
+
+    const entityNames = domain.entities.map((e) => e.simpleName)
+    const sortedEntityNames = [...entityNames]
+    for (const entityName of sortedEntityNames) {
+      const entity = domain.entityBySimpleName.get(entityName)
+      if (entity != null) {
+        const name = entity.simpleName
+        const importSource = this.entityImportSource(entity, file)
+        const entitiesClassName = imports.importFromSource(
+          importSource,
+          `${name}Entities`
+        )
+        f.entitiesClasses.push(
+          new TS.DomainEntitiesClass({name, entitiesClassName})
+        )
+      }
+    }
+
+    const domainNames = domain.domains.map((e) => e.simpleName)
+    const sortedDomainNames = [...domainNames]
+    for (const domainName of sortedDomainNames) {
+      const childDomain = domain.domainBySimpleName.get(domainName)
+      if (childDomain != null && !childDomain.empty) {
+        const name = childDomain.simpleName
+        const importSource = `./${name}/index`
+        const domainEntitiesClassName = imports.importFromSource(
+          importSource,
+          `DomainEntities`,
+          `${name}DomainEntities`
+        )
+        const e = new TS.DomainEntitiesDomain({name, domainEntitiesClassName})
+        f.domains.push(e)
+      }
+    }
+  }
+
   buildModelIndexFile() {
     const imports = new TS.SourceFileImports()
     const file = `index.ts`
     const sf = new TS.ModelIndexSourceFile({
       imports,
       file,
+    })
+    this.model.sourceFiles.push(sf)
+  }
+
+  buildModelSourceFile() {
+    const imports = new TS.SourceFileImports()
+    const file = `Model.ts`
+
+    const importSource = `./entities/index`
+    const domainEntitiesClassName = imports.importFromSource(
+      importSource,
+      `DomainEntities`
+    )
+
+    const sf = new TS.ModelSourceFile({
+      imports,
+      file,
+      domainEntitiesClassName,
     })
     this.model.sourceFiles.push(sf)
   }

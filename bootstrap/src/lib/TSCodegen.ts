@@ -42,6 +42,10 @@ export class TSCodegen {
       this.generateDomainIndexSourceFile(sourceFile, cg)
     } else if (sourceFile instanceof TS.ModelIndexSourceFile) {
       this.generateModelIndexSourceFile(sourceFile, cg)
+    } else if (sourceFile instanceof TS.DomainEntitiesSourceFile) {
+      this.generateDomainEntitiesSourceFile(sourceFile, cg)
+    } else if (sourceFile instanceof TS.ModelSourceFile) {
+      this.generateModelSourceFile(sourceFile, cg)
     }
   }
 
@@ -357,6 +361,8 @@ export class TSCodegen {
     for (const e of sourceFile.domainExports) {
       cg.println(`export * as ${e.name} from "${e.source}"`)
     }
+    cg.println()
+    cg.println(`export * from "./DomainEntities"`)
   }
 
   generateEntityIndexes(sourceFile: TS.EntitySourceFile, cg: Codegen) {
@@ -952,5 +958,79 @@ export class TSCodegen {
     cg: Codegen
   ) {
     cg.println(`export * from "./entities/index"`)
+    cg.println(`export * from "./Model"`)
+  }
+
+  generateDomainEntitiesSourceFile(
+    sourceFile: TS.DomainEntitiesSourceFile,
+    cg: Codegen
+  ) {
+    cg.block(`export class DomainEntities {`, `}`, () => {
+      for (const entitiesClass of sourceFile.entitiesClasses) {
+        cg.println(
+          `_${entitiesClass.name}: ${entitiesClass.entitiesClassName} | null = null`
+        )
+      }
+      for (const domain of sourceFile.domains) {
+        cg.println(
+          `_${domain.name}: ${domain.domainEntitiesClassName} | null = null`
+        )
+      }
+      cg.println()
+      cg.block(`constructor() {`, `}`, () => {})
+      for (const entitiesClass of sourceFile.entitiesClasses) {
+        cg.println()
+        cg.block(
+          `get ${entitiesClass.name}(): ${entitiesClass.entitiesClassName} {`,
+          `}`,
+          () => {
+            cg.block(`if (this._${entitiesClass.name} == null) {`, `}`, () => {
+              cg.println(
+                `this._${entitiesClass.name} = new ${entitiesClass.entitiesClassName}()`
+              )
+            })
+            cg.println(`return this._${entitiesClass.name}`)
+          }
+        )
+      }
+      for (const domain of sourceFile.domains) {
+        cg.println()
+        cg.block(
+          `get ${domain.name}(): ${domain.domainEntitiesClassName} {`,
+          `}`,
+          () => {
+            cg.block(`if (this._${domain.name} == null) {`, `}`, () => {
+              cg.println(
+                `this._${domain.name} = new ${domain.domainEntitiesClassName}()`
+              )
+            })
+            cg.println(`return this._${domain.name}`)
+          }
+        )
+      }
+    })
+  }
+
+  generateModelSourceFile(sourceFile: TS.ModelSourceFile, cg: Codegen) {
+    cg.block(`export class Model {`, `}`, () => {
+      cg.println(
+        `_entities: ${sourceFile.domainEntitiesClassName} | null = null`
+      )
+      cg.println()
+      cg.block(`constructor() {`, `}`, () => {})
+      cg.println()
+      cg.block(
+        `get entities():${sourceFile.domainEntitiesClassName} {`,
+        `}`,
+        () => {
+          cg.block(`if (this._entities == null) {`, `}`, () => {
+            cg.println(
+              `this._entities = new ${sourceFile.domainEntitiesClassName}()`
+            )
+          })
+          cg.println(`return this._entities`)
+        }
+      )
+    })
   }
 }
