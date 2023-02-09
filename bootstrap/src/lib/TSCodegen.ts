@@ -40,6 +40,8 @@ export class TSCodegen {
       this.generateEntitySourceFile(sourceFile, cg)
     } else if (sourceFile instanceof TS.DomainIndexSourceFile) {
       this.generateDomainIndexSourceFile(sourceFile, cg)
+    } else if (sourceFile instanceof TS.ModelIndexSourceFile) {
+      this.generateModelIndexSourceFile(sourceFile, cg)
     }
   }
 
@@ -943,5 +945,12 @@ export class TSCodegen {
       })
       cg.println(`return ${irt}.createSortIndex(config)`)
     })
+  }
+
+  generateModelIndexSourceFile(
+    sourceFile: TS.ModelIndexSourceFile,
+    cg: Codegen
+  ) {
+    cg.println(`export * from "./entities/index"`)
   }
 }

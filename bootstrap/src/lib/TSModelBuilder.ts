@@ -13,6 +13,7 @@ export class TSModelBuilder {
   build(): TS.Model {
     this.buildEntitySourceFiles()
     this.buildDomainIndexSourceFiles()
+    this.buildModelIndexFile()
     return this.model
   }
 
@@ -28,7 +29,7 @@ export class TSModelBuilder {
     const fileParts = file.split("/")
     const fileDirParts = fileParts.slice(0, fileParts.length - 1)
 
-    const entityParts = entity.fullName.split(".")
+    const entityParts = ["entities", ...entity.fullName.split(".")]
 
     // See how many parts are in common
     let i = 0
@@ -63,7 +64,9 @@ export class TSModelBuilder {
 
   buildEntitySourceFile(entity: HM.Entity) {
     const imports = new TS.SourceFileImports()
-    const file = `${this.fullNameToParts(entity.fullName).join("/")}.ts`
+    const file = `entities/${this.fullNameToParts(entity.fullName).join(
+      "/"
+    )}.ts`
     const entityClassName = `${entity.simpleName}`
     let entityClassExtends: string | null = null
     const createPropsName = `${entityClassName}CreateProps`
@@ -338,9 +341,10 @@ export class TSModelBuilder {
   buildDomainIndexSourceFile(domain: HM.Domain) {
     if (!domain.empty) {
       const imports = new TS.SourceFileImports()
-      const file = [...this.fullNameToParts(domain.fullName), `index.ts`].join(
-        "/"
-      )
+      const file = `entities/${[
+        ...this.fullNameToParts(domain.fullName),
+        `index.ts`,
+      ].join("/")}`
       const f = new TS.DomainIndexSourceFile({imports, file})
       this.model.sourceFiles.push(f)
 
@@ -368,5 +372,15 @@ export class TSModelBuilder {
         }
       }
     }
+  }
+
+  buildModelIndexFile() {
+    const imports = new TS.SourceFileImports()
+    const file = `index.ts`
+    const sf = new TS.ModelIndexSourceFile({
+      imports,
+      file,
+    })
+    this.model.sourceFiles.push(sf)
   }
 }

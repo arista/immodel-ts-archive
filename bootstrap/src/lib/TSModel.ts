@@ -239,6 +239,17 @@ export class DomainIndexDomainExport {
 }
 
 //--------------------------------------------------
+// ModelIndexSourceFile
+
+export interface ModelIndexSourceFileProps extends SourceFileProps {}
+
+export class ModelIndexSourceFile extends SourceFile {
+  constructor(public props: ModelIndexSourceFileProps) {
+    super(props)
+  }
+}
+
+//--------------------------------------------------
 // EntityIndex
 
 export type EntityIndex =
