@@ -38,7 +38,6 @@ describe("ManyHashIndexImpl", () => {
     Key,
     IHashKey,
     SortKey,
-    ISortKey,
     Index2
   >
   let notifications!: Array<string>

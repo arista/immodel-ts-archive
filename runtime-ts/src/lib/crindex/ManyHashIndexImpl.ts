@@ -30,7 +30,6 @@ import {NestedIterator} from "./NestedIterator"
 //   K - the type of the potentially indexable hash key
 //   IK - the type of the indexable hash key
 //   K2 - the type of the potentially indexable hash key for the next level of index
-//   IK2 - the type of the indexable hash key for the next level of index
 //   I2 - the type of the next level of index
 //   C - the config type passed to the subclass constructor
 //
@@ -43,10 +42,9 @@ export function createManyHashIndex<
   K,
   IK,
   K2,
-  IK2,
   I2 extends SecondaryIndex<E, K2>
 >(
-  config: ManyHashIndexConfig<E, K, IK, K2, IK2, I2>
+  config: ManyHashIndexConfig<E, K, IK, K2, I2>
 ): Mapped<IK, I2, E> &
   IndexMutations<E, K> &
   SortedKeys<IK, I2> &
@@ -59,19 +57,18 @@ export class ManyHashIndexImpl<
     K,
     IK,
     K2,
-    IK2,
     I2 extends SecondaryIndex<E, K2>
   >
-  extends HashIndexImpl<E, K, IK, ManyHashIndexConfig<E, K, IK, K2, IK2, I2>>
+  extends HashIndexImpl<E, K, IK, ManyHashIndexConfig<E, K, IK, K2, I2>>
   implements
     Mapped<IK, I2, E>,
     IndexMutations<E, K>,
     SortedKeys<IK, I2>,
     ItemSetMutations<E>
 {
-  _entries: Map<IK, ManyHashIndexEntry<E, IK, K2, IK2, I2>> = new Map()
+  _entries: Map<IK, ManyHashIndexEntry<E, IK, K2, I2>> = new Map()
 
-  constructor(config: ManyHashIndexConfig<E, K, IK, K2, IK2, I2>) {
+  constructor(config: ManyHashIndexConfig<E, K, IK, K2, I2>) {
     super(config)
   }
 
@@ -93,7 +90,7 @@ export class ManyHashIndexImpl<
     return entry
   }
 
-  removeEntryIfEmpty(entry: ManyHashIndexEntry<E, IK, K2, IK2, I2>, key: IK) {
+  removeEntryIfEmpty(entry: ManyHashIndexEntry<E, IK, K2, I2>, key: IK) {
     if (entry.secondaryIndex == null || entry.secondaryIndex.isEmpty) {
       entry.contentChanged()
       this._entries.delete(key)
@@ -110,7 +107,7 @@ export class ManyHashIndexImpl<
   ) {
     const dependencyTracker = this.config.dependencyTracker
     const name = this.name != null ? `${this.name}.${key}` : null
-    const entry = new ManyHashIndexEntry<E, IK, K2, IK2, I2>({
+    const entry = new ManyHashIndexEntry<E, IK, K2, I2>({
       name,
       key,
       secondaryIndex,
@@ -125,7 +122,7 @@ export class ManyHashIndexImpl<
 
   getOrCreateSecondaryIndex(
     key: IK,
-    entry: ManyHashIndexEntry<E, IK, K2, IK2, I2>
+    entry: ManyHashIndexEntry<E, IK, K2, I2>
   ): I2 {
     const si = entry.secondaryIndex
     if (si != null) {
@@ -138,7 +135,7 @@ export class ManyHashIndexImpl<
     }
   }
 
-  getEntryForRead(key: IK): ManyHashIndexEntry<E, IK, K2, IK2, I2> | null {
+  getEntryForRead(key: IK): ManyHashIndexEntry<E, IK, K2, I2> | null {
     const entry = this._entries.get(key)
     if (entry != null) {
       entry.contentAccessed()
@@ -158,7 +155,7 @@ export class ManyHashIndexImpl<
     }
   }
 
-  isEmptyEntry(entry: ManyHashIndexEntry<E, IK, K2, IK2, I2> | null): boolean {
+  isEmptyEntry(entry: ManyHashIndexEntry<E, IK, K2, I2> | null): boolean {
     return (
       entry == null ||
       entry.secondaryIndex == null ||
@@ -298,7 +295,6 @@ interface ManyHashIndexEntryConfig<
   E,
   IK,
   K2,
-  IK2,
   I2 extends SecondaryIndex<E, K2>
 > {
   name: string | null
@@ -316,10 +312,9 @@ export class ManyHashIndexEntry<
   E,
   IK,
   K2,
-  IK2,
   I2 extends SecondaryIndex<E, K2>
 > {
-  constructor(public config: ManyHashIndexEntryConfig<E, IK, K2, IK2, I2>) {}
+  constructor(public config: ManyHashIndexEntryConfig<E, IK, K2, I2>) {}
 
   get secondaryIndex() {
     return this.config.secondaryIndex

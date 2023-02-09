@@ -11,7 +11,6 @@ import {IndexMutations} from "./IndexMutations"
 //   K - the type of the potentially indexable hash key
 //   IK - the type of the indexable hash key
 //   K2 - the type of the potentially indexable hash key for the next level of index
-//   IK2 - the type of the indexable hash key for the next level of index
 //   I2 - the type of the next level of index
 //   C - the config type passed to the subclass constructor
 //
@@ -41,7 +40,6 @@ export interface ManyHashIndexConfig<
   K,
   IK,
   K2,
-  IK2,
   I2 extends SecondaryIndex<E, K2>
 > extends HashIndexConfig<K, IK, E> {
   createSecondaryIndex: (key: IK) => I2

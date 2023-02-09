@@ -13,14 +13,14 @@ export interface SimpleManyHashIndexConfig<
   nextIndex: () => I2
 }
 
-export class SimpleManyHashIndex<E, IK, K2, IK2, I2 extends SimpleIndex<E, K2>>
-  extends ManyHashIndexImpl<E, CompoundKey<IK, K2>, IK, K2, IK2, I2>
+export class SimpleManyHashIndex<E, IK, K2, I2 extends SimpleIndex<E, K2>>
+  extends ManyHashIndexImpl<E, CompoundKey<IK, K2>, IK, K2, I2>
   implements SimpleIndex<E, CompoundKey<IK, K2>>
 {
   sampleNextIndex: I2
 
   constructor(public cfg: SimpleManyHashIndexConfig<E, IK, K2, I2>) {
-    super(new Config<E, IK, K2, IK2, I2>(cfg, (e) => this.toKey(e)))
+    super(new Config<E, IK, K2, I2>(cfg, (e) => this.toKey(e)))
     this.sampleNextIndex = this.cfg.nextIndex()
   }
 
@@ -49,8 +49,8 @@ export class SimpleManyHashIndex<E, IK, K2, IK2, I2 extends SimpleIndex<E, K2>>
   }
 }
 
-class Config<E, IK, K2, IK2, I2 extends SimpleIndex<E, K2>>
-  implements ManyHashIndexConfig<E, CompoundKey<IK, K2>, IK, K2, IK2, I2>
+class Config<E, IK, K2, I2 extends SimpleIndex<E, K2>>
+  implements ManyHashIndexConfig<E, CompoundKey<IK, K2>, IK, K2, I2>
 {
   constructor(
     public cfg: SimpleManyHashIndexConfig<E, IK, K2, I2>,

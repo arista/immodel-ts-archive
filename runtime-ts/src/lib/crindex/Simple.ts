@@ -20,10 +20,10 @@ export function uniqueHashIndex<E, IK>(
   })
 }
 
-export function manyHashIndex<E, IK, K2, IK2, I2 extends SimpleIndex<E, K2>>(
+export function manyHashIndex<E, IK, K2, I2 extends SimpleIndex<E, K2>>(
   toKey: (obj: E) => IK,
   nextIndex: () => I2
-): SimpleManyHashIndex<E, IK, K2, IK2, I2> {
+): SimpleManyHashIndex<E, IK, K2, I2> {
   return new SimpleManyHashIndex({
     toKey,
     nextIndex,
