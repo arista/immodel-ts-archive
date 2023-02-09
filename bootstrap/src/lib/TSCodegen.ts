@@ -414,7 +414,7 @@ export class TSCodegen {
     const kName = `${baseName}K`
     const ikName = `${baseName}IK`
     const k2Name = `${baseName}K2`
-    const ik2Name = `${baseName}IK2`
+    const i2Name = `${baseName}Value`
     const eName = sourceFile.entityClassName
     const irt = index.runtimeImport
 
@@ -432,9 +432,7 @@ export class TSCodegen {
     cg.println(`export interface ${k2Name} {`)
     cg.indent(() => {
       for (const secondaryIndex of index.secondaryIndexes) {
-        cg.println(
-          `${secondaryIndex.name}: ${secondaryIndex.index.baseName}K`
-        )
+        cg.println(`${secondaryIndex.name}: ${secondaryIndex.index.baseName}K`)
       }
     })
     cg.println(`}`)
@@ -442,22 +440,6 @@ export class TSCodegen {
     cg.println("")
     cg.print(`export type ${ikName} = `)
     this.generateType(sourceFile, index.ikType, cg, index.ikNullable)
-    cg.println(``)
-
-    cg.println("")
-    cg.println(`export interface ${ik2Name} {`)
-    cg.indent(() => {
-      for (const secondaryIndex of index.secondaryIndexes) {
-        cg.println(
-          `_${secondaryIndex.name}Indexable: boolean`
-        )
-        cg.println(
-          `${secondaryIndex.name}: ${secondaryIndex.index.baseName}IK | null`
-        )
-      }
-    })
-    cg.println(`}`)
-
     cg.println(``)
     cg.println(`const ${baseName}IsIndexable = (k: ${kName}) => {`)
     cg.indent(() => {
@@ -503,12 +485,12 @@ export class TSCodegen {
 
     cg.println("")
     cg.println(`const ${baseName}ToKey = (e: ${eName}): ${kName} => {`)
-    cg.indent(()=>{
+    cg.indent(() => {
       cg.println(`return {`)
-      cg.indent(()=>{
+      cg.indent(() => {
         cg.println(`key: e.${index.propertyName},`)
         cg.println(`nextKey: {`)
-        cg.indent(()=>{
+        cg.indent(() => {
           for (const secondaryIndex of index.secondaryIndexes) {
             cg.println(
               `${secondaryIndex.name}: ${secondaryIndex.index.baseName}ToKey(e),`
@@ -522,16 +504,26 @@ export class TSCodegen {
     cg.println(`}`)
 
     cg.println("")
-    cg.println(`export class ${baseName}Value implements ${irt}.ItemSet<${eName}>, ${irt}.IndexMutations<${eName}, ${k2Name}> {`)
-    cg.indent(()=>{
+    cg.println(`const ${baseName}GetNextKey = (key: ${kName}) => key.nextKey`)
+    cg.println(``)
+    cg.println(
+      `const ${baseName}CreateSecondaryIndex = (key: ${ikName}) => new ${i2Name}(key)`
+    )
+    cg.println(``)
+
+    cg.println("")
+    cg.println(
+      `export class ${i2Name} implements ${irt}.ItemSet<${eName}>, ${irt}.IndexMutations<${eName}, ${k2Name}> {`
+    )
+    cg.indent(() => {
       for (const secondaryIndex of index.secondaryIndexes) {
         cg.println(
           `${secondaryIndex.name}: Mutable${secondaryIndex.index.baseName}`
         )
       }
       cg.println(``)
-      cg.println(`constructor() {`)
-      cg.indent(()=>{
+      cg.println(`constructor(public key: ${ikName}) {`)
+      cg.indent(() => {
         for (const secondaryIndex of index.secondaryIndexes) {
           cg.println(
             `this.${secondaryIndex.name} = create${secondaryIndex.index.baseName}()`
@@ -541,14 +533,14 @@ export class TSCodegen {
       cg.println(`}`)
       cg.println(``)
       cg.println(`get count(): ${irt}.Integer {`)
-      cg.indent(()=>{
+      cg.indent(() => {
         cg.println(`let ret = 0`)
         for (const secondaryIndex of index.secondaryIndexes) {
           cg.println(`{`)
-          cg.indent(()=>{
+          cg.indent(() => {
             cg.println(`const count = this.${secondaryIndex.name}.count`)
             cg.println(`if (count > ret) {`)
-            cg.indent(()=>{
+            cg.indent(() => {
               cg.println(`ret = count`)
             })
             cg.println(`}`)
@@ -560,10 +552,10 @@ export class TSCodegen {
       cg.println(`}`)
       cg.println(``)
       cg.println(`get isEmpty(): boolean {`)
-      cg.indent(()=>{
+      cg.indent(() => {
         for (const secondaryIndex of index.secondaryIndexes) {
           cg.println(`if (this.${secondaryIndex.name}.isEmpty) {`)
-          cg.indent(()=>{
+          cg.indent(() => {
             cg.println(`return false`)
           })
           cg.println(`}`)
@@ -573,10 +565,10 @@ export class TSCodegen {
       cg.println(`}`)
       cg.println(``)
       cg.println(`has(e: ${eName}): boolean {`)
-      cg.indent(()=>{
+      cg.indent(() => {
         for (const secondaryIndex of index.secondaryIndexes) {
           cg.println(`if (this.${secondaryIndex.name}.has(e)) {`)
-          cg.indent(()=>{
+          cg.indent(() => {
             cg.println(`return true`)
           })
           cg.println(`}`)
@@ -586,14 +578,16 @@ export class TSCodegen {
       cg.println(`}`)
       cg.println(``)
       cg.println(`addWithKey(e: ${eName}, key: ${k2Name}): number {`)
-      cg.indent(()=>{
+      cg.indent(() => {
         cg.println(`let ret = 0`)
         for (const secondaryIndex of index.secondaryIndexes) {
           cg.println(`{`)
-          cg.indent(()=>{
-            cg.println(`const result = this.${secondaryIndex.name}.addWithKey(e, key.${secondaryIndex.name})`)
+          cg.indent(() => {
+            cg.println(
+              `const result = this.${secondaryIndex.name}.addWithKey(e, key.${secondaryIndex.name})`
+            )
             cg.println(`if (result != 0) {`)
-            cg.indent(()=>{
+            cg.indent(() => {
               cg.println(`ret = result`)
             })
             cg.println(`}`)
@@ -605,14 +599,16 @@ export class TSCodegen {
       cg.println(`}`)
       cg.println(``)
       cg.println(`removeWithKey(e: ${eName}, key: ${k2Name}): number {`)
-      cg.indent(()=>{
+      cg.indent(() => {
         cg.println(`let ret = 0`)
         for (const secondaryIndex of index.secondaryIndexes) {
           cg.println(`{`)
-          cg.indent(()=>{
-            cg.println(`const result = this.${secondaryIndex.name}.removeWithKey(e, key.${secondaryIndex.name})`)
+          cg.indent(() => {
+            cg.println(
+              `const result = this.${secondaryIndex.name}.removeWithKey(e, key.${secondaryIndex.name})`
+            )
             cg.println(`if (result != 0) {`)
-            cg.indent(()=>{
+            cg.indent(() => {
               cg.println(`ret = result`)
             })
             cg.println(`}`)
@@ -623,15 +619,19 @@ export class TSCodegen {
       })
       cg.println(`}`)
       cg.println(``)
-      cg.println(`keyChanged(e: ${eName}, oldKey: ${k2Name}, newKey: ${k2Name}): number {`)
-      cg.indent(()=>{
+      cg.println(
+        `keyChanged(e: ${eName}, oldKey: ${k2Name}, newKey: ${k2Name}): number {`
+      )
+      cg.indent(() => {
         cg.println(`let ret = 0`)
         for (const secondaryIndex of index.secondaryIndexes) {
           cg.println(`{`)
-          cg.indent(()=>{
-            cg.println(`const result = this.${secondaryIndex.name}.keyChanged(e, oldKey.${secondaryIndex.name}, newKey.${secondaryIndex.name})`)
+          cg.indent(() => {
+            cg.println(
+              `const result = this.${secondaryIndex.name}.keyChanged(e, oldKey.${secondaryIndex.name}, newKey.${secondaryIndex.name})`
+            )
             cg.println(`if (result != 0) {`)
-            cg.indent(()=>{
+            cg.indent(() => {
               cg.println(`ret = result`)
             })
             cg.println(`}`)
@@ -643,17 +643,49 @@ export class TSCodegen {
       cg.println(`}`)
       cg.println(``)
       cg.println(`[Symbol.iterator](): Iterator<${eName}> {`)
-      cg.indent(()=>{
+      cg.indent(() => {
         const secondaryIndex = index.secondaryIndexes[0]
         cg.println(`return this.${secondaryIndex.name}[Symbol.iterator]()`)
       })
       cg.println(`}`)
     })
     cg.println(`}`)
+    cg.println(``)
+    cg.println(
+      `type ${baseName}Config = ${irt}.ManyHashIndexConfig<${eName}, ${kName}, ${ikName}, ${k2Name}, ${i2Name}>`
+    )
+    cg.println(``)
+    cg.println(`type ${baseName} =`)
+    cg.indent(() => {
+      cg.println(`${irt}.Mapped<${ikName}, ${i2Name}, ${eName}>`)
+      cg.println(`& ${irt}.ItemSetMutations<${eName}>`)
+    })
+    cg.println(``)
+    cg.println(`type Mutable${baseName} =`)
+    cg.indent(() => {
+      cg.println(`${baseName}`)
+      cg.println(`& ${irt}.IndexMutations<${eName}, ${kName}>`)
+    })
+    cg.println(``)
+    cg.println(`function create${baseName}():Mutable${baseName} {`)
+    cg.indent(() => {
+      cg.println(`const config:${baseName}Config = {`)
+      cg.indent(() => {
+        // FIXME - add name?
+        cg.println(`isIndexable: ${baseName}IsIndexable,`)
+        cg.println(`toIndexableKey: ${baseName}ToIndexableKey,`)
+        cg.println(`keysEqual: ${baseName}KeysEqual,`)
+        cg.println(`toKey: ${baseName}ToKey,`)
+        cg.println(`createSecondaryIndex: ${baseName}CreateSecondaryIndex,`)
+        cg.println(`getNextKey: ${baseName}GetNextKey,`)
+      })
+      cg.println(`}`)
+      cg.println(`return ${irt}.createManyHashIndex(config)`)
+    })
+    cg.println(`}`)
 
     // Recursively generate the secondary indexes
     for (const secondaryIndex of index.secondaryIndexes) {
-      cg.println(``)
       this.generateEntityIndex(sourceFile, secondaryIndex.index, cg)
     }
   }
