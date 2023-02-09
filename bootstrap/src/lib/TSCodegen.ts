@@ -482,6 +482,26 @@ export class TSCodegen {
       `const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}) => k1 === k2`
     )
 
+    cg.println("")
+    cg.println(`const ${baseName}ToKey = (e: ${eName}): ${kName} => {`)
+    cg.indent(()=>{
+      cg.println(`return {`)
+      cg.indent(()=>{
+        cg.println(`key: e.${index.propertyName},`)
+        cg.println(`nextKey: {`)
+        cg.indent(()=>{
+          for (const secondaryIndex of index.secondaryIndexes) {
+            cg.println(
+              `${secondaryIndex.name}: ${secondaryIndex.index.baseName}ToKey(e),`
+            )
+          }
+        })
+        cg.println(`}`)
+      })
+      cg.println(`}`)
+    })
+    cg.println(`}`)
+
     // Recursively generate the secondary indexes
     for (const secondaryIndex of index.secondaryIndexes) {
       cg.println(``)
