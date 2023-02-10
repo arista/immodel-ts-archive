@@ -328,6 +328,8 @@ export class TSCodegen {
       this.generateEntityPropertyGetter(entity, property, cg)
       cg.println()
       this.generateEntityPropertySetter(entity, property, cg)
+      cg.println()
+      this.generateEntityPropertyDoSetter(entity, property, cg)
     }
   }
 
@@ -373,45 +375,60 @@ export class TSCodegen {
         `if (value !== this.${property.memberVariableName}) {`,
         `}`,
         () => {
-          if (property.dependentIndexes.length > 0) {
-            cg.println(
-              `// Take a snapshot of the keys for the indexes that will be affected`
-            )
-          }
-          for (let i = 0; i < property.dependentIndexes.length; i++) {
-            const di = property.dependentIndexes[i]
-            cg.println(`const oldKey${i} = ${di.toKeyFunction}(this)`)
-          }
-          if (property.dependentIndexes.length > 0) {
-            cg.println()
-          }
-
-          if (property.isOverride) {
-            cg.println(
-              `// This overrides an ancestor's property, so call the super so that it`
-            )
-            cg.println(`// has the opportunity to update its indexes`)
-            cg.println(`super.${property.name} = value`)
-          } else {
-            cg.println(`// Assign the new property value`)
-            cg.println(`this.${property.memberVariableName} = value`)
-          }
-
-          if (property.dependentIndexes.length > 0) {
-            cg.println()
-            cg.println(`// Update the affected indexes`)
-          }
-          for (let i = 0; i < property.dependentIndexes.length; i++) {
-            const di = property.dependentIndexes[i]
-            cg.println(`const newKey${i} = ${di.toKeyFunction}(this)`)
-            cg.println(
-              `this._m_model.entities.${di.indexFullName}.keyChanged(this, oldKey${i}, newKey${i})`
-            )
-          }
-
-          // FIXME - if not an ovveride, update the value supplier
+          cg.println(`this._doSet_${property.name}(value)`)
         }
       )
+    })
+  }
+
+  generateEntityPropertyDoSetter(
+    sourceFile: TS.EntitySourceFile,
+    property: TS.EntityProperty,
+    cg: Codegen
+  ) {
+    cg.print(`_doSet_${property.name}(value: `)
+    this.generateType(sourceFile, property.type, cg)
+    if (property.requirement === "nullable") {
+      cg.print(` | null`)
+    }
+    cg.block(`) {`, `}`, () => {
+      if (property.dependentIndexes.length > 0) {
+        cg.println(
+          `// Take a snapshot of the keys for the indexes that will be affected`
+        )
+      }
+      for (let i = 0; i < property.dependentIndexes.length; i++) {
+        const di = property.dependentIndexes[i]
+        cg.println(`const oldKey${i} = ${di.toKeyFunction}(this)`)
+      }
+      if (property.dependentIndexes.length > 0) {
+        cg.println()
+      }
+
+      if (property.isOverride) {
+        cg.println(
+          `// This overrides an ancestor's property, so call the super so that it`
+        )
+        cg.println(`// has the opportunity to update its indexes`)
+        cg.println(`super._doSet_${property.name}(value)`)
+      } else {
+        cg.println(`// Assign the new property value`)
+        cg.println(`this.${property.memberVariableName} = value`)
+      }
+
+      if (property.dependentIndexes.length > 0) {
+        cg.println()
+        cg.println(`// Update the affected indexes`)
+      }
+      for (let i = 0; i < property.dependentIndexes.length; i++) {
+        const di = property.dependentIndexes[i]
+        cg.println(`const newKey${i} = ${di.toKeyFunction}(this)`)
+        cg.println(
+          `this._m_model.entities.${di.indexFullName}.keyChanged(this, oldKey${i}, newKey${i})`
+        )
+      }
+
+      // FIXME - if not an ovveride, update the value supplier
     })
   }
 
