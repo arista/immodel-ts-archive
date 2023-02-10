@@ -117,11 +117,12 @@ export class TSCodegen {
 
   generateEntityClass(sourceFile: TS.EntitySourceFile, cg: Codegen) {
     const irt = sourceFile.runtimeImport
+    const modelImport = sourceFile.modelImport
     cg.print(`export class ${sourceFile.entityClassName}`)
     if (sourceFile.entityClassExtends != null) {
       cg.print(` extends ${sourceFile.entityClassExtends}`)
     } else {
-      cg.print(` extends ${irt}.EntityBase`)
+      cg.print(` extends ${irt}.EntityBase<${modelImport}>`)
     }
     cg.block(` {`, `}`, () => {
       this.generateEntityClassProperties(sourceFile, cg)
@@ -179,7 +180,9 @@ export class TSCodegen {
           `create(props: ${sourceFile.createPropsName}): ${sourceFile.entityClassName} {`,
           `}`,
           () => {
-            cg.println(`const ret = new ${sourceFile.entityClassName}(props)`)
+            cg.println(
+              `const ret = new ${sourceFile.entityClassName}(this._m_model, props)`
+            )
             cg.println(`this.addToIndexes(ret)`)
             cg.println(`return ret`)
           }
@@ -261,16 +264,21 @@ export class TSCodegen {
   }
 
   generateEntityClassConstructor(entity: TS.EntitySourceFile, cg: Codegen) {
-    cg.block(`constructor(props: ${entity.createPropsName}) {`, `}`, () => {
-      if (entity.entityClassExtends != null) {
-        cg.println(`super(props)`)
-      } else {
-        cg.println(`super()`)
+    const modelImport = entity.modelImport
+    cg.block(
+      `constructor(_m_model: ${modelImport}, props: ${entity.createPropsName}) {`,
+      `}`,
+      () => {
+        if (entity.entityClassExtends != null) {
+          cg.println(`super(_m_model, props)`)
+        } else {
+          cg.println(`super(_m_model)`)
+        }
+        for (const property of entity.properties) {
+          this.generateEntityClassConstructorProperty(entity, property, cg)
+        }
       }
-      for (const property of entity.properties) {
-        this.generateEntityClassConstructorProperty(entity, property, cg)
-      }
-    })
+    )
   }
 
   generateEntityClassConstructorProperty(
