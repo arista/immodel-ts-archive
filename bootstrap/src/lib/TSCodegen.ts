@@ -116,9 +116,12 @@ export class TSCodegen {
   }
 
   generateEntityClass(sourceFile: TS.EntitySourceFile, cg: Codegen) {
+    const irt = sourceFile.runtimeImport
     cg.print(`export class ${sourceFile.entityClassName}`)
     if (sourceFile.entityClassExtends != null) {
       cg.print(` extends ${sourceFile.entityClassExtends}`)
+    } else {
+      cg.print(` extends ${irt}.EntityBase`)
     }
     cg.block(` {`, `}`, () => {
       this.generateEntityClassProperties(sourceFile, cg)
@@ -158,59 +161,70 @@ export class TSCodegen {
   }
 
   generateEntitiesClass(sourceFile: TS.EntitySourceFile, cg: Codegen) {
-    cg.block(`export class ${sourceFile.entitiesClassName} {`, `}`, () => {
-      for (const index of sourceFile.indexes) {
-        cg.println(`_${index.name}: Mutable${index.baseName} | null = null`)
-      }
-      cg.println()
-      cg.block(`constructor() {`, `}`, () => {})
-      cg.println()
-      cg.block(
-        `create(props: ${sourceFile.createPropsName}): ${sourceFile.entityClassName} {`,
-        `}`,
-        () => {
-          cg.println(`const ret = new ${sourceFile.entityClassName}(props)`)
-          cg.println(`this.addToIndexes(ret)`)
-          cg.println(`return ret`)
-        }
-      )
-
-      cg.println()
-      cg.block(`addToIndexes(e:${sourceFile.entityClassName}) {`, `}`, () => {
+    const irt = sourceFile.runtimeImport
+    cg.block(
+      `export class ${sourceFile.entitiesClassName} extends ${irt}.EntitiesBase {`,
+      `}`,
+      () => {
         for (const index of sourceFile.indexes) {
-          cg.block(`{`, `}`, () => {
-            cg.println(`const key = ${index.baseName}ToKey(e)`)
-            cg.println(`this.${index.name}.addWithKey(e, key)`)
-          })
+          cg.println(`_${index.name}: Mutable${index.baseName} | null = null`)
         }
-        // FIXME - add to the superclass indexes
-      })
+        cg.println()
+        cg.block(`constructor() {`, `}`, () => {
+          cg.println(`super()`)
+        })
+        cg.println()
+        cg.block(
+          `create(props: ${sourceFile.createPropsName}): ${sourceFile.entityClassName} {`,
+          `}`,
+          () => {
+            cg.println(`const ret = new ${sourceFile.entityClassName}(props)`)
+            cg.println(`this.addToIndexes(ret)`)
+            cg.println(`return ret`)
+          }
+        )
 
-      cg.println()
-      cg.block(
-        `removeFromIndexes(e:${sourceFile.entityClassName}) {`,
-        `}`,
-        () => {
+        cg.println()
+        cg.block(`addToIndexes(e:${sourceFile.entityClassName}) {`, `}`, () => {
           for (const index of sourceFile.indexes) {
             cg.block(`{`, `}`, () => {
               cg.println(`const key = ${index.baseName}ToKey(e)`)
-              cg.println(`this.${index.name}.removeWithKey(e, key)`)
+              cg.println(`this.${index.name}.addWithKey(e, key)`)
             })
           }
-          // FIXME - remove from the superclass indexes
-        }
-      )
-
-      for (const index of sourceFile.indexes) {
-        cg.println()
-        cg.block(`get ${index.name}(): Mutable${index.baseName} {`, `}`, () => {
-          cg.block(`if (this._${index.name} == null) {`, `}`, () => {
-            cg.println(`this._${index.name} = create${index.baseName}()`)
-          })
-          cg.println(`return this._${index.name}`)
+          // FIXME - add to the superclass indexes
         })
+
+        cg.println()
+        cg.block(
+          `removeFromIndexes(e:${sourceFile.entityClassName}) {`,
+          `}`,
+          () => {
+            for (const index of sourceFile.indexes) {
+              cg.block(`{`, `}`, () => {
+                cg.println(`const key = ${index.baseName}ToKey(e)`)
+                cg.println(`this.${index.name}.removeWithKey(e, key)`)
+              })
+            }
+            // FIXME - remove from the superclass indexes
+          }
+        )
+
+        for (const index of sourceFile.indexes) {
+          cg.println()
+          cg.block(
+            `get ${index.name}(): Mutable${index.baseName} {`,
+            `}`,
+            () => {
+              cg.block(`if (this._${index.name} == null) {`, `}`, () => {
+                cg.println(`this._${index.name} = create${index.baseName}()`)
+              })
+              cg.println(`return this._${index.name}`)
+            }
+          )
+        }
       }
-    })
+    )
   }
 
   generateEntityCreatePropsProperties(
@@ -249,6 +263,8 @@ export class TSCodegen {
     cg.block(`constructor(props: ${entity.createPropsName}) {`, `}`, () => {
       if (entity.entityClassExtends != null) {
         cg.println(`super(props)`)
+      } else {
+        cg.println(`super()`)
       }
       for (const property of entity.properties) {
         this.generateEntityClassConstructorProperty(entity, property, cg)
@@ -965,50 +981,61 @@ export class TSCodegen {
     sourceFile: TS.DomainEntitiesSourceFile,
     cg: Codegen
   ) {
-    cg.block(`export class DomainEntities {`, `}`, () => {
-      for (const entitiesClass of sourceFile.entitiesClasses) {
-        cg.println(
-          `_${entitiesClass.name}: ${entitiesClass.entitiesClassName} | null = null`
-        )
-      }
-      for (const domain of sourceFile.domains) {
-        cg.println(
-          `_${domain.name}: ${domain.domainEntitiesClassName} | null = null`
-        )
-      }
-      cg.println()
-      cg.block(`constructor() {`, `}`, () => {})
-      for (const entitiesClass of sourceFile.entitiesClasses) {
+    const irt = sourceFile.runtimeImport
+    cg.block(
+      `export class DomainEntities extends ${irt}.DomainEntitiesBase {`,
+      `}`,
+      () => {
+        for (const entitiesClass of sourceFile.entitiesClasses) {
+          cg.println(
+            `_${entitiesClass.name}: ${entitiesClass.entitiesClassName} | null = null`
+          )
+        }
+        for (const domain of sourceFile.domains) {
+          cg.println(
+            `_${domain.name}: ${domain.domainEntitiesClassName} | null = null`
+          )
+        }
         cg.println()
-        cg.block(
-          `get ${entitiesClass.name}(): ${entitiesClass.entitiesClassName} {`,
-          `}`,
-          () => {
-            cg.block(`if (this._${entitiesClass.name} == null) {`, `}`, () => {
-              cg.println(
-                `this._${entitiesClass.name} = new ${entitiesClass.entitiesClassName}()`
+        cg.block(`constructor() {`, `}`, () => {
+          cg.println(`super()`)
+        })
+        for (const entitiesClass of sourceFile.entitiesClasses) {
+          cg.println()
+          cg.block(
+            `get ${entitiesClass.name}(): ${entitiesClass.entitiesClassName} {`,
+            `}`,
+            () => {
+              cg.block(
+                `if (this._${entitiesClass.name} == null) {`,
+                `}`,
+                () => {
+                  cg.println(
+                    `this._${entitiesClass.name} = new ${entitiesClass.entitiesClassName}()`
+                  )
+                }
               )
-            })
-            cg.println(`return this._${entitiesClass.name}`)
-          }
-        )
+              cg.println(`return this._${entitiesClass.name}`)
+            }
+          )
+        }
+        for (const domain of sourceFile.domains) {
+          cg.println()
+          cg.block(
+            `get ${domain.name}(): ${domain.domainEntitiesClassName} {`,
+            `}`,
+            () => {
+              cg.block(`if (this._${domain.name} == null) {`, `}`, () => {
+                cg.println(
+                  `this._${domain.name} = new ${domain.domainEntitiesClassName}()`
+                )
+              })
+              cg.println(`return this._${domain.name}`)
+            }
+          )
+        }
       }
-      for (const domain of sourceFile.domains) {
-        cg.println()
-        cg.block(
-          `get ${domain.name}(): ${domain.domainEntitiesClassName} {`,
-          `}`,
-          () => {
-            cg.block(`if (this._${domain.name} == null) {`, `}`, () => {
-              cg.println(
-                `this._${domain.name} = new ${domain.domainEntitiesClassName}()`
-              )
-            })
-            cg.println(`return this._${domain.name}`)
-          }
-        )
-      }
-    })
+    )
   }
 
   generateModelSourceFile(sourceFile: TS.ModelSourceFile, cg: Codegen) {

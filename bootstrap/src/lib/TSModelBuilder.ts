@@ -74,6 +74,11 @@ export class TSModelBuilder {
     const createPropsName = `${entityClassName}CreateProps`
     let createPropsExtends: string | null = null
     const entitiesClassName = `${entityClassName}Entities`
+    const runtimeImport = imports.importFromSource(
+      "@immodel/runtime",
+      "*",
+      "IRT"
+    )
 
     const extendsEntity = entity.extendsEntity
     if (extendsEntity != null) {
@@ -94,6 +99,7 @@ export class TSModelBuilder {
     const ret = new TS.EntitySourceFile({
       imports,
       file,
+      runtimeImport,
       entityClassName,
       entityClassExtends,
       entitiesClassName,
@@ -389,7 +395,12 @@ export class TSModelBuilder {
       ...this.fullNameToParts(domain.fullName),
       `DomainEntities.ts`,
     ].join("/")}`
-    const f = new TS.DomainEntitiesSourceFile({imports, file})
+    const runtimeImport = imports.importFromSource(
+      "@immodel/runtime",
+      "*",
+      "IRT"
+    )
+    const f = new TS.DomainEntitiesSourceFile({imports, file, runtimeImport})
     this.model.sourceFiles.push(f)
 
     const entityNames = domain.entities.map((e) => e.simpleName)

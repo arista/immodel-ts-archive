@@ -123,6 +123,7 @@ export class SourceFile {
 // EntitySourceFile
 
 export interface EntitySourceFileProps extends SourceFileProps {
+  runtimeImport: string
   entityClassName: string
   entityClassExtends: string | null
   entitiesClassName: string
@@ -136,6 +137,10 @@ export class EntitySourceFile extends SourceFile {
 
   constructor(public props: EntitySourceFileProps) {
     super(props)
+  }
+
+  get runtimeImport() {
+    return this.props.runtimeImport
   }
 
   get entityClassName() {
@@ -241,7 +246,9 @@ export class DomainIndexDomainExport {
 //--------------------------------------------------
 // DomainEntitiesSourceFile
 
-export interface DomainEntitiesSourceFileProps extends SourceFileProps {}
+export interface DomainEntitiesSourceFileProps extends SourceFileProps {
+  runtimeImport: string
+}
 
 export class DomainEntitiesSourceFile extends SourceFile {
   entitiesClasses: Array<DomainEntitiesClass> = []
@@ -249,6 +256,10 @@ export class DomainEntitiesSourceFile extends SourceFile {
 
   constructor(public props: DomainEntitiesSourceFileProps) {
     super(props)
+  }
+
+  get runtimeImport() {
+    return this.props.runtimeImport
   }
 }
 
