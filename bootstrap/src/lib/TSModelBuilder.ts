@@ -28,17 +28,23 @@ export class TSModelBuilder {
   // Returns the import source file for the given entity relative to
   // the given file
   entityImportSource(entity: HM.Entity, file: string): string {
+    const entityParts = ["entities", ...entity.fullName.split(".")]
+    return this.entityImportSourceFromParts(entityParts, file)
+  }
+
+  entityImportSourceFromParts(
+    sourceParts: Array<string>,
+    file: string
+  ): string {
     const fileParts = file.split("/")
     const fileDirParts = fileParts.slice(0, fileParts.length - 1)
-
-    const entityParts = ["entities", ...entity.fullName.split(".")]
 
     // See how many parts are in common
     let i = 0
     while (
       i < fileDirParts.length &&
-      i < entityParts.length &&
-      fileDirParts[i] === entityParts[i]
+      i < sourceParts.length &&
+      fileDirParts[i] === sourceParts[i]
     ) {
       i++
     }
@@ -53,8 +59,8 @@ export class TSModelBuilder {
     }
 
     // Now proceed down from the common root
-    for (let j = i; j < entityParts.length; j++) {
-      refParts.push(entityParts[j])
+    for (let j = i; j < sourceParts.length; j++) {
+      refParts.push(sourceParts[j])
     }
 
     return refParts.join("/")
@@ -400,7 +406,14 @@ export class TSModelBuilder {
       "*",
       "IRT"
     )
-    const f = new TS.DomainEntitiesSourceFile({imports, file, runtimeImport})
+    const modelImportSource = this.entityImportSourceFromParts(["Model"], file)
+    const modelImport = imports.importFromSource(modelImportSource, "Model")
+    const f = new TS.DomainEntitiesSourceFile({
+      modelImport,
+      imports,
+      file,
+      runtimeImport,
+    })
     this.model.sourceFiles.push(f)
 
     const entityNames = domain.entities.map((e) => e.simpleName)

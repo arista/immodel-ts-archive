@@ -982,8 +982,9 @@ export class TSCodegen {
     cg: Codegen
   ) {
     const irt = sourceFile.runtimeImport
+    const modelImport = sourceFile.modelImport
     cg.block(
-      `export class DomainEntities extends ${irt}.DomainEntitiesBase {`,
+      `export class DomainEntities extends ${irt}.DomainEntitiesBase<${modelImport}> {`,
       `}`,
       () => {
         for (const entitiesClass of sourceFile.entitiesClasses) {
@@ -997,8 +998,8 @@ export class TSCodegen {
           )
         }
         cg.println()
-        cg.block(`constructor() {`, `}`, () => {
-          cg.println(`super()`)
+        cg.block(`constructor(_m_model: ${modelImport}) {`, `}`, () => {
+          cg.println(`super(_m_model)`)
         })
         for (const entitiesClass of sourceFile.entitiesClasses) {
           cg.println()
@@ -1027,7 +1028,7 @@ export class TSCodegen {
             () => {
               cg.block(`if (this._${domain.name} == null) {`, `}`, () => {
                 cg.println(
-                  `this._${domain.name} = new ${domain.domainEntitiesClassName}()`
+                  `this._${domain.name} = new ${domain.domainEntitiesClassName}(this._m_model)`
                 )
               })
               cg.println(`return this._${domain.name}`)
@@ -1052,7 +1053,7 @@ export class TSCodegen {
         () => {
           cg.block(`if (this._entities == null) {`, `}`, () => {
             cg.println(
-              `this._entities = new ${sourceFile.domainEntitiesClassName}()`
+              `this._entities = new ${sourceFile.domainEntitiesClassName}(this)`
             )
           })
           cg.println(`return this._entities`)

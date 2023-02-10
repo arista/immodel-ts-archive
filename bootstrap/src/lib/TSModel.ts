@@ -247,6 +247,7 @@ export class DomainIndexDomainExport {
 // DomainEntitiesSourceFile
 
 export interface DomainEntitiesSourceFileProps extends SourceFileProps {
+  modelImport: string
   runtimeImport: string
 }
 
@@ -256,6 +257,10 @@ export class DomainEntitiesSourceFile extends SourceFile {
 
   constructor(public props: DomainEntitiesSourceFileProps) {
     super(props)
+  }
+
+  get modelImport() {
+    return this.props.modelImport
   }
 
   get runtimeImport() {
