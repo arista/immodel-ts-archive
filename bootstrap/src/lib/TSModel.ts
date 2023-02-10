@@ -127,6 +127,7 @@ export interface EntitySourceFileProps extends SourceFileProps {
   modelImport: string
   entityClassName: string
   entityClassExtends: string | null
+  entityClassExtendsFullName: string | null
   entitiesClassName: string
   createPropsName: string
   createPropsExtends: string | null
@@ -150,6 +151,10 @@ export class EntitySourceFile extends SourceFile {
 
   get entityClassName() {
     return this.props.entityClassName
+  }
+
+  get entityClassExtendsFullName() {
+    return this.props.entityClassExtendsFullName
   }
 
   get entityClassExtends() {
@@ -177,6 +182,7 @@ export interface EntityPropertyProps {
   memberVariableName: string
   type: HM.Type
   requirement: HM.Requirement
+  dependentIndexes: Array<EntityPropertyDependentIndex>
 }
 
 export class EntityProperty {
@@ -196,6 +202,30 @@ export class EntityProperty {
 
   get requirement() {
     return this.props.requirement
+  }
+
+  get dependentIndexes() {
+    return this.props.dependentIndexes
+  }
+}
+
+//--------------------------------------------------
+// EntityPropertyDependentIndex
+
+export interface EntityPropertyDependentIndexProps {
+  indexFullName: string
+  toKeyFunction: string
+}
+
+export class EntityPropertyDependentIndex {
+  constructor(public props: EntityPropertyDependentIndexProps) {}
+
+  get indexFullName() {
+    return this.props.indexFullName
+  }
+
+  get toKeyFunction() {
+    return this.props.toKeyFunction
   }
 }
 

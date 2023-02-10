@@ -77,6 +77,7 @@ export class TSModelBuilder {
     )}.ts`
     const entityClassName = `${entity.simpleName}`
     let entityClassExtends: string | null = null
+    let entityClassExtendsFullName: string | null = null
     const createPropsName = `${entityClassName}CreateProps`
     let createPropsExtends: string | null = null
     const entitiesClassName = `${entityClassName}Entities`
@@ -102,6 +103,7 @@ export class TSModelBuilder {
         importSource,
         createPropsExtendsName
       )
+      entityClassExtendsFullName = extendsEntity.fullName
     }
 
     const ret = new TS.EntitySourceFile({
@@ -111,6 +113,7 @@ export class TSModelBuilder {
       modelImport,
       entityClassName,
       entityClassExtends,
+      entityClassExtendsFullName,
       entitiesClassName,
       createPropsName,
       createPropsExtends,
@@ -120,11 +123,36 @@ export class TSModelBuilder {
     for (const property of entity.declaredPropertyMembers) {
       const {name, type, requirement} = property.property
       const memberVariableName = `_p_${name}`
+      const dependentIndexes: Array<TS.EntityPropertyDependentIndex> = []
+      let toKeyFunction: string | null = null
+      for (const di of property.property.dependentIndexes) {
+        const indexFullName = `${di.entity.fullName}.${di.name}`
+        const toKeyFunctionName = `${
+          di.entity.simpleName
+        }Index${this.capitalize(di.name)}ToKey`
+        let toKeyFunction!: string
+        if (di.entity === entity) {
+          toKeyFunction = toKeyFunctionName
+        } else {
+          const toKeyImportSource = this.entityImportSource(di.entity, file)
+          toKeyFunction = imports.importFromSource(
+            toKeyImportSource,
+            toKeyFunctionName
+          )
+        }
+        dependentIndexes.push(
+          new TS.EntityPropertyDependentIndex({
+            indexFullName,
+            toKeyFunction,
+          })
+        )
+      }
       const tsprop = new TS.EntityProperty({
         name,
         memberVariableName,
         type,
         requirement,
+        dependentIndexes,
       })
       ret.properties.push(tsprop)
     }
@@ -442,7 +470,7 @@ export class TSModelBuilder {
       const childDomain = domain.domainBySimpleName.get(domainName)
       if (childDomain != null && !childDomain.empty) {
         const name = childDomain.simpleName
-        const importSource = `./${name}/index`
+        const importSource = `./${name}/DomainEntities`
         const domainEntitiesClassName = imports.importFromSource(
           importSource,
           `DomainEntities`,

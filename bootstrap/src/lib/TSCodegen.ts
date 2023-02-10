@@ -196,7 +196,12 @@ export class TSCodegen {
               cg.println(`this.${index.name}.addWithKey(e, key)`)
             })
           }
-          // FIXME - add to the superclass indexes
+          if (sourceFile.entityClassExtendsFullName != null) {
+            cg.println(`// Add to the superclass' indexes`)
+            cg.println(
+              `this._m_model.entities.${sourceFile.entityClassExtendsFullName}.addToIndexes(e)`
+            )
+          }
         })
 
         cg.println()
@@ -364,7 +369,32 @@ export class TSCodegen {
         `if (value !== this.${property.memberVariableName}) {`,
         `}`,
         () => {
+          if (property.dependentIndexes.length > 0) {
+            cg.println(
+              `// Take a snapshot of the keys for the indexes that will be affected`
+            )
+          }
+          for (let i = 0; i < property.dependentIndexes.length; i++) {
+            const di = property.dependentIndexes[i]
+            cg.println(`const oldKey${i} = ${di.toKeyFunction}(this)`)
+          }
+          if (property.dependentIndexes.length > 0) {
+            cg.println()
+          }
+
           cg.println(`this.${property.memberVariableName} = value`)
+
+          if (property.dependentIndexes.length > 0) {
+            cg.println()
+            cg.println(`// Update the affected indexes`)
+          }
+          for (let i = 0; i < property.dependentIndexes.length; i++) {
+            const di = property.dependentIndexes[i]
+            cg.println(`const newKey${i} = ${di.toKeyFunction}(this)`)
+            cg.println(
+              `this._m_model.entities.${di.indexFullName}.keyChanged(this, oldKey${i}, newKey${i})`
+            )
+          }
         }
       )
     })
@@ -469,7 +499,7 @@ export class TSCodegen {
     cg.println()
     cg.println("// Extracts the key from the entity")
     cg.println(
-      `const ${baseName}ToKey = (e: ${eName}): ${kName} => e.${index.propertyName}`
+      `export const ${baseName}ToKey = (e: ${eName}): ${kName} => e.${index.propertyName}`
     )
 
     cg.println()
@@ -590,7 +620,7 @@ export class TSCodegen {
     cg.println()
     cg.println("// Extracts the key from the entity")
     cg.block(
-      `const ${baseName}ToKey = (e: ${eName}): ${kName} => {`,
+      `export const ${baseName}ToKey = (e: ${eName}): ${kName} => {`,
       `}`,
       () => {
         cg.block(`return {`, `}`, () => {
@@ -907,7 +937,7 @@ export class TSCodegen {
     cg.println()
     cg.println("// Extracts the key from the entity")
     cg.block(
-      `const ${baseName}ToKey = (e: ${eName}): ${kName} => {`,
+      `export const ${baseName}ToKey = (e: ${eName}): ${kName} => {`,
       `}`,
       () => {
         cg.block(`return {`, `}`, () => {

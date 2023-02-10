@@ -23,6 +23,10 @@ entity Attribute {
 entity Skill extends Attribute {
   name: string
   userId!: number
+
+  index byUserId mapped(userId) {
+    byOrder sorted(order)
+  }
 }
 
 domain billing {

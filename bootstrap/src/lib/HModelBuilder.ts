@@ -27,6 +27,7 @@ export class HModelBuilder {
     this.createIndexClassMembers()
 
     this.assignIndexesToRelationships()
+    this.assignDependentIndexesToProperties()
 
     // FIXME - create members from declaredMembers
 
@@ -899,5 +900,42 @@ export class HModelBuilder {
       throw new Error(`Unexpected null value`)
     }
     return ret
+  }
+
+  assignDependentIndexesToProperties() {
+    for (const entity of this.model.allEntities) {
+      this.assignDependentIndexesToPropertiesForEntity(entity)
+    }
+  }
+
+  assignDependentIndexesToPropertiesForEntity(entity: HM.Entity) {
+    for (const index of entity.declaredIndexClassMembers) {
+      this.assignDependentIndexesToPropertiesForEntityIndex(index)
+    }
+  }
+
+  assignDependentIndexesToPropertiesForEntityIndex(
+    index: HM.IndexDeclaredClassMember
+  ) {
+    const properties = new Set<HM.PropertyMember>()
+    this.getIndexProperties(index.index, properties)
+    for (const property of properties) {
+      property.property.property.dependentIndexes.push(index)
+    }
+  }
+
+  getIndexProperties(index: HM.Index, properties: Set<HM.PropertyMember>) {
+    if (index instanceof HM.UniqueMappedIndex) {
+      properties.add(index.property)
+    } else if (index instanceof HM.ManyMappedIndex) {
+      properties.add(index.property)
+      for (const sx of index.secondaryIndexes.indexes) {
+        this.getIndexProperties(sx, properties)
+      }
+    } else if (index instanceof HM.SortedIndex) {
+      for (const sprop of index.properties) {
+        properties.add(sprop.property)
+      }
+    }
   }
 }
