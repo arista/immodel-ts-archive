@@ -134,7 +134,8 @@ export interface EntitySourceFileProps extends SourceFileProps {
 }
 
 export class EntitySourceFile extends SourceFile {
-  properties: Array<EntityProperty> = []
+  declaredProperties: Array<EntityProperty> = []
+  allProperties: Array<EntityProperty> = []
   indexes: Array<EntityIndex> = []
 
   constructor(public props: EntitySourceFileProps) {
@@ -183,6 +184,7 @@ export interface EntityPropertyProps {
   type: HM.Type
   requirement: HM.Requirement
   dependentIndexes: Array<EntityPropertyDependentIndex>
+  isOverride: boolean
 }
 
 export class EntityProperty {
@@ -206,6 +208,10 @@ export class EntityProperty {
 
   get dependentIndexes() {
     return this.props.dependentIndexes
+  }
+
+  get isOverride() {
+    return this.props.isOverride
   }
 }
 

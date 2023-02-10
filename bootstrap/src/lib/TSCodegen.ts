@@ -133,7 +133,7 @@ export class TSCodegen {
   }
 
   generateEntityClassProperties(entity: TS.EntitySourceFile, cg: Codegen) {
-    for (const property of entity.properties) {
+    for (const property of entity.declaredProperties) {
       this.generateEntityClassProperty(entity, property, cg)
     }
   }
@@ -240,7 +240,7 @@ export class TSCodegen {
     entity: TS.EntitySourceFile,
     cg: Codegen
   ) {
-    for (const property of entity.properties) {
+    for (const property of entity.declaredProperties) {
       this.generateEntityCreatePropsProperty(entity, property, cg)
     }
   }
@@ -279,7 +279,7 @@ export class TSCodegen {
         } else {
           cg.println(`super(_m_model)`)
         }
-        for (const property of entity.properties) {
+        for (const property of entity.declaredProperties) {
           this.generateEntityClassConstructorProperty(entity, property, cg)
         }
       }
@@ -323,7 +323,7 @@ export class TSCodegen {
     entity: TS.EntitySourceFile,
     cg: Codegen
   ) {
-    for (const property of entity.properties) {
+    for (const property of entity.allProperties) {
       cg.println()
       this.generateEntityPropertyGetter(entity, property, cg)
       cg.println()
@@ -342,14 +342,18 @@ export class TSCodegen {
       cg.print(` | null`)
     }
     cg.block(` {`, `}`, () => {
-      if (property.requirement === "nonNullAssertion") {
-        cg.println(`const ret = this.${property.memberVariableName}`)
-        cg.println(`if (ret == null) {`)
-        cg.println(`  throw new Error("Unexpected null value")`)
-        cg.println(`}`)
-        cg.println(`return ret`)
+      if (property.isOverride) {
+        cg.println(`return super.${property.name}`)
       } else {
-        cg.println(`return this.${property.memberVariableName}`)
+        if (property.requirement === "nonNullAssertion") {
+          cg.println(`const ret = this.${property.memberVariableName}`)
+          cg.println(`if (ret == null) {`)
+          cg.println(`  throw new Error("Unexpected null value")`)
+          cg.println(`}`)
+          cg.println(`return ret`)
+        } else {
+          cg.println(`return this.${property.memberVariableName}`)
+        }
       }
     })
   }
@@ -382,7 +386,16 @@ export class TSCodegen {
             cg.println()
           }
 
-          cg.println(`this.${property.memberVariableName} = value`)
+          if (property.isOverride) {
+            cg.println(
+              `// This overrides an ancestor's property, so call the super so that it`
+            )
+            cg.println(`// has the opportunity to update its indexes`)
+            cg.println(`super.${property.name} = value`)
+          } else {
+            cg.println(`// Assign the new property value`)
+            cg.println(`this.${property.memberVariableName} = value`)
+          }
 
           if (property.dependentIndexes.length > 0) {
             cg.println()
@@ -395,6 +408,8 @@ export class TSCodegen {
               `this._m_model.entities.${di.indexFullName}.keyChanged(this, oldKey${i}, newKey${i})`
             )
           }
+
+          // FIXME - if not an ovveride, update the value supplier
         }
       )
     })

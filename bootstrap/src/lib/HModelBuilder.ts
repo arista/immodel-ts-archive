@@ -917,25 +917,26 @@ export class HModelBuilder {
   assignDependentIndexesToPropertiesForEntityIndex(
     index: HM.IndexDeclaredClassMember
   ) {
-    const properties = new Set<HM.PropertyMember>()
-    this.getIndexProperties(index.index, properties)
-    for (const property of properties) {
-      property.property.property.dependentIndexes.push(index)
+    this.assignDependentIndexesToPropertiesForIndex(index, index.index)
+  }
+
+  assignDependentIndexesToPropertiesForIndex(
+    index: HM.IndexDeclaredClassMember,
+    ix: HM.Index
+  ) {
+    if (ix instanceof HM.UniqueMappedIndex) {
+      ix.property.dependentIndexes.add(index)
+    } else if (ix instanceof HM.ManyMappedIndex) {
+      ix.property.dependentIndexes.add(index)
+      for (const sx of ix.secondaryIndexes.indexes) {
+        this.assignDependentIndexesToPropertiesForIndex(index, sx)
+      }
+    } else if (ix instanceof HM.SortedIndex) {
+      for (const sprop of ix.properties) {
+        sprop.property.dependentIndexes.add(index)
+      }
     }
   }
 
-  getIndexProperties(index: HM.Index, properties: Set<HM.PropertyMember>) {
-    if (index instanceof HM.UniqueMappedIndex) {
-      properties.add(index.property)
-    } else if (index instanceof HM.ManyMappedIndex) {
-      properties.add(index.property)
-      for (const sx of index.secondaryIndexes.indexes) {
-        this.getIndexProperties(sx, properties)
-      }
-    } else if (index instanceof HM.SortedIndex) {
-      for (const sprop of index.properties) {
-        properties.add(sprop.property)
-      }
-    }
-  }
+  getIndexProperties(index: HM.Index, properties: Set<HM.PropertyMember>) {}
 }

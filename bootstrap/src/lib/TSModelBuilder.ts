@@ -120,26 +120,17 @@ export class TSModelBuilder {
     })
 
     // Add the properties
-    for (const property of entity.declaredPropertyMembers) {
-      const {name, type, requirement} = property.property
+    for (const property of entity.propertyMembers) {
+      const {name, type, requirement} = property.property.property
       const memberVariableName = `_p_${name}`
       const dependentIndexes: Array<TS.EntityPropertyDependentIndex> = []
+      const isOverride = property.property.entity !== entity
       let toKeyFunction: string | null = null
-      for (const di of property.property.dependentIndexes) {
+      for (const di of property.dependentIndexes) {
         const indexFullName = `${di.entity.fullName}.${di.name}`
-        const toKeyFunctionName = `${
-          di.entity.simpleName
-        }Index${this.capitalize(di.name)}ToKey`
-        let toKeyFunction!: string
-        if (di.entity === entity) {
-          toKeyFunction = toKeyFunctionName
-        } else {
-          const toKeyImportSource = this.entityImportSource(di.entity, file)
-          toKeyFunction = imports.importFromSource(
-            toKeyImportSource,
-            toKeyFunctionName
-          )
-        }
+        const toKeyFunction = `${di.entity.simpleName}Index${this.capitalize(
+          di.name
+        )}ToKey`
         dependentIndexes.push(
           new TS.EntityPropertyDependentIndex({
             indexFullName,
@@ -153,8 +144,12 @@ export class TSModelBuilder {
         type,
         requirement,
         dependentIndexes,
+        isOverride,
       })
-      ret.properties.push(tsprop)
+      ret.allProperties.push(tsprop)
+      if (!isOverride) {
+        ret.declaredProperties.push(tsprop)
+      }
     }
 
     // Add the indexes

@@ -121,8 +121,6 @@ export class Entity {
 }
 
 export class Property {
-  dependentIndexes: Array<IndexDeclaredClassMember> = []
-
   constructor(
     public src: AST.EntityProperty,
     public name: string,
@@ -138,7 +136,7 @@ export class DeclaredMember {
 }
 
 export class PropertyDeclaredMember extends DeclaredMember {
-  constructor(public property: Property, entity: Entity) {
+  constructor(public property: Property, public entity: Entity) {
     super(property.name)
   }
 }
@@ -158,7 +156,9 @@ export class Member {
 }
 
 export class PropertyMember extends Member {
-  constructor(public property: PropertyDeclaredMember, public entity: Entity) {
+  dependentIndexes = new Set<IndexDeclaredClassMember>()
+
+  constructor(public property: PropertyDeclaredMember, entity: Entity) {
     super(property, entity)
   }
 }
