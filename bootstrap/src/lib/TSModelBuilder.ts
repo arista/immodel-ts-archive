@@ -85,6 +85,8 @@ export class TSModelBuilder {
       "*",
       "IRT"
     )
+    const modelImportSource = this.entityImportSourceFromParts(["Model"], file)
+    const modelImport = imports.importFromSource(modelImportSource, "Model")
 
     const extendsEntity = entity.extendsEntity
     if (extendsEntity != null) {
@@ -106,6 +108,7 @@ export class TSModelBuilder {
       imports,
       file,
       runtimeImport,
+      modelImport,
       entityClassName,
       entityClassExtends,
       entitiesClassName,

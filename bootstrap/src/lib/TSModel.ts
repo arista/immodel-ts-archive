@@ -124,6 +124,7 @@ export class SourceFile {
 
 export interface EntitySourceFileProps extends SourceFileProps {
   runtimeImport: string
+  modelImport: string
   entityClassName: string
   entityClassExtends: string | null
   entitiesClassName: string
@@ -141,6 +142,10 @@ export class EntitySourceFile extends SourceFile {
 
   get runtimeImport() {
     return this.props.runtimeImport
+  }
+
+  get modelImport() {
+    return this.props.modelImport
   }
 
   get entityClassName() {

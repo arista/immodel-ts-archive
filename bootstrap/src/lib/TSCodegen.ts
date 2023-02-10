@@ -162,16 +162,17 @@ export class TSCodegen {
 
   generateEntitiesClass(sourceFile: TS.EntitySourceFile, cg: Codegen) {
     const irt = sourceFile.runtimeImport
+    const modelImport = sourceFile.modelImport
     cg.block(
-      `export class ${sourceFile.entitiesClassName} extends ${irt}.EntitiesBase {`,
+      `export class ${sourceFile.entitiesClassName} extends ${irt}.EntitiesBase<${modelImport}> {`,
       `}`,
       () => {
         for (const index of sourceFile.indexes) {
           cg.println(`_${index.name}: Mutable${index.baseName} | null = null`)
         }
         cg.println()
-        cg.block(`constructor() {`, `}`, () => {
-          cg.println(`super()`)
+        cg.block(`constructor(_m_model: ${modelImport}) {`, `}`, () => {
+          cg.println(`super(_m_model)`)
         })
         cg.println()
         cg.block(
@@ -1012,7 +1013,7 @@ export class TSCodegen {
                 `}`,
                 () => {
                   cg.println(
-                    `this._${entitiesClass.name} = new ${entitiesClass.entitiesClassName}()`
+                    `this._${entitiesClass.name} = new ${entitiesClass.entitiesClassName}(this._m_model)`
                   )
                 }
               )
