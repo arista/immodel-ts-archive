@@ -420,6 +420,29 @@ export class HModelBuilder {
     }
     // FIXME - check the indexability of the property
 
+    let sortKeys: HM.SortKeys | null = null
+    for (const option of src.options) {
+      switch (option) {
+        case "sort-keys":
+        case "sort-keys-asc":
+          if (sortKeys === "SortKeysDesc") {
+            throw new Error(
+              `Cannot specify sort-keys to be both ascending and descending`
+            )
+          }
+          sortKeys = "SortKeysAsc"
+          break
+        case "sort-keys-desc":
+          if (sortKeys === "SortKeysAsc") {
+            throw new Error(
+              `Cannot specify sort-keys to be both ascending and descending`
+            )
+          }
+          sortKeys = "SortKeysDesc"
+          break
+      }
+    }
+
     if (this.hasUniqueOption(src.options)) {
       return this.createUniqueMappedIndex(
         entity,
@@ -427,6 +450,7 @@ export class HModelBuilder {
         name,
         fullName,
         property,
+        sortKeys || "SortKeysNone",
         src
       )
     } else {
@@ -436,6 +460,7 @@ export class HModelBuilder {
         name,
         fullName,
         property,
+        sortKeys || "SortKeysNone",
         src
       )
     }
@@ -456,6 +481,7 @@ export class HModelBuilder {
     name: string,
     fullName: string,
     property: HM.PropertyMember,
+    sortKeys: HM.SortKeys,
     src: AST.MappedIndexDefinition
   ): HM.MappedIndex {
     if (src.secondaryIndexes.length > 0) {
@@ -466,6 +492,7 @@ export class HModelBuilder {
     return new HM.UniqueMappedIndex({
       name,
       property,
+      sortKeys,
     })
   }
 
@@ -475,6 +502,7 @@ export class HModelBuilder {
     name: string,
     fullName: string,
     property: HM.PropertyMember,
+    sortKeys: HM.SortKeys,
     src: AST.MappedIndexDefinition
   ): HM.MappedIndex {
     const secondaryIndexes = this.createSecondaryIndexes(
@@ -487,6 +515,7 @@ export class HModelBuilder {
     return new HM.ManyMappedIndex({
       name,
       property,
+      sortKeys,
       secondaryIndexes,
     })
   }
@@ -544,6 +573,7 @@ export class HModelBuilder {
       }
       // FIXME - check the indexability of the property
       let direction: HM.SortDirection | null = null
+      let nullPolicy: HM.NullPolicy | null = null
       for (const option of p.options) {
         if (option === "asc") {
           if (direction === "desc") {
@@ -559,11 +589,16 @@ export class HModelBuilder {
             )
           }
           direction = "desc"
+        } else if (option === "null-first") {
+          nullPolicy = "NullFirst"
+        } else if (option === "null-last") {
+          nullPolicy = "NullLast"
         }
       }
       const sprop = new HM.SortedIndexProperty({
         property,
         sortDirection: direction || "asc",
+        nullPolicy: nullPolicy || "IgnoreNull",
       })
       properties.push(sprop)
     }
@@ -614,10 +649,11 @@ export class HModelBuilder {
     const otherEntity = r.otherEntity
     const match = this.findMatchingIndex(otherEntity, r)
     if (match != null) {
-      if (match instanceof HM.ManyMappedIndex) {
+      const matchIx = match.index.index
+      if (matchIx instanceof HM.ManyMappedIndex) {
         this.addMissingSecondaryIndexesFromRelationship(
           r.secondaryIndexes,
-          match.secondaryIndexes
+          matchIx.secondaryIndexes
         )
       }
       r.index = match
@@ -709,7 +745,10 @@ export class HModelBuilder {
       if (src.property !== dest.property) {
         return false
       }
-      return false
+      if (src.sortKeys !== dest.sortKeys && src.sortKeys !== "SortKeysNone") {
+        return false
+      }
+      return true
     } else if (src instanceof HM.SortedIndex) {
       if (!(dest instanceof HM.SortedIndex)) {
         return false
@@ -728,7 +767,8 @@ export class HModelBuilder {
         const destProp = dest.properties[i]
         if (
           srcProp.property !== destProp.property ||
-          srcProp.sortDirection !== destProp.sortDirection
+          srcProp.sortDirection !== destProp.sortDirection ||
+          srcProp.nullPolicy !== destProp.nullPolicy
         ) {
           return false
         }
@@ -739,6 +779,9 @@ export class HModelBuilder {
         return false
       }
       if (src.property !== dest.property) {
+        return false
+      }
+      if (src.sortKeys !== dest.sortKeys && src.sortKeys !== "SortKeysNone") {
         return false
       }
       if (
@@ -766,6 +809,7 @@ export class HModelBuilder {
           const di = new HM.UniqueMappedIndex({
             name: si.name,
             property: si.property,
+            sortKeys: si.sortKeys,
           })
           this.addToSecondaryIndexes(dest, di)
         } else if (si instanceof HM.ManyMappedIndex) {
@@ -777,6 +821,7 @@ export class HModelBuilder {
           const di = new HM.ManyMappedIndex({
             name: si.name,
             property: si.property,
+            sortKeys: si.sortKeys,
             secondaryIndexes,
           })
           this.addToSecondaryIndexes(dest, di)
@@ -786,6 +831,7 @@ export class HModelBuilder {
             const dip = new HM.SortedIndexProperty({
               property: sip.property,
               sortDirection: sip.sortDirection,
+              nullPolicy: sip.nullPolicy,
             })
             properties.push(dip)
           }
@@ -814,6 +860,7 @@ export class HModelBuilder {
           const dip = new HM.SortedIndexProperty({
             property: sip.property,
             sortDirection: sip.sortDirection,
+            nullPolicy: sip.nullPolicy,
           })
           destsi.properties.push(dip)
         }
@@ -834,6 +881,7 @@ export class HModelBuilder {
         const ret = new HM.UniqueMappedIndex({
           name,
           property: relationship.otherKey,
+          sortKeys: "SortKeysNone",
         })
         return ret
       }
@@ -846,6 +894,7 @@ export class HModelBuilder {
         const ret = new HM.ManyMappedIndex({
           name,
           property: relationship.otherKey,
+          sortKeys: "SortKeysNone",
           secondaryIndexes,
         })
         return ret

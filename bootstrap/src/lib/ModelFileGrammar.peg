@@ -69,7 +69,7 @@ MappedIndexOptions = SpacedMappedIndexOption*
 SpacedMappedIndexOption = Space? option:MappedIndexOption
   { return option }
 
-MappedIndexOption = "uniq"
+MappedIndexOption = "uniq" / "sort-keys" / "sort-keys-asc" / "sort-keys-desc"
 
 SecondaryIndexDefinitions = "{" Space? indexDefinitions:NamedIndexDefinitions Space? "}"
   { return indexDefinitions }
@@ -91,7 +91,7 @@ SortedIndexOptions = SpacedSortedIndexOption*
 SpacedSortedIndexOption = Space? option:SortedIndexOption
   { return option }
 
-SortedIndexOption = "asc" / "desc"
+SortedIndexOption = "asc" / "desc" / "null-first" / "null-last"
 
 EntityRelationship = relationshipType:RelationshipType Space name:Identifier Space? optional:Optional ":" Space? otherEntity:QualName Space "whose" Space otherKey:Identifier Space? "=" Space? ourKey:Identifier Space? secondaryIndexes:SecondaryIndexDefinitions?
   { return { type: "EntityRelationship", relationshipType, name, optional, otherEntity, otherKey, ourKey, secondaryIndexes: secondaryIndexes || [] } }

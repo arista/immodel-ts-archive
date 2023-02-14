@@ -5,13 +5,13 @@ entity User {
   skill: number
 
   has-many skills?:Skill whose userId = id {
-    byName sorted(name)
+    byName sorted(name null-first)
   }
 
-  index byId mapped(id uniq)
+  index byId mapped(id uniq sort-keys)
   index byNameAge sorted(name, age desc)
-  index byName mapped(name) {
-        byAge sorted(age)
+  index byName mapped(name sort-keys) {
+        byAge sorted(age null-first)
         bySkill mapped(skill uniq)
   }
 }
@@ -21,7 +21,7 @@ entity Attribute {
 }
 
 entity Skill extends Attribute {
-  name: string
+  name?: string
   userId!: number
 
   index byUserId mapped(userId) {

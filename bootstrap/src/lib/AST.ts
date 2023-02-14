@@ -59,7 +59,11 @@ export interface MappedIndexDefinition {
   secondaryIndexes: Array<NamedIndexDefinition>
 }
 
-export type MappedIndexOption = "uniq"
+export type MappedIndexOption =
+  | "uniq"
+  | "sort-keys"
+  | "sort-keys-asc"
+  | "sort-keys-desc"
 
 export interface SortedIndexDefinition {
   type: "SortedIndexDefinition"
@@ -71,7 +75,7 @@ export interface SortedIndexProperty {
   options: Array<SortedIndexOption>
 }
 
-export type SortedIndexOption = "asc" | "desc"
+export type SortedIndexOption = "asc" | "desc" | "null-first" | "null-last"
 
 export interface EntityRelationship {
   type: "EntityRelationship"

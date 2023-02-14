@@ -535,6 +535,32 @@ export class TSCodegen {
     )
 
     cg.println()
+    cg.println("// Flag if the index's keys should be sorted")
+    cg.println(
+      `const ${baseName}SortKeys = ${index.sortKeys !== "SortKeysNone"}`
+    )
+
+    cg.println()
+    cg.println("// The compare function for the index's sorted keys")
+    cg.block(
+      `const ${baseName}SortKeysCompare = (k1: ${ikName}, k2: ${ikName}): ${irt}.SortKeyOrdering => {`,
+      `}`,
+      () => {
+        switch (index.sortKeys) {
+          case "SortKeysNone":
+            cg.println(`throw new Error("Unexpected call for unsorted keys")`)
+            break
+          case "SortKeysAsc":
+            cg.println(`return ${irt}.${index.sortKeysCompareFnc}(k1, k2)`)
+            break
+          case "SortKeysDesc":
+            cg.println(`return ${irt}.${index.sortKeysCompareFnc}(k2, k1)`)
+            break
+        }
+      }
+    )
+
+    cg.println()
     cg.println("// The configuration for the index")
     cg.println(
       `type ${baseName}Config = ${irt}.UniqueHashIndexConfig<${kName}, ${ikName}, ${eName}>`
@@ -566,6 +592,8 @@ export class TSCodegen {
         cg.println(`toIndexableKey: ${baseName}ToIndexableKey,`)
         cg.println(`keysEqual: ${baseName}KeysEqual,`)
         cg.println(`toKey: ${baseName}ToKey,`)
+        cg.println(`sortKeys: ${baseName}SortKeys,`)
+        cg.println(`compare: ${baseName}SortKeysCompare,`)
       })
       cg.println(`return ${irt}.createUniqueHashIndex(config)`)
     })
@@ -667,6 +695,32 @@ export class TSCodegen {
             }
           })
         })
+      }
+    )
+
+    cg.println()
+    cg.println("// Flag if the index's keys should be sorted")
+    cg.println(
+      `const ${baseName}SortKeys = ${index.sortKeys !== "SortKeysNone"}`
+    )
+
+    cg.println()
+    cg.println("// The compare function for the index's sorted keys")
+    cg.block(
+      `const ${baseName}SortKeysCompare = (k1: ${ikName}, k2: ${ikName}): ${irt}.SortKeyOrdering => {`,
+      `}`,
+      () => {
+        switch (index.sortKeys) {
+          case "SortKeysNone":
+            cg.println(`throw new Error("Unexpected call for unsorted keys")`)
+            break
+          case "SortKeysAsc":
+            cg.println(`return ${irt}.${index.sortKeysCompareFnc}(k1, k2)`)
+            break
+          case "SortKeysDesc":
+            cg.println(`return ${irt}.${index.sortKeysCompareFnc}(k2, k1)`)
+            break
+        }
       }
     )
 
@@ -872,6 +926,8 @@ export class TSCodegen {
         cg.println(`toKey: ${baseName}ToKey,`)
         cg.println(`createSecondaryIndex: ${baseName}CreateSecondaryIndex,`)
         cg.println(`getNextKey: ${baseName}GetNextKey,`)
+        cg.println(`sortKeys: ${baseName}SortKeys,`)
+        cg.println(`compare: ${baseName}SortKeysCompare,`)
       })
       cg.println(`return ${irt}.createManyHashIndex(config)`)
     })

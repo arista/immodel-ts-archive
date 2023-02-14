@@ -224,6 +224,16 @@ export class TSModelBuilder {
     const kNullable = property.requirement === "nullable"
     const ikType = property.type
     const ikNullable = false
+    const sortKeys = index.sortKeys
+    const sortKeysCompareFnc =
+      sortKeys === "SortKeysNone"
+        ? null
+        : this.computeCompareFnc(property.type, "IgnoreNull")
+    if (sortKeys !== "SortKeysNone" && sortKeysCompareFnc == null) {
+      throw new Error(
+        `Index ${entity.fullName}.${index.name} cannot sort its keys because property ${propertyName} is not sortable`
+      )
+    }
 
     const ix: TS.EntityUniqueMappedIndex = {
       type: "EntityUniqueMappedIndex",
@@ -235,6 +245,8 @@ export class TSModelBuilder {
       kNullable,
       ikType,
       ikNullable,
+      sortKeysCompareFnc,
+      sortKeys,
     }
 
     return ix
@@ -259,6 +271,16 @@ export class TSModelBuilder {
     const kNullable = property.requirement === "nullable"
     const ikType = property.type
     const ikNullable = false
+    const sortKeys = index.sortKeys
+    const sortKeysCompareFnc =
+      sortKeys === "SortKeysNone"
+        ? null
+        : this.computeCompareFnc(property.type, "IgnoreNull")
+    if (sortKeys !== "SortKeysNone" && sortKeysCompareFnc == null) {
+      throw new Error(
+        `Index ${entity.fullName}.${index.name} cannot sort its keys because property ${propertyName} is not sortable`
+      )
+    }
 
     // Add the nested secondary indexes
     const secondaryIndexes: Array<TS.SecondaryIndex> = []
@@ -294,6 +316,8 @@ export class TSModelBuilder {
       ikType,
       ikNullable,
       secondaryIndexes,
+      sortKeysCompareFnc,
+      sortKeys,
     }
 
     return ix
@@ -319,12 +343,10 @@ export class TSModelBuilder {
       const kType = property.type
       const kNullable = property.requirement === "nullable"
       const ikType = property.type
-      const ikNullable = false
+      const ikNullable = kNullable && sip.nullPolicy !== "IgnoreNull"
       const direction = sip.sortDirection
-      const compareFnc = this.computeCompareFnc(
-        property.type,
-        property.requirement === "nullable"
-      )
+      const nullPolicy = ikNullable ? sip.nullPolicy : "IgnoreNull"
+      const compareFnc = this.computeCompareFnc(property.type, nullPolicy)
       if (compareFnc == null) {
         throw new Error(
           `Index ${entity.fullName}.${index.name} cannot index property ${propertyName} because its type is not indexable`
@@ -339,6 +361,7 @@ export class TSModelBuilder {
         ikType,
         ikNullable,
         direction,
+        nullPolicy,
       }
       properties.push(p)
     }
@@ -354,15 +377,36 @@ export class TSModelBuilder {
     return ix
   }
 
-  computeCompareFnc(type: HM.Type, nullable: boolean): string | null {
+  computeCompareFnc(type: HM.Type, nullPolicy: HM.NullPolicy): string | null {
     if (type instanceof HM.PrimitiveType) {
       switch (type.typeName) {
         case "boolean":
-          return nullable ? "compareBooleansNullLast" : "compareBooleans"
+          switch (nullPolicy) {
+            case "IgnoreNull":
+              return "compareBooleans"
+            case "NullFirst":
+              return "compareBooleansNullFirst"
+            case "NullLast":
+              return "compareBooleansNullLast"
+          }
         case "number":
-          return nullable ? "compareNumbersNullLast" : "compareNumbers"
+          switch (nullPolicy) {
+            case "IgnoreNull":
+              return "compareNumbers"
+            case "NullFirst":
+              return "compareNumbersNullFirst"
+            case "NullLast":
+              return "compareNumbersNullLast"
+          }
         case "string":
-          return nullable ? "compareStringsNullLast" : "compareStrings"
+          switch (nullPolicy) {
+            case "IgnoreNull":
+              return "compareStrings"
+            case "NullFirst":
+              return "compareStringsNullFirst"
+            case "NullLast":
+              return "compareStringsNullLast"
+          }
         default:
           return null
       }

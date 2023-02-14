@@ -391,13 +391,18 @@ export interface EntityIndexBase {
   baseName: string
 }
 
-export interface EntityManyMappedIndex extends EntityIndexBase {
-  type: "EntityManyMappedIndex"
+export interface EntityMappedIndexBase extends EntityIndexBase {
   propertyName: string
   kType: HM.Type
   kNullable: boolean
   ikType: HM.Type
   ikNullable: boolean
+  sortKeysCompareFnc: string | null
+  sortKeys: HM.SortKeys
+}
+
+export interface EntityManyMappedIndex extends EntityMappedIndexBase {
+  type: "EntityManyMappedIndex"
   secondaryIndexes: Array<SecondaryIndex>
 }
 
@@ -406,13 +411,8 @@ export interface SecondaryIndex {
   index: EntityIndex
 }
 
-export interface EntityUniqueMappedIndex extends EntityIndexBase {
+export interface EntityUniqueMappedIndex extends EntityMappedIndexBase {
   type: "EntityUniqueMappedIndex"
-  propertyName: string
-  kType: HM.Type
-  kNullable: boolean
-  ikType: HM.Type
-  ikNullable: boolean
 }
 
 export interface EntitySortedIndex extends EntityIndexBase {
@@ -423,6 +423,7 @@ export interface EntitySortedIndex extends EntityIndexBase {
 export interface EntitySortedIndexProperty {
   propertyName: string
   direction: HM.SortDirection
+  nullPolicy: HM.NullPolicy
   kType: HM.Type
   kNullable: boolean
   ikType: HM.Type

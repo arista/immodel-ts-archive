@@ -276,6 +276,7 @@ export class Index {
 
 export interface MappedIndexProps extends IndexProps {
   property: PropertyMember
+  sortKeys: SortKeys
 }
 
 export class MappedIndex extends Index {
@@ -290,7 +291,13 @@ export class MappedIndex extends Index {
   get property() {
     return this.props.property
   }
+
+  get sortKeys() {
+    return this.props.sortKeys
+  }
 }
+
+export type SortKeys = "SortKeysNone" | "SortKeysAsc" | "SortKeysDesc"
 
 export class SecondaryIndexes {
   indexes: Array<Index> = []
@@ -336,9 +343,12 @@ export class SortedIndex extends Index {
 export interface SortedIndexPropertyProps {
   property: PropertyMember
   sortDirection: SortDirection
+  nullPolicy: NullPolicy
 }
 
 export type SortDirection = "asc" | "desc"
+
+export type NullPolicy = "IgnoreNull" | "NullFirst" | "NullLast"
 
 export class SortedIndexProperty {
   constructor(public props: SortedIndexPropertyProps) {}
@@ -349,5 +359,9 @@ export class SortedIndexProperty {
 
   get sortDirection() {
     return this.props.sortDirection
+  }
+
+  get nullPolicy() {
+    return this.props.nullPolicy
   }
 }
