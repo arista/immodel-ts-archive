@@ -754,10 +754,10 @@ export class HModelBuilder {
         return false
       }
 
-      // If the existing list is longer than the required list, that's
-      // fine.  If the required list is longer than the existing list,
-      // that's also fine - we'll extend the existing list later to
-      // include the new required properties
+      // The list of sorted properties must match
+      if (src.properties.length !== dest.properties.length) {
+        return false
+      }
       for (
         let i = 0;
         i < src.properties.length && i < dest.properties.length;
@@ -868,12 +868,16 @@ export class HModelBuilder {
     }
   }
 
+  capitalize(val: string): string {
+    return `${val.substring(0, 1).toUpperCase()}${val.substring(1)}`
+  }
+
   createIndexForRelationship(
     entity: HM.Entity,
     otherEntity: HM.Entity,
     relationship: HM.Relationship
   ): HM.Index {
-    const baseName = `Relationship_${entity.simpleName}_${relationship.name}`
+    const baseName = `by${this.capitalize(relationship.otherKey.name)}`
     const name = this.generateIndexName(otherEntity, baseName)
     switch (relationship.relationshipType) {
       case "has-one":
@@ -908,7 +912,7 @@ export class HModelBuilder {
   generateIndexName(entity: HM.Entity, baseName: string) {
     for (let i = 0; true; i++) {
       const nameToTry = i == 0 ? baseName : `${baseName}_${i}`
-      if (!entity.classMemberByName.has(nameToTry)) {
+      if (!entity.declaredClassMemberByName.has(nameToTry)) {
         return nameToTry
       }
     }
