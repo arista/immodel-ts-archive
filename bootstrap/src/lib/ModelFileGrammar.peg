@@ -126,7 +126,9 @@ QualName = start:Identifier rest:(QualNameRest*)
 QualNameRest = "." str:Identifier
   { return str }
 
-Space = [ \n\r\t\v\b]+
+// FIXME - for places where a space is required, comments shouldn't substitute for space
+
+Space = ([ \n\r\t\v\b] / Comment)+
 
 SpaceNoLineBreak = [ \t\v\b]+
 
@@ -155,3 +157,11 @@ SingleQuotedStringChar = [^']
 
 BackslashChar = "\\" ch:.
   { return ch }
+
+Comment = SingleLineComment / BlockComment
+
+SingleLineComment = "//" [^\n]* "\n"
+
+// FIXME - not sure this is quite right
+
+BlockComment = "/*" ([^*] / "*" [^//])* "*/"
