@@ -1,0 +1,5 @@
+entity Entity1 {
+  string1: string
+  number1: number
+  boolean1: boolean
+}
