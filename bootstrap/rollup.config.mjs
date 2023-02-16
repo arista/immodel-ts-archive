@@ -33,24 +33,4 @@ export default [
     },
     plugins,
   },
-  // Browser-loadable file
-  {
-    input,
-    output: [
-      {
-        file: "dist/Application.js",
-        name: "Application",
-        format: "iife",
-        sourcemap: true,
-        globals: {
-        },
-      },
-    ],
-    external: [
-    ],
-    plugins: [
-        ...plugins,
-      resolve(),
-    ],
-  },
 ]
