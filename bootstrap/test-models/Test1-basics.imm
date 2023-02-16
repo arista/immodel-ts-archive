@@ -3,3 +3,19 @@ entity Entity1 {
   number1: number
   boolean1: boolean
 }
+
+domain domain1 {
+  entity Entity2 extends Entity1 {
+    string2: string
+  }
+
+  entity Entity3 extends Entity2 {
+    string3: string
+  }
+
+  domain domain1a {
+    entity Entity4 extends domain1.Entity3 {
+      string4: string
+    }
+  }
+}

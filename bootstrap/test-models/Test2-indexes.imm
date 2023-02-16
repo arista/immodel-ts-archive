@@ -1,0 +1,10 @@
+entity E1 {
+  s1: string
+  index byS1 sorted(s1)
+}
+
+entity E2 {
+  s1: string
+  n1: number
+  index byS1N1 sorted(s1, n1 desc)
+}
