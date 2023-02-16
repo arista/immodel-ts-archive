@@ -48,7 +48,7 @@ describe("Basic Model Operations", () => {
     expect(e1.boolean1).toBe(false)
   })
 
-  it("should create multiple independent entities", ()=>{
+  it("should create multiple independent entities", () => {
     const e1a = Entity1Entities.create({
       string1: "abc",
       number1: 18,
@@ -63,8 +63,8 @@ describe("Basic Model Operations", () => {
     expect(e1a).not.toBe(e1b)
   })
 
-  describe("class hiearachies", ()=>{
-    it("should create instances that follow the hierarchy", ()=>{
+  describe("class hiearachies", () => {
+    it("should create instances that follow the hierarchy", () => {
       const e2 = Entity2Entities.create({
         string1: "abc",
         string2: "def",
