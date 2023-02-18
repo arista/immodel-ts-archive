@@ -8,7 +8,7 @@ npm run build
 cd ${DIR}/../bootstrap
 npm run peg
 npm run build
-mkdir ${DIR}/../codegentest-ts/src/lib/test-models
+mkdir -p ${DIR}/../codegentest-ts/src/lib/test-models
 ${DIR}/../bootstrap/bin/generate-models
 
 cd ${DIR}/../codegentest-ts
