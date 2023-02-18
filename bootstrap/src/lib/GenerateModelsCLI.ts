@@ -17,6 +17,7 @@ export class GenerateModelsCLI {
     const inputDirectory = process.argv[2]
     const outputDirectory = process.argv[3]
 
+    const indexExportLines:Array<string> = []
     const filenames = fs.readdirSync(inputDirectory)
     for (const filename of filenames) {
       if (filename.endsWith(".imm")) {
@@ -30,8 +31,16 @@ export class GenerateModelsCLI {
         const hmodel = HModelBuilder.build(ast)
         const tsmodel = TSModelBuilder.build(hmodel)
         TSCodegen.generateCode(tsmodel, outputDir)
+
+        const ix = name.indexOf("-")
+        const baseName = (ix >= 0) ? name.substring(0, ix) : name
+        indexExportLines.push(`export * as ${baseName} from "./${name}/index"`)
       }
     }
+
+    const indexFile = `${outputDirectory}/index.ts`
+    console.log(`*** Generating ${indexFile}`)
+    fs.writeFileSync(indexFile, indexExportLines.join("\n"))
   }
 
   static run() {

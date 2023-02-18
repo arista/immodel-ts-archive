@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+
+cd ${DIR}/../runtime-ts
+npm run build
+
+cd ${DIR}/../bootstrap
+npm run peg
+npm run build
+mkdir ${DIR}/../codegentest-ts/src/lib/test-models
+${DIR}/../bootstrap/bin/generate-models
+
+cd ${DIR}/../codegentest-ts
+npm run build
+
