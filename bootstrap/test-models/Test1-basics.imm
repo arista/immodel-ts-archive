@@ -19,3 +19,8 @@ domain domain1 {
     }
   }
 }
+
+entity Entity5 {
+  string1?: string
+  string2!: string
+}

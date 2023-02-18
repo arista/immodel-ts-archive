@@ -6,12 +6,14 @@ describe("Basic Model Operations", () => {
   let Entity2Entities!: T.domain1.Entity2Entities
   let Entity3Entities!: T.domain1.Entity3Entities
   let Entity4Entities!: T.domain1.domain1a.Entity4Entities
+  let Entity5Entities!: T.Entity5Entities
   beforeEach(() => {
     model = new T.Model()
     Entity1Entities = model.entities.Entity1
     Entity2Entities = model.entities.domain1.Entity2
     Entity3Entities = model.entities.domain1.Entity3
     Entity4Entities = model.entities.domain1.domain1a.Entity4
+    Entity5Entities = model.entities.Entity5
   })
 
   it("should be able to create an Entity and call getters and setters", () => {
@@ -106,6 +108,62 @@ describe("Basic Model Operations", () => {
       expect(e4.string2).toBe("def")
       expect(e4.string3).toBe("ghi")
       expect(e4.string4).toBe("jkl")
+    })
+  })
+
+  describe("optional properties", () => {
+    it("should set the property if specified", ()=>{
+      const e1 = Entity5Entities.create({string1: "abc"})
+      expect(e1.string1).toBe("abc")
+    })
+    it("should allow the property to be specified as null", ()=>{
+      const e1 = Entity5Entities.create({string1: null})
+      expect(e1.string1).toBe(null)
+    })
+    it("should allow the property to be specified as undefined", ()=>{
+      const e1 = Entity5Entities.create({string1: undefined})
+      expect(e1.string1).toBe(null)
+    })
+    it("should allow the property not to be specified", ()=>{
+      const e1 = Entity5Entities.create({})
+      expect(e1.string1).toBe(null)
+    })
+    it("should allow the property to be set", ()=>{
+      const e1 = Entity5Entities.create({})
+      expect(e1.string1).toBe(null)
+      e1.string1 = "abc"
+      expect(e1.string1).toBe("abc")
+    })
+    it("should allow the property to be set to null", ()=>{
+      const e1 = Entity5Entities.create({string1: "abc"})
+      expect(e1.string1).toBe("abc")
+      e1.string1 = null
+      expect(e1.string1).toBe(null)
+    })
+  })
+
+  describe("non-null asserted properties", () => {
+    it("should set the property if specified", ()=>{
+      const e1 = Entity5Entities.create({string2: "abc"})
+      expect(e1.string2).toBe("abc")
+    })
+    it("should allow the property to be specified as null, but error if accessed", ()=>{
+      const e1 = Entity5Entities.create({string2: null})
+      expect(()=>e1.string2).toThrow(new Error(`Unexpected null value`))
+    })
+    it("should allow the property to be specified as undefined, but error if accessed", ()=>{
+      const e1 = Entity5Entities.create({string2: undefined})
+      expect(()=>e1.string2).toThrow(new Error(`Unexpected null value`))
+    })
+    it("should allow the property not to be specified, but error if accessed", ()=>{
+      const e1 = Entity5Entities.create({})
+      expect(()=>e1.string2).toThrow(new Error(`Unexpected null value`))
+    })
+    it("should allow the property to be set", ()=>{
+      const e1 = Entity5Entities.create({})
+      expect(()=>e1.string2).toThrow(new Error(`Unexpected null value`))
+      e1.string2 = "abc"
+      expect(e1.string2).toBe("abc")
     })
   })
 })
