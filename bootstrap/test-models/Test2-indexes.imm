@@ -8,3 +8,8 @@ entity E2 {
   n1: number
   index byS1N1 sorted(s1, n1 desc)
 }
+
+entity E3 {
+  s1: string
+  index byS1 mapped(s1 uniq)
+}
