@@ -572,7 +572,9 @@ export class TSCodegen {
     cg.indent(() => {
       cg.println(`${irt}.Mapped<${ikName}, ${eName}, ${eName}>`)
       cg.println(`& ${irt}.ItemSetMutations<${eName}>`)
-      // FIXME - add SortedKeys<IK, E> if the keys are sorted
+      if (index.sortKeysCompareFnc != null) {
+        cg.println(`& ${irt}.SortedKeys<${ikName}, ${eName}>`)
+      }
     })
 
     cg.println()
@@ -905,6 +907,9 @@ export class TSCodegen {
     cg.indent(() => {
       cg.println(`${irt}.Mapped<${ikName}, ${i2Name}, ${eName}>`)
       cg.println(`& ${irt}.ItemSetMutations<${eName}>`)
+      if (index.sortKeysCompareFnc != null) {
+        cg.println(`& ${irt}.SortedKeys<${ikName}, ${eName}>`)
+      }
     })
 
     cg.println()

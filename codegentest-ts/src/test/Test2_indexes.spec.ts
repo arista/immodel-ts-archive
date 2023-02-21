@@ -336,6 +336,11 @@ describe("for an entity with no superclasses", () => {
         const expected = new Set(["a", "b", "c", "d"])
         expect(s).toEqual(expected)
       })
+      it("the sorted index should have the keys mapped in sorted order", () => {
+        const s = [...E3Entities.byS1a.sortedKeys]
+        const expected = ["a", "b", "c", "d"]
+        expect(s).toEqual(expected)
+      })
       it("should re-index on key change", () => {
         entities[1].s1 = "e"
         expect(E3Entities.byS1.get("e")).toBe(entities[1])
