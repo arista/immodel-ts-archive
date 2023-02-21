@@ -211,8 +211,97 @@ describe("for an entity with no superclasses", () => {
             expect(sorted).toEqual(expected)
           }
         })
+      })
 
-        // FIXME - test for various null value configurations
+      describe("with handling of null values", () => {
+        let E2aEntities!: T.E2aEntities
+        beforeEach(() => {
+          E2aEntities = model.entities.E2a
+        })
+        let entities!: Array<T.E2a>
+        beforeEach(() => {
+          entities = [
+            E2aEntities.create({s1: "d", n1: 6}),
+            E2aEntities.create({s1: "d", n1: 3}),
+            E2aEntities.create({s1: "c", n1: 2}),
+            E2aEntities.create({s1: null, n1: 8}),
+            E2aEntities.create({s1: "b", n1: null}),
+          ]
+        })
+        it("should sort the indexes as expected", () => {
+          {
+            const sorted = [...E2aEntities.byS1N1a]
+            const expected = [entities[2], entities[1], entities[0]]
+            expect(sorted).toEqual(expected)
+          }
+          {
+            const sorted = [...E2aEntities.byS1N1b]
+            const expected = [
+              entities[3],
+              entities[2],
+              entities[1],
+              entities[0],
+            ]
+            expect(sorted).toEqual(expected)
+          }
+          {
+            const sorted = [...E2aEntities.byS1N1c]
+            const expected = [
+              entities[4],
+              entities[2],
+              entities[1],
+              entities[0],
+            ]
+            expect(sorted).toEqual(expected)
+          }
+          {
+            const sorted = [...E2aEntities.byS1N1d]
+            const expected = [
+              entities[3],
+              entities[4],
+              entities[2],
+              entities[1],
+              entities[0],
+            ]
+            expect(sorted).toEqual(expected)
+          }
+        })
+        it("should handle changing values", () => {
+          entities[2].s1 = null
+          entities[2].n1 = null
+          entities[4].n1 = 6
+          {
+            const sorted = [...E2aEntities.byS1N1a]
+            const expected = [entities[4], entities[1], entities[0]]
+            expect(sorted).toEqual(expected)
+          }
+          {
+            const sorted = [...E2aEntities.byS1N1b]
+            const expected = [
+              entities[3],
+              entities[4],
+              entities[1],
+              entities[0],
+            ]
+            expect(sorted).toEqual(expected)
+          }
+          {
+            const sorted = [...E2aEntities.byS1N1c]
+            const expected = [entities[4], entities[1], entities[0]]
+            expect(sorted).toEqual(expected)
+          }
+          {
+            const sorted = [...E2aEntities.byS1N1d]
+            const expected = [
+              entities[3],
+              entities[2],
+              entities[4],
+              entities[1],
+              entities[0],
+            ]
+            expect(sorted).toEqual(expected)
+          }
+        })
       })
     })
   })
