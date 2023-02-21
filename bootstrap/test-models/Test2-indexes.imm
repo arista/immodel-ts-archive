@@ -26,6 +26,6 @@ entity E2a {
 }
 
 entity E3 {
-  s1: string
+  s1?: string
   index byS1 mapped(s1 uniq)
 }

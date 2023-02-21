@@ -319,6 +319,7 @@ describe("for an entity with no superclasses", () => {
           E3Entities.create({s1: "c"}),
           E3Entities.create({s1: "b"}),
           E3Entities.create({s1: "a"}),
+          E3Entities.create({s1: null}),
           E3Entities.create({s1: "d"}),
         ]
       })
@@ -326,7 +327,7 @@ describe("for an entity with no superclasses", () => {
         expect(E3Entities.byS1.get("a")).toBe(entities[2])
         expect(E3Entities.byS1.get("b")).toBe(entities[1])
         expect(E3Entities.byS1.get("c")).toBe(entities[0])
-        expect(E3Entities.byS1.get("d")).toBe(entities[3])
+        expect(E3Entities.byS1.get("d")).toBe(entities[4])
 
         expect(E3Entities.byS1.tryGet("e")).toBe(null)
       })
@@ -352,8 +353,6 @@ describe("for an entity with no superclasses", () => {
           )
         )
       })
-
-      // FIXME - test for various null value configurations
     })
   })
 })
