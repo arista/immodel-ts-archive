@@ -2,18 +2,17 @@ import {Test2 as T} from "@lib/index"
 
 describe("for an entity with no superclasses", () => {
   let model!: T.Model
-  let E1Entities!: T.E1Entities
-  let E2Entities!: T.E2Entities
-  let E3Entities!: T.E3Entities
   beforeEach(() => {
     model = new T.Model()
-    E1Entities = model.entities.E1
-    E2Entities = model.entities.E2
-    E3Entities = model.entities.E3
   })
 
   describe("sort indexes", () => {
     describe("sort index with one property", () => {
+      let E1Entities!: T.E1Entities
+      beforeEach(() => {
+        E1Entities = model.entities.E1
+      })
+
       describe("with a set of entities added", () => {
         let entities!: Array<T.E1>
         beforeEach(() => {
@@ -51,12 +50,126 @@ describe("for an entity with no superclasses", () => {
           const expected = [entities[2], entities[1], entities[3], entities[0]]
           expect(sorted).toEqual(expected)
         })
+      })
 
-        // FIXME - test for various null value configurations
+      describe("where the property is nullable", () => {
+        let E1aEntities!: T.E1aEntities
+        beforeEach(() => {
+          E1aEntities = model.entities.E1a
+        })
+
+        describe("with a set of entities added", () => {
+          let entities!: Array<T.E1a>
+          beforeEach(() => {
+            entities = [
+              E1aEntities.create({s1: "c"}),
+              E1aEntities.create({s1: null}),
+              E1aEntities.create({s1: "b"}),
+              E1aEntities.create({s1: "d"}),
+            ]
+          })
+          it("should sort ignoring nulls", () => {
+            {
+              const sorted = [...E1aEntities.byS1]
+              const expected = [entities[2], entities[0], entities[3]]
+              expect(sorted).toEqual(expected)
+            }
+            {
+              entities[1].s1 = "a"
+              const sorted = [...E1aEntities.byS1]
+              const expected = [
+                entities[1],
+                entities[2],
+                entities[0],
+                entities[3],
+              ]
+              expect(sorted).toEqual(expected)
+            }
+            {
+              entities[0].s1 = null
+              const sorted = [...E1aEntities.byS1]
+              const expected = [entities[1], entities[2], entities[3]]
+              expect(sorted).toEqual(expected)
+            }
+          })
+          it("should sort null first", () => {
+            {
+              const sorted = [...E1aEntities.byS1a]
+              const expected = [
+                entities[1],
+                entities[2],
+                entities[0],
+                entities[3],
+              ]
+              expect(sorted).toEqual(expected)
+            }
+            {
+              entities[1].s1 = "e"
+              const sorted = [...E1aEntities.byS1a]
+              const expected = [
+                entities[2],
+                entities[0],
+                entities[3],
+                entities[1],
+              ]
+              expect(sorted).toEqual(expected)
+            }
+            {
+              entities[3].s1 = null
+              const sorted = [...E1aEntities.byS1a]
+              const expected = [
+                entities[3],
+                entities[2],
+                entities[0],
+                entities[1],
+              ]
+              expect(sorted).toEqual(expected)
+            }
+          })
+          it("should sort null last", () => {
+            {
+              const sorted = [...E1aEntities.byS1b]
+              const expected = [
+                entities[2],
+                entities[0],
+                entities[3],
+                entities[1],
+              ]
+              expect(sorted).toEqual(expected)
+            }
+            {
+              entities[1].s1 = "a"
+              const sorted = [...E1aEntities.byS1b]
+              const expected = [
+                entities[1],
+                entities[2],
+                entities[0],
+                entities[3],
+              ]
+              expect(sorted).toEqual(expected)
+            }
+            {
+              entities[2].s1 = null
+              const sorted = [...E1aEntities.byS1b]
+              const expected = [
+                entities[1],
+                entities[0],
+                entities[3],
+                entities[2],
+              ]
+              expect(sorted).toEqual(expected)
+            }
+          })
+        })
       })
     })
 
     describe("sort index with two properties, one descending", () => {
+      let E2Entities!: T.E2Entities
+      beforeEach(() => {
+        E2Entities = model.entities.E2
+      })
+
       describe("with a set of entities added", () => {
         let entities!: Array<T.E2>
         beforeEach(() => {
@@ -105,6 +218,11 @@ describe("for an entity with no superclasses", () => {
   })
 
   describe("unique mapped indexes", () => {
+    let E3Entities!: T.E3Entities
+    beforeEach(() => {
+      E3Entities = model.entities.E3
+    })
+
     describe("with unsorted keys", () => {
       let entities!: Array<T.E3>
       beforeEach(() => {

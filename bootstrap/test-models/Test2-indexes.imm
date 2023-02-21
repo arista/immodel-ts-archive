@@ -3,6 +3,13 @@ entity E1 {
   index byS1 sorted(s1)
 }
 
+entity E1a {
+  s1?: string
+  index byS1 sorted(s1)
+  index byS1a sorted(s1 null-first)
+  index byS1b sorted(s1 null-last)
+}
+
 entity E2 {
   s1: string
   n1: number
