@@ -808,7 +808,7 @@ export class TSCodegen {
         cg.println(`// Returns true if all the secondary indexes are empty`)
         cg.block(`get isEmpty(): boolean {`, `}`, () => {
           for (const secondaryIndex of index.secondaryIndexes) {
-            cg.block(`if (this.${secondaryIndex.name}.isEmpty) {`, `}`, () => {
+            cg.block(`if (!this.${secondaryIndex.name}.isEmpty) {`, `}`, () => {
               cg.println(`return false`)
             })
           }
@@ -908,7 +908,7 @@ export class TSCodegen {
       cg.println(`${irt}.Mapped<${ikName}, ${i2Name}, ${eName}>`)
       cg.println(`& ${irt}.ItemSetMutations<${eName}>`)
       if (index.sortKeysCompareFnc != null) {
-        cg.println(`& ${irt}.SortedKeys<${ikName}, ${eName}>`)
+        cg.println(`& ${irt}.SortedKeys<${ikName}, ${i2Name}>`)
       }
     })
 

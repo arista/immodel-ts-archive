@@ -360,4 +360,87 @@ describe("for an entity with no superclasses", () => {
       })
     })
   })
+
+  describe("many mapped indexes", () => {
+    let E4Entities!: T.E4Entities
+    beforeEach(() => {
+      E4Entities = model.entities.E4
+    })
+
+    describe("with a set of entities", () => {
+      let entities!: Array<T.E4>
+      beforeEach(() => {
+        entities = [
+          E4Entities.create({s1: "a", s2: "m"}),
+          E4Entities.create({s1: "b", s2: "m"}),
+          E4Entities.create({s1: "a", s2: "l"}),
+          E4Entities.create({s1: "a", s2: null}),
+        ]
+      })
+
+      it("should contain the expected entities and values", () => {
+        expect(E4Entities.byS1.count).toBe(4)
+        expect([...E4Entities.byS1.keys]).toEqual(["a", "b"])
+        expect(E4Entities.byS1.hasKey("a")).toBe(true)
+        expect(E4Entities.byS1.hasKey("b")).toBe(true)
+        expect(E4Entities.byS1.has(entities[0])).toBe(true)
+        expect(E4Entities.byS1.has(entities[1])).toBe(true)
+        expect(E4Entities.byS1.has(entities[2])).toBe(true)
+        expect(E4Entities.byS1.has(entities[3])).toBe(true)
+
+        const byS1a = E4Entities.byS1.get("a")
+        expect(byS1a.count).toBe(3)
+        expect(byS1a.isEmpty).toBe(false)
+        expect(byS1a.has(entities[0])).toBe(true)
+        expect(byS1a.has(entities[1])).toBe(false)
+        expect(byS1a.has(entities[2])).toBe(true)
+        expect(byS1a.has(entities[3])).toBe(true)
+
+        // mapped secondary index won't include the null value
+        const byS2ma = byS1a.byS2m
+        expect(byS2ma.count).toBe(2)
+        expect(byS2ma.get("m")).toBe(entities[0])
+        expect(byS2ma.get("l")).toBe(entities[2])
+        expect(byS2ma.has(entities[0])).toBe(true)
+        expect(byS2ma.has(entities[1])).toBe(false)
+        expect(byS2ma.has(entities[2])).toBe(true)
+        expect(byS2ma.has(entities[3])).toBe(false)
+
+        // sorted secondary index will include the null value
+        const byS2sa = byS1a.byS2s
+        expect(byS2sa.count).toBe(3)
+        expect([...byS2sa]).toEqual([entities[3], entities[2], entities[0]])
+        expect(byS2sa.has(entities[0])).toBe(true)
+        expect(byS2sa.has(entities[1])).toBe(false)
+        expect(byS2sa.has(entities[2])).toBe(true)
+        expect(byS2sa.has(entities[3])).toBe(true)
+
+        const byS1b = E4Entities.byS1.get("b")
+        expect(byS1b.count).toBe(1)
+        expect(byS1b.isEmpty).toBe(false)
+        expect(byS1b.has(entities[0])).toBe(false)
+        expect(byS1b.has(entities[1])).toBe(true)
+        expect(byS1b.has(entities[2])).toBe(false)
+        expect(byS1b.has(entities[3])).toBe(false)
+
+        // mapped secondary index won't include the null value
+        const byS2mb = byS1b.byS2m
+        expect(byS2mb.count).toBe(1)
+        expect(byS2mb.get("m")).toBe(entities[1])
+        expect(byS2mb.has(entities[0])).toBe(false)
+        expect(byS2mb.has(entities[1])).toBe(true)
+        expect(byS2mb.has(entities[2])).toBe(false)
+        expect(byS2mb.has(entities[3])).toBe(false)
+
+        // sorted secondary index will include the null value
+        const byS2sb = byS1b.byS2s
+        expect(byS2sb.count).toBe(1)
+        expect([...byS2sb]).toEqual([entities[1]])
+        expect(byS2sb.has(entities[0])).toBe(false)
+        expect(byS2sb.has(entities[1])).toBe(true)
+        expect(byS2sb.has(entities[2])).toBe(false)
+        expect(byS2sb.has(entities[3])).toBe(false)
+      })
+    })
+  })
 })

@@ -1,3 +1,5 @@
+// Sort indexes
+
 entity E1 {
   s1: string
   index byS1 sorted(s1)
@@ -25,8 +27,22 @@ entity E2a {
   index byS1N1d sorted(s1 null-first, n1 null-last)
 }
 
+// Unique mapped indexes
+
 entity E3 {
   s1?: string
   index byS1 mapped(s1 uniq)
   index byS1a mapped(s1 uniq sort-keys)
+}
+
+// Many mapped indexes
+
+entity E4 {
+  s1?: string
+  s2?: string
+
+  index byS1 mapped(s1 sort-keys) {
+    byS2m mapped(s2 uniq)
+    byS2s sorted(s2 null-first)
+  }
 }
