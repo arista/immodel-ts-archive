@@ -441,6 +441,34 @@ describe("for an entity with no superclasses", () => {
         expect(byS2sb.has(entities[2])).toBe(false)
         expect(byS2sb.has(entities[3])).toBe(false)
       })
+
+      it("should re-index on changing s1", () => {
+        entities[2].s1 = "c"
+        expect([...E4Entities.byS1.keys]).toEqual(["a", "b", "c"])
+        expect(E4Entities.byS1.hasKey("c")).toBe(true)
+        expect(E4Entities.byS1.get("c").count).toBe(1)
+        expect(E4Entities.byS1.get("a").count).toBe(2)
+      })
+
+      it("should re-index on changing s2", () => {
+        entities[0].s2 = "k"
+        expect([...E4Entities.byS1.keys]).toEqual(["a", "b"])
+        expect([...E4Entities.byS1.get("a").byS2s]).toEqual([
+          entities[3],
+          entities[0],
+          entities[2],
+        ])
+        expect(E4Entities.byS1.get("a").byS2m.get("k")).toBe(entities[0])
+        expect(E4Entities.byS1.get("a").byS2m.tryGet("m")).toBe(null)
+      })
+
+      it("should re-index on changing s1 to null", () => {
+        entities[1].s1 = null
+        expect([...E4Entities.byS1.keys]).toEqual(["a"])
+        expect(E4Entities.byS1.hasKey("b")).toBe(false)
+        expect(E4Entities.byS1.get("b").count).toBe(0)
+        expect([...E4Entities.byS1.get("b")]).toEqual([])
+      })
     })
   })
 })
