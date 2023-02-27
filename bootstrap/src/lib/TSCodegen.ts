@@ -129,6 +129,7 @@ export class TSCodegen {
       cg.println()
       this.generateEntityClassConstructor(sourceFile, cg)
       this.generateEntityPropertyGettersAndSetters(sourceFile, cg)
+      this.generateRelationships(sourceFile, cg)
     })
   }
 
@@ -1099,6 +1100,9 @@ export class TSCodegen {
       })
       cg.println(`return ${irt}.createSortIndex(config)`)
     })
+  }
+
+  generateRelationships(sourceFile: TS.ModelIndexSourceFile, cg: Codegen) {
   }
 
   generateModelIndexSourceFile(

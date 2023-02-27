@@ -152,6 +152,11 @@ export class TSModelBuilder {
       }
     }
 
+    // Add the relationships
+    for(const relationship of entity.declaredRelationshipMembers) {
+      // FIXME - implement this
+    }
+
     // Add the indexes
     for (const ix of entity.declaredIndexClassMembers) {
       this.buildEntityIndex(ix.name, ix.index, entity, ret)

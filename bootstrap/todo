@@ -1,10 +1,10 @@
+relationships
 abstract classes - can't instantiate
 abstract methods
 delegates
 iid's
 sorting adds iid's
 implementing interfaces
-relationships
 deleting
 deleting through relationship changes
 cascading deletes

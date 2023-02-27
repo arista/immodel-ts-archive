@@ -1,0 +1,14 @@
+// Sort indexes
+
+entity E1 {
+  id: number
+
+  has-many e2:E2 whose e1id = id {
+    byId sorted(id)
+  }
+}
+
+entity E2 {
+  id: number
+  e1id: number
+}

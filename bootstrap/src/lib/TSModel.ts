@@ -137,6 +137,8 @@ export class EntitySourceFile extends SourceFile {
   declaredProperties: Array<EntityProperty> = []
   allProperties: Array<EntityProperty> = []
   indexes: Array<EntityIndex> = []
+  declaredRelationships: Array<EntityRelationship> = []
+  allRelationships: Array<EntityRelationship> = []
 
   constructor(public props: EntitySourceFileProps) {
     super(props)
@@ -232,6 +234,21 @@ export class EntityPropertyDependentIndex {
 
   get toKeyFunction() {
     return this.props.toKeyFunction
+  }
+}
+
+//--------------------------------------------------
+// EntityRelationship
+
+export interface EntityRelationshipProps {
+  name: string
+}
+
+export class EntityRelationship {
+  constructor(public props: EntityRelationshipProps) {}
+
+  get name() {
+    return this.props.name
   }
 }
 
