@@ -1,4 +1,5 @@
-relationships
+relationships - inherited
+relationships - caching
 abstract classes - can't instantiate
 abstract methods
 delegates
