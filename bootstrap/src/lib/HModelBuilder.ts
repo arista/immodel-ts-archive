@@ -209,7 +209,7 @@ export class HModelBuilder {
 
   createEntityPropertyMembersFrom(dest: HM.Entity, src: HM.Entity) {
     for (const dm of src.declaredPropertyMembers) {
-      if (dest.propertyMemberByName.has(dm.name)) {
+      if (dest.memberByName.has(dm.name)) {
         throw new Error(
           `Entity member ${dest.fullName}.${dm.name} conflicts with a member of the same name in inherited Entity ${src.fullName}`
         )
@@ -217,12 +217,17 @@ export class HModelBuilder {
       const member = new HM.PropertyMember(dm, dest)
       dest.propertyMembers.push(member)
       dest.propertyMemberByName.set(member.name, member)
+      dest.members.push(member)
+      dest.memberByName.set(member.name, member)
     }
   }
 
   createRelationships() {
     for (const entity of this.model.allEntities) {
       this.createEntityRelationships(entity)
+    }
+    for (const entity of this.model.allEntities) {
+      this.createEntityRelationshipMembers(entity)
     }
   }
 
@@ -234,13 +239,32 @@ export class HModelBuilder {
     }
   }
 
+  createEntityRelationshipMembers(entity: HM.Entity) {
+    for (let e: HM.Entity | null = entity; e != null; e = e.extendsEntity) {
+      this.createEntityRelationshipMembersFrom(entity, e)
+    }
+  }
+
+  createEntityRelationshipMembersFrom(dest: HM.Entity, src: HM.Entity) {
+    for (const dm of src.declaredRelationshipMembers) {
+      if (dest.memberByName.has(dm.name)) {
+        throw new Error(
+          `Entity member ${dest.fullName}.${dm.name} conflicts with a member of the same name in inherited Entity ${src.fullName}`
+        )
+      }
+      const member = new HM.RelationshipMember(dm, dest)
+      dest.relationshipMembers.push(member)
+      dest.relationshipMemberByName.set(member.name, member)
+      dest.members.push(member)
+      dest.memberByName.set(member.name, member)
+    }
+  }
+
   createEntityRelationship(
     entity: HM.Entity,
     relationship: AST.EntityRelationship
   ) {
-    const name = relationship.name
-    const relationshipType = relationship.relationshipType
-    // FIXME - do resolve entityName
+    const {name, relationshipType, optional} = relationship
     const otherEntity = this.resolveEntityName(relationship.otherEntity, entity)
     if (otherEntity == null) {
       throw new Error(
@@ -286,6 +310,7 @@ export class HModelBuilder {
     const r = new HM.Relationship(relationship, {
       name,
       relationshipType,
+      optional,
       otherEntity,
       otherKey,
       ourKey,
@@ -978,15 +1003,15 @@ export class HModelBuilder {
     ix: HM.Index
   ) {
     if (ix instanceof HM.UniqueMappedIndex) {
-      ix.property.dependentIndexes.add(index)
+      ix.property.property.dependentIndexes.add(index)
     } else if (ix instanceof HM.ManyMappedIndex) {
-      ix.property.dependentIndexes.add(index)
+      ix.property.property.dependentIndexes.add(index)
       for (const sx of ix.secondaryIndexes.indexes) {
         this.assignDependentIndexesToPropertiesForIndex(index, sx)
       }
     } else if (ix instanceof HM.SortedIndex) {
       for (const sprop of ix.properties) {
-        sprop.property.dependentIndexes.add(index)
+        sprop.property.property.dependentIndexes.add(index)
       }
     }
   }

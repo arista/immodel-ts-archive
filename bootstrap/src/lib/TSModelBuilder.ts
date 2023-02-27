@@ -121,40 +121,18 @@ export class TSModelBuilder {
 
     // Add the properties
     for (const property of entity.propertyMembers) {
-      const {name, type, requirement} = property.property.property
-      const memberVariableName = `_p_${name}`
-      const dependentIndexes: Array<TS.EntityPropertyDependentIndex> = []
-      const isOverride = property.property.entity !== entity
-      let toKeyFunction: string | null = null
-      for (const di of property.dependentIndexes) {
-        const indexFullName = `${di.entity.fullName}.${di.name}`
-        const toKeyFunction = `${di.entity.simpleName}Index${this.capitalize(
-          di.name
-        )}ToKey`
-        dependentIndexes.push(
-          new TS.EntityPropertyDependentIndex({
-            indexFullName,
-            toKeyFunction,
-          })
-        )
-      }
-      const tsprop = new TS.EntityProperty({
-        name,
-        memberVariableName,
-        type,
-        requirement,
-        dependentIndexes,
-        isOverride,
-      })
-      ret.allProperties.push(tsprop)
-      if (!isOverride) {
-        ret.declaredProperties.push(tsprop)
-      }
+      this.buildProperty(property.property, entity, ret)
     }
 
     // Add the relationships
-    for(const relationship of entity.declaredRelationshipMembers) {
-      // FIXME - implement this
+    for (const relationship of entity.relationshipMembers) {
+      this.buildRelationship(
+        relationship.relationship,
+        entity,
+        ret,
+        imports,
+        file
+      )
     }
 
     // Add the indexes
@@ -163,6 +141,99 @@ export class TSModelBuilder {
     }
 
     this.model.sourceFiles.push(ret)
+  }
+
+  buildProperty(
+    property: HM.PropertyDeclaredMember,
+    entity: HM.Entity,
+    dest: TS.EntitySourceFile
+  ) {
+    const {name, type, requirement} = property.property
+    const memberVariableName = `_p_${name}`
+    const dependentIndexes: Array<TS.EntityPropertyDependentIndex> = []
+    const isOverride = property.entity !== entity
+    let toKeyFunction: string | null = null
+    for (const di of property.dependentIndexes) {
+      const indexFullName = `${di.entity.fullName}.${di.name}`
+      const toKeyFunction = `${di.entity.simpleName}Index${this.capitalize(
+        di.name
+      )}ToKey`
+      dependentIndexes.push(
+        new TS.EntityPropertyDependentIndex({
+          indexFullName,
+          toKeyFunction,
+        })
+      )
+    }
+    const tsprop = new TS.EntityProperty({
+      name,
+      memberVariableName,
+      type,
+      requirement,
+      dependentIndexes,
+      isOverride,
+    })
+    dest.allProperties.push(tsprop)
+    if (!isOverride) {
+      dest.declaredProperties.push(tsprop)
+    }
+  }
+
+  buildRelationship(
+    relationship: HM.RelationshipDeclaredMember,
+    entity: HM.Entity,
+    dest: TS.EntitySourceFile,
+    imports: TS.SourceFileImports,
+    file: string
+  ) {
+    const {name, optional, otherEntity} = relationship.relationship
+    const isInherited = relationship.entity !== entity
+    if (isInherited) {
+      const tsrel = new TS.EntityInheritedRelationship({
+        name,
+      })
+      dest.allRelationships.push(tsrel)
+    } else {
+      const otherEntityFullName = otherEntity.fullName
+      const otherIndexName = relationship.relationship.index.name
+      const ourPropName = relationship.relationship.ourKey.name
+      const importSource = this.entityImportSource(otherEntity, file)
+      if (relationship.relationship.relationshipType === "has-many") {
+        const indexValueTypeName = `${
+          otherEntity.simpleName
+        }Index${this.capitalize(otherIndexName)}Value`
+        const indexValueType = imports.importFromSource(
+          importSource,
+          indexValueTypeName
+        )
+        const tsrel = new TS.EntityDeclaredRelationship({
+          name,
+          indexValueType,
+          otherEntityFullName,
+          otherIndexName,
+          ourPropName,
+          optional,
+        })
+        dest.allRelationships.push(tsrel)
+        dest.declaredRelationships.push(tsrel)
+      } else {
+        const indexValueTypeName = `${otherEntity.simpleName}`
+        const indexValueType = imports.importFromSource(
+          importSource,
+          indexValueTypeName
+        )
+        const tsrel = new TS.EntityDeclaredRelationship({
+          name,
+          indexValueType,
+          otherEntityFullName,
+          otherIndexName,
+          ourPropName,
+          optional,
+        })
+        dest.allRelationships.push(tsrel)
+        dest.declaredRelationships.push(tsrel)
+      }
+    }
   }
 
   buildEntityIndex(

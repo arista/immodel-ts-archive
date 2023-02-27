@@ -137,8 +137,8 @@ export class EntitySourceFile extends SourceFile {
   declaredProperties: Array<EntityProperty> = []
   allProperties: Array<EntityProperty> = []
   indexes: Array<EntityIndex> = []
-  declaredRelationships: Array<EntityRelationship> = []
-  allRelationships: Array<EntityRelationship> = []
+  declaredRelationships: Array<EntityRelationship<any>> = []
+  allRelationships: Array<EntityRelationship<any>> = []
 
   constructor(public props: EntitySourceFileProps) {
     super(props)
@@ -244,11 +244,55 @@ export interface EntityRelationshipProps {
   name: string
 }
 
-export class EntityRelationship {
-  constructor(public props: EntityRelationshipProps) {}
+export class EntityRelationship<P extends EntityRelationshipProps> {
+  constructor(public props: P) {}
 
   get name() {
     return this.props.name
+  }
+}
+
+export interface EntityDeclaredRelationshipProps
+  extends EntityRelationshipProps {
+  indexValueType: string
+  otherEntityFullName: string
+  otherIndexName: string
+  ourPropName: string
+  optional: boolean
+}
+
+export class EntityDeclaredRelationship extends EntityRelationship<EntityDeclaredRelationshipProps> {
+  constructor(props: EntityDeclaredRelationshipProps) {
+    super(props)
+  }
+
+  get indexValueType() {
+    return this.props.indexValueType
+  }
+
+  get otherEntityFullName() {
+    return this.props.otherEntityFullName
+  }
+
+  get otherIndexName() {
+    return this.props.otherIndexName
+  }
+
+  get ourPropName() {
+    return this.props.ourPropName
+  }
+
+  get optional() {
+    return this.props.optional
+  }
+}
+
+export interface EntityInheritedRelationshipProps
+  extends EntityRelationshipProps {}
+
+export class EntityInheritedRelationship extends EntityRelationship<EntityInheritedRelationshipProps> {
+  constructor(props: EntityInheritedRelationshipProps) {
+    super(props)
   }
 }
 

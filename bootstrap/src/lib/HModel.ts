@@ -79,6 +79,8 @@ export class Entity {
   // Includes inherited members
   propertyMembers: Array<PropertyMember> = []
   propertyMemberByName = new Map<string, PropertyMember>()
+  relationshipMembers: Array<RelationshipMember> = []
+  relationshipMemberByName = new Map<string, RelationshipMember>()
   members: Array<Member> = []
   memberByName = new Map<string, Member>()
 
@@ -136,13 +138,15 @@ export class DeclaredMember {
 }
 
 export class PropertyDeclaredMember extends DeclaredMember {
+  dependentIndexes = new Set<IndexDeclaredClassMember>()
+
   constructor(public property: Property, public entity: Entity) {
     super(property.name)
   }
 }
 
 export class RelationshipDeclaredMember extends DeclaredMember {
-  constructor(public relationship: Relationship, entity: Entity) {
+  constructor(public relationship: Relationship, public entity: Entity) {
     super(relationship.name)
   }
 }
@@ -156,8 +160,6 @@ export class Member {
 }
 
 export class PropertyMember extends Member {
-  dependentIndexes = new Set<IndexDeclaredClassMember>()
-
   constructor(public property: PropertyDeclaredMember, entity: Entity) {
     super(property, entity)
   }
@@ -189,6 +191,7 @@ export class ImportedType extends Type {
 export interface RelationshipProps {
   name: string
   relationshipType: AST.RelationshipType
+  optional: boolean
   otherEntity: Entity
   otherKey: PropertyMember
   ourKey: PropertyMember
@@ -208,6 +211,10 @@ export class Relationship {
 
   get relationshipType() {
     return this.props.relationshipType
+  }
+
+  get optional() {
+    return this.props.optional
   }
 
   get otherEntity() {

@@ -3,12 +3,25 @@
 entity E1 {
   id: number
 
-  has-many e2:E2 whose e1id = id {
+  has-many e2s:E2 whose e1id = id {
     byId sorted(id)
   }
+
+  has-one e3:E3 whose e1id = id
+
+  has-one e3a?:E3 whose e1id = id
 }
 
 entity E2 {
   id: number
   e1id: number
+
+  belongs-to e1:E1 whose id = e1id
+}
+
+entity E3 {
+  id: number
+  e1id: number
+
+  belongs-to e1:E1 whose id = e1id
 }

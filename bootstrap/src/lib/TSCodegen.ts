@@ -129,7 +129,7 @@ export class TSCodegen {
       cg.println()
       this.generateEntityClassConstructor(sourceFile, cg)
       this.generateEntityPropertyGettersAndSetters(sourceFile, cg)
-      this.generateRelationships(sourceFile, cg)
+      this.generateEntityRelationships(sourceFile, cg)
     })
   }
 
@@ -431,6 +431,42 @@ export class TSCodegen {
 
       // FIXME - if not an ovveride, update the value supplier
     })
+  }
+
+  generateEntityRelationships(entity: TS.EntitySourceFile, cg: Codegen) {
+    for (const relationship of entity.allRelationships) {
+      cg.println()
+      if (relationship instanceof TS.EntityInheritedRelationship) {
+        this.generateEntityInheritedRelationship(entity, relationship, cg)
+      } else if (relationship instanceof TS.EntityDeclaredRelationship) {
+        this.generateEntityDeclaredRelationship(entity, relationship, cg)
+      }
+    }
+  }
+
+  generateEntityDeclaredRelationship(
+    entity: TS.EntitySourceFile,
+    relationship: TS.EntityDeclaredRelationship,
+    cg: Codegen
+  ) {
+    cg.print(`get ${relationship.name}(): ${relationship.indexValueType}`)
+    if (relationship.optional) {
+      cg.print(` | null`)
+    }
+    cg.block(` {`, `}`, () => {
+      const method = relationship.optional ? "tryGet" : "get"
+      cg.println(
+        `return this._m_model.entities.${relationship.otherEntityFullName}.${relationship.otherIndexName}.${method}(this.${relationship.ourPropName})`
+      )
+    })
+  }
+
+  generateEntityInheritedRelationship(
+    entity: TS.EntitySourceFile,
+    relationship: TS.EntityInheritedRelationship,
+    cg: Codegen
+  ) {
+    // FIXME - implement this
   }
 
   generateDomainIndexSourceFile(
@@ -1100,9 +1136,6 @@ export class TSCodegen {
       })
       cg.println(`return ${irt}.createSortIndex(config)`)
     })
-  }
-
-  generateRelationships(sourceFile: TS.ModelIndexSourceFile, cg: Codegen) {
   }
 
   generateModelIndexSourceFile(
