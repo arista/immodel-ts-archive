@@ -1,3 +1,5 @@
+relationships - onAdd, onRemove
+relationships - tests
 relationships - inherited
 relationships - caching
 abstract classes - can't instantiate
