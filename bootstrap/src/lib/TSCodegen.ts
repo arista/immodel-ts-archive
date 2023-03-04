@@ -551,57 +551,79 @@ export class TSCodegen {
     }
 
     cg.println()
-    cg.println("// Converts the key to an indexable key")
-    cg.print(`const ${baseName}ToIndexableKey = (k: ${kName}):${ikName} => `)
-    if (index.kNullable && !index.ikNullable) {
-      cg.println(`${irt}.notNull(k)`)
-    } else {
-      cg.println(`k`)
-    }
-
-    cg.println()
-    cg.println("// Returns true if two keys are equal")
-    cg.println(
-      `const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}) => k1 === k2`
-    )
-
-    cg.println()
     cg.println("// Extracts the key from the entity")
     cg.println(
       `export const ${baseName}ToKey = (e: ${eName}): ${kName} => e.${index.propertyName}`
     )
 
     cg.println()
-    cg.println("// Flag if the index's keys should be sorted")
-    cg.println(
-      `const ${baseName}SortKeys = ${index.sortKeys !== "SortKeysNone"}`
-    )
-
-    cg.println()
-    cg.println("// The compare function for the index's sorted keys")
-    cg.block(
-      `const ${baseName}SortKeysCompare = (k1: ${ikName}, k2: ${ikName}): ${irt}.SortKeyOrdering => {`,
-      `}`,
-      () => {
-        switch (index.sortKeys) {
-          case "SortKeysNone":
-            cg.println(`throw new Error("Unexpected call for unsorted keys")`)
-            break
-          case "SortKeysAsc":
-            cg.println(`return ${irt}.${index.sortKeysCompareFnc}(k1, k2)`)
-            break
-          case "SortKeysDesc":
-            cg.println(`return ${irt}.${index.sortKeysCompareFnc}(k2, k1)`)
-            break
-        }
-      }
-    )
-
-    cg.println()
     cg.println("// The configuration for the index")
-    cg.println(
-      `type ${baseName}Config = ${irt}.UniqueHashIndexConfig<${kName}, ${ikName}, ${eName}>`
+    cg.print(
+      `class ${baseName}Config implements ${irt}.UniqueHashIndexConfig<${kName}, ${ikName}, ${eName}>`
     )
+    cg.block(` {`, `}`, () => {
+      cg.block(`constructor() {`, `}`, () => {})
+
+      cg.println()
+      cg.println(
+        "// Returns true if the key can be turned into an indexable key and included in the index"
+      )
+      cg.block(`isIndexable(k: ${kName}): boolean {`, `}`, () => {
+        cg.println(`return ${baseName}IsIndexable(k)`)
+      })
+
+      cg.println()
+      cg.println("// Converts the key to an indexable key")
+      cg.block(`toIndexableKey(k: ${kName}):${ikName} {`, `}`, () => {
+        if (index.kNullable && !index.ikNullable) {
+          cg.println(`return ${irt}.notNull(k)`)
+        } else {
+          cg.println(`return k`)
+        }
+      })
+
+      cg.println()
+      cg.println("// Returns true if two keys are equal")
+      cg.block(
+        `keysEqual(k1: ${ikName}, k2: ${ikName}): boolean {`,
+        `}`,
+        () => {
+          cg.println(`return k1 === k2`)
+        }
+      )
+
+      cg.println()
+      cg.println("// Extracts the key from the entity")
+      cg.block(`toKey(e: ${eName}): ${kName} {`, `}`, () => {
+        cg.println(`return ${baseName}ToKey(e)`)
+      })
+
+      cg.println()
+      cg.println("// Flag if the index's keys should be sorted")
+      cg.block(`get sortKeys(): boolean {`, `}`, () => {
+        cg.println(`return ${index.sortKeys !== "SortKeysNone"}`)
+      })
+
+      cg.println()
+      cg.println("// The compare function for the index's sorted keys")
+      cg.block(
+        `compare(k1: ${ikName}, k2: ${ikName}): ${irt}.SortKeyOrdering {`,
+        `}`,
+        () => {
+          switch (index.sortKeys) {
+            case "SortKeysNone":
+              cg.println(`throw new Error("Unexpected call for unsorted keys")`)
+              break
+            case "SortKeysAsc":
+              cg.println(`return ${irt}.${index.sortKeysCompareFnc}(k1, k2)`)
+              break
+            case "SortKeysDesc":
+              cg.println(`return ${irt}.${index.sortKeysCompareFnc}(k2, k1)`)
+              break
+          }
+        }
+      )
+    })
 
     cg.println()
     cg.println("// The index as presented to the application")
@@ -625,15 +647,7 @@ export class TSCodegen {
     cg.println()
     cg.println("// The index creation function")
     cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
-      cg.block(`const config:${baseName}Config = {`, `}`, () => {
-        // FIXME - add name?
-        cg.println(`isIndexable: ${baseName}IsIndexable,`)
-        cg.println(`toIndexableKey: ${baseName}ToIndexableKey,`)
-        cg.println(`keysEqual: ${baseName}KeysEqual,`)
-        cg.println(`toKey: ${baseName}ToKey,`)
-        cg.println(`sortKeys: ${baseName}SortKeys,`)
-        cg.println(`compare: ${baseName}SortKeysCompare,`)
-      })
+      cg.println(`const config = new ${baseName}Config()`)
       cg.println(`return ${irt}.createUniqueHashIndex(config)`)
     })
   }
