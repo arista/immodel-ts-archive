@@ -5,6 +5,9 @@ entity E1 {
 
   has-many e2s:E2 whose e1id = id {
     byId sorted(id)
+    byJob mapped(job) {
+      byId sorted(id)
+    }
   }
 
   has-one e3:E3 whose e1id = id
@@ -15,6 +18,7 @@ entity E1 {
 entity E2 {
   id: number
   e1id: number
+  job?: string
 
   belongs-to e1:E1 whose id = e1id
 }
@@ -24,4 +28,5 @@ entity E3 {
   e1id: number
 
   belongs-to e1:E1 whose id = e1id
+  belongs-to e1a?:E1 whose id = e1id
 }
