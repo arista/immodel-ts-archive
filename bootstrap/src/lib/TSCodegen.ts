@@ -1041,44 +1041,6 @@ export class TSCodegen {
     })
 
     cg.println()
-    cg.println("// Converts the key to an indexable key")
-    cg.block(
-      `const ${baseName}ToIndexableKey = (k: ${kName}):${ikName} => {`,
-      `}`,
-      () => {
-        cg.block(`return {`, `}`, () => {
-          for (const p of index.properties) {
-            cg.print(`${p.propertyName}: `)
-            if (p.kNullable && !p.ikNullable) {
-              cg.println(`${irt}.notNull(k.${p.propertyName}),`)
-            } else {
-              cg.println(`k.${p.propertyName},`)
-            }
-          }
-        })
-      }
-    )
-
-    cg.println()
-    cg.println("// Returns true if two keys are equal")
-    cg.block(
-      `const ${baseName}KeysEqual = (k1: ${ikName}, k2: ${ikName}): boolean => {`,
-      `}`,
-      () => {
-        for (const p of index.properties) {
-          cg.block(
-            `if (k1.${p.propertyName} !== k2.${p.propertyName}) {`,
-            `}`,
-            () => {
-              cg.println("return false")
-            }
-          )
-        }
-        cg.println(`return true`)
-      }
-    )
-
-    cg.println()
     cg.println("// Extracts the key from the entity")
     cg.block(
       `export const ${baseName}ToKey = (e: ${eName}): ${kName} => {`,
@@ -1093,33 +1055,86 @@ export class TSCodegen {
     )
 
     cg.println()
-    cg.println("// Compares two keys for sort ordering")
-    cg.block(
-      `const ${baseName}Compare = (k1: ${ikName}, k2: ${ikName}): ${irt}.SortKeyOrdering => {`,
-      `}`,
-      () => {
-        for (const p of index.properties) {
-          cg.block(`{`, `}`, () => {
-            cg.print(`const cmp = ${irt}.${p.compareFnc}`)
-            if (p.direction === "desc") {
-              cg.println(`(k2.${p.propertyName}, k1.${p.propertyName})`)
-            } else {
-              cg.println(`(k1.${p.propertyName}, k2.${p.propertyName})`)
-            }
-            cg.println(`if (cmp != ${irt}.SortKeyOrdering.KEY1_EQUALS_KEY2) {`)
-            cg.println(`  return cmp`)
-            cg.println(`}`)
-          })
-        }
-        cg.println(`return ${irt}.SortKeyOrdering.KEY1_EQUALS_KEY2`)
-      }
-    )
-
-    cg.println()
     cg.println("// The configuration for the index")
-    cg.println(
-      `type ${baseName}Config = ${irt}.SortIndexConfig<${kName}, ${ikName}, ${eName}>`
+    cg.print(
+      `class ${baseName}Config implements ${irt}.SortIndexConfig<${kName}, ${ikName}, ${eName}>`
     )
+    cg.block(` {`, `}`, () => {
+      cg.block(`constructor() {`, `}`, () => {})
+
+      cg.println()
+      cg.println(
+        "// Returns true if the key can be turned into an indexable key and included in the index"
+      )
+      cg.block(`isIndexable(k: ${kName}): boolean {`, `}`, () => {
+        cg.println(`return ${baseName}IsIndexable(k)`)
+      })
+
+      cg.println()
+      cg.println("// Converts the key to an indexable key")
+      cg.block(`toIndexableKey(k: ${kName}):${ikName} {`, `}`, () => {
+        cg.block(`return {`, `}`, () => {
+          for (const p of index.properties) {
+            cg.print(`${p.propertyName}: `)
+            if (p.kNullable && !p.ikNullable) {
+              cg.println(`${irt}.notNull(k.${p.propertyName}),`)
+            } else {
+              cg.println(`k.${p.propertyName},`)
+            }
+          }
+        })
+      })
+
+      cg.println()
+      cg.println("// Returns true if two keys are equal")
+      cg.block(
+        `keysEqual(k1: ${ikName}, k2: ${ikName}): boolean {`,
+        `}`,
+        () => {
+          for (const p of index.properties) {
+            cg.block(
+              `if (k1.${p.propertyName} !== k2.${p.propertyName}) {`,
+              `}`,
+              () => {
+                cg.println("return false")
+              }
+            )
+          }
+          cg.println(`return true`)
+        }
+      )
+
+      cg.println()
+      cg.println("// Extracts the key from the entity")
+      cg.block(`toKey(e: ${eName}): ${kName} {`, `}`, () => {
+        cg.println(`return ${baseName}ToKey(e)`)
+      })
+
+      cg.println()
+      cg.println("// Compares two keys for sort ordering")
+      cg.block(
+        `compare(k1: ${ikName}, k2: ${ikName}): ${irt}.SortKeyOrdering {`,
+        `}`,
+        () => {
+          for (const p of index.properties) {
+            cg.block(`{`, `}`, () => {
+              cg.print(`const cmp = ${irt}.${p.compareFnc}`)
+              if (p.direction === "desc") {
+                cg.println(`(k2.${p.propertyName}, k1.${p.propertyName})`)
+              } else {
+                cg.println(`(k1.${p.propertyName}, k2.${p.propertyName})`)
+              }
+              cg.println(
+                `if (cmp != ${irt}.SortKeyOrdering.KEY1_EQUALS_KEY2) {`
+              )
+              cg.println(`  return cmp`)
+              cg.println(`}`)
+            })
+          }
+          cg.println(`return ${irt}.SortKeyOrdering.KEY1_EQUALS_KEY2`)
+        }
+      )
+    })
 
     cg.println()
     cg.println("// The index as presented to the application")
@@ -1140,14 +1155,7 @@ export class TSCodegen {
     cg.println()
     cg.println("// The index creation function")
     cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
-      cg.block(`const config:${baseName}Config = {`, `}`, () => {
-        // FIXME - add name?
-        cg.println(`isIndexable: ${baseName}IsIndexable,`)
-        cg.println(`toIndexableKey: ${baseName}ToIndexableKey,`)
-        cg.println(`keysEqual: ${baseName}KeysEqual,`)
-        cg.println(`toKey: ${baseName}ToKey,`)
-        cg.println(`compare: ${baseName}Compare,`)
-      })
+      cg.println(`const config = new ${baseName}Config()`)
       cg.println(`return ${irt}.createSortIndex(config)`)
     })
   }
