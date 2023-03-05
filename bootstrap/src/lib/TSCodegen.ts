@@ -796,7 +796,7 @@ export class TSCodegen {
     cg.println()
     cg.println(`// Internal implementation of ${i2Name}`)
     cg.block(
-      `class ${i2Name}Impl implements ${i2Name}, ${irt}.IndexMutations<${eName}, ${k2Name}> {`,
+      `class ${i2Name}Impl implements ${i2Name}, ${irt}.IndexMutations<${eName}, ${k2Name}>, ${irt}.ItemSetMutations<${eName}> {`,
       `}`,
       () => {
         for (const secondaryIndex of index.secondaryIndexes) {
@@ -857,6 +857,20 @@ export class TSCodegen {
         cg.block(`[Symbol.iterator](): Iterator<${eName}> {`, `}`, () => {
           const secondaryIndex = index.secondaryIndexes[0]
           cg.println(`return this.${secondaryIndex.name}[Symbol.iterator]()`)
+        })
+        cg.println()
+        cg.println(
+          `// Modifies an item's properties so that it will be found in this index`
+        )
+        cg.block(`add(e: ${eName}) {`, `}`, () => {
+          // FIXME - implement this, call the config's onAdd
+        })
+        cg.println()
+        cg.println(
+          `// Modifies an item's properties so that it will no longer be in this index`
+        )
+        cg.block(`remove(e: ${eName}) {`, `}`, () => {
+          // FIXME - implement this, call the config's onRemove
         })
         cg.println()
         cg.println(`//-------------------------------------`)
