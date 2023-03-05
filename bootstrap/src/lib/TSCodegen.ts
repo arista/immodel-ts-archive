@@ -491,13 +491,14 @@ export class TSCodegen {
 
   generateEntityIndexes(sourceFile: TS.EntitySourceFile, cg: Codegen) {
     for (const index of sourceFile.indexes) {
-      this.generateEntityIndex(sourceFile, index, cg)
+      this.generateEntityIndex(sourceFile, index, null, cg)
     }
   }
 
   generateEntityIndex(
     sourceFile: TS.EntitySourceFile,
     index: TS.EntityIndex,
+    parentIndex: TS.EntityManyMappedIndex | null,
     cg: Codegen
   ) {
     cg.println()
@@ -505,13 +506,13 @@ export class TSCodegen {
     cg.println(`// Index ${index.baseName}`)
     switch (index.type) {
       case "EntityUniqueMappedIndex":
-        this.generateEntityUniqueMappedIndex(sourceFile, index, cg)
+        this.generateEntityUniqueMappedIndex(sourceFile, index, parentIndex, cg)
         break
       case "EntityManyMappedIndex":
-        this.generateEntityManyMappedIndex(sourceFile, index, cg)
+        this.generateEntityManyMappedIndex(sourceFile, index, parentIndex, cg)
         break
       case "EntitySortedIndex":
-        this.generateEntitySortedIndex(sourceFile, index, cg)
+        this.generateEntitySortedIndex(sourceFile, index, parentIndex, cg)
         break
     }
   }
@@ -519,6 +520,7 @@ export class TSCodegen {
   generateEntityUniqueMappedIndex(
     sourceFile: TS.EntitySourceFile,
     index: TS.EntityUniqueMappedIndex,
+    parentIndex: TS.EntityManyMappedIndex | null,
     cg: Codegen
   ) {
     const baseName = index.baseName
@@ -562,7 +564,13 @@ export class TSCodegen {
       `class ${baseName}Config implements ${irt}.UniqueHashIndexConfig<${kName}, ${ikName}, ${eName}>`
     )
     cg.block(` {`, `}`, () => {
-      cg.block(`constructor() {`, `}`, () => {})
+      cg.print(`constructor(`)
+      if (parentIndex != null) {
+        cg.print(`public parentIndexConfig: ${parentIndex.baseName}Config`)
+        cg.print(`, public key: ${parentIndex.baseName}IK`)
+      }
+      cg.print(`)`)
+      cg.block(` {`, `}`, () => {})
 
       cg.println()
       cg.println(
@@ -646,15 +654,29 @@ export class TSCodegen {
 
     cg.println()
     cg.println("// The index creation function")
-    cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
-      cg.println(`const config = new ${baseName}Config()`)
-      cg.println(`return ${irt}.createUniqueHashIndex(config)`)
-    })
+    if (parentIndex != null) {
+      cg.block(
+        `function create${baseName}(parentIndexConfig: ${parentIndex.baseName}Config, key: ${parentIndex.baseName}IK):Mutable${baseName} {`,
+        `}`,
+        () => {
+          cg.println(
+            `const config = new ${baseName}Config(parentIndexConfig, key)`
+          )
+          cg.println(`return ${irt}.createUniqueHashIndex(config)`)
+        }
+      )
+    } else {
+      cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
+        cg.println(`const config = new ${baseName}Config()`)
+        cg.println(`return ${irt}.createUniqueHashIndex(config)`)
+      })
+    }
   }
 
   generateEntityManyMappedIndex(
     sourceFile: TS.EntitySourceFile,
     index: TS.EntityManyMappedIndex,
+    parentIndex: TS.EntityManyMappedIndex | null,
     cg: Codegen
   ) {
     const baseName = index.baseName
@@ -783,10 +805,14 @@ export class TSCodegen {
           )
         }
         cg.println()
-        cg.block(`constructor(public key: ${ikName}) {`, `}`, () => {
+        cg.print(`constructor(`)
+        cg.print(`public parentIndexConfig: ${baseName}Config, `)
+        cg.print(`public key: ${ikName}`)
+        cg.print(`)`)
+        cg.block(` {`, `}`, () => {
           for (const secondaryIndex of index.secondaryIndexes) {
             cg.println(
-              `this.${secondaryIndex.name} = create${secondaryIndex.index.baseName}()`
+              `this.${secondaryIndex.name} = create${secondaryIndex.index.baseName}(parentIndexConfig, key)`
             )
           }
         })
@@ -901,7 +927,13 @@ export class TSCodegen {
       `class ${baseName}Config implements ${irt}.ManyHashIndexConfig<${eName}, ${kName}, ${ikName}, ${k2Name}, ${i2Name}Impl>`
     )
     cg.block(` {`, `}`, () => {
-      cg.block(`constructor() {`, `}`, () => {})
+      cg.print(`constructor(`)
+      if (parentIndex != null) {
+        cg.print(`public parentIndexConfig: ${parentIndex.baseName}Config`)
+        cg.print(`, public key: ${parentIndex.baseName}IK`)
+      }
+      cg.print(`)`)
+      cg.block(` {`, `}`, () => {})
 
       cg.println()
       cg.println(
@@ -943,7 +975,7 @@ export class TSCodegen {
         `createSecondaryIndex(key: ${ikName}): ${i2Name}Impl {`,
         `}`,
         () => {
-          cg.println(`return new ${i2Name}Impl(key)`)
+          cg.println(`return new ${i2Name}Impl(this, key)`)
         }
       )
 
@@ -1001,20 +1033,34 @@ export class TSCodegen {
 
     cg.println()
     cg.println("// The index creation function")
-    cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
-      cg.println(`const config = new ${baseName}Config()`)
-      cg.println(`return ${irt}.createManyHashIndex(config)`)
-    })
+    if (parentIndex != null) {
+      cg.block(
+        `function create${baseName}(parentIndexConfig: ${parentIndex.baseName}Config, key: ${parentIndex.baseName}IK):Mutable${baseName} {`,
+        `}`,
+        () => {
+          cg.println(
+            `const config = new ${baseName}Config(parentIndexConfig, key)`
+          )
+          cg.println(`return ${irt}.createManyHashIndex(config)`)
+        }
+      )
+    } else {
+      cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
+        cg.println(`const config = new ${baseName}Config()`)
+        cg.println(`return ${irt}.createManyHashIndex(config)`)
+      })
+    }
 
     // Recursively generate the secondary indexes
     for (const secondaryIndex of index.secondaryIndexes) {
-      this.generateEntityIndex(sourceFile, secondaryIndex.index, cg)
+      this.generateEntityIndex(sourceFile, secondaryIndex.index, index, cg)
     }
   }
 
   generateEntitySortedIndex(
     sourceFile: TS.EntitySourceFile,
     index: TS.EntitySortedIndex,
+    parentIndex: TS.EntityManyMappedIndex | null,
     cg: Codegen
   ) {
     const baseName = index.baseName
@@ -1078,7 +1124,13 @@ export class TSCodegen {
       `class ${baseName}Config implements ${irt}.SortIndexConfig<${kName}, ${ikName}, ${eName}>`
     )
     cg.block(` {`, `}`, () => {
-      cg.block(`constructor() {`, `}`, () => {})
+      cg.print(`constructor(`)
+      if (parentIndex != null) {
+        cg.print(`public parentIndexConfig: ${parentIndex.baseName}Config`)
+        cg.print(`, public key: ${parentIndex.baseName}IK`)
+      }
+      cg.print(`)`)
+      cg.block(` {`, `}`, () => {})
 
       cg.println()
       cg.println(
@@ -1172,10 +1224,23 @@ export class TSCodegen {
 
     cg.println()
     cg.println("// The index creation function")
-    cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
-      cg.println(`const config = new ${baseName}Config()`)
-      cg.println(`return ${irt}.createSortIndex(config)`)
-    })
+    if (parentIndex != null) {
+      cg.block(
+        `function create${baseName}(parentIndexConfig: ${parentIndex.baseName}Config, key: ${parentIndex.baseName}IK):Mutable${baseName} {`,
+        `}`,
+        () => {
+          cg.println(
+            `const config = new ${baseName}Config(parentIndexConfig, key)`
+          )
+          cg.println(`return ${irt}.createSortIndex(config)`)
+        }
+      )
+    } else {
+      cg.block(`function create${baseName}():Mutable${baseName} {`, `}`, () => {
+        cg.println(`const config = new ${baseName}Config()`)
+        cg.println(`return ${irt}.createSortIndex(config)`)
+      })
+    }
   }
 
   generateModelIndexSourceFile(
