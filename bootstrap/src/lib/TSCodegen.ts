@@ -638,16 +638,14 @@ export class TSCodegen {
           `// Modifies an item's properties so that it will be found in this index`
         )
         cg.block(`onAdd(e: ${eName}) {`, `}`, () => {
-          // FIXME - implement this
-          cg.println(`throw new Error("Not implemented")`)
+          cg.println(`this.parentValue.add(e)`)
         })
         cg.println()
         cg.println(
           `// Modifies an item's properties so that it will no longer be in this index`
         )
         cg.block(`onRemove(e: ${eName}) {`, `}`, () => {
-          // FIXME - implement this
-          cg.println(`throw new Error("Not implemented")`)
+          cg.println(`this.parentValue.remove(e)`)
         })
       }
     })
@@ -882,7 +880,14 @@ export class TSCodegen {
           `// Modifies an item's properties so that it will be found in this index`
         )
         cg.block(`add(e: ${eName}) {`, `}`, () => {
-          // FIXME - implement this
+          cg.println(
+            `// Set the property value that will cause the entity to appear in this index`
+          )
+          cg.println(`e.${index.propertyName} = this.key`)
+          if (parentIndex != null) {
+            cg.println(`// Have the "parent" mapped index do the same`)
+            cg.println(`this.parentValue.add(e)`)
+          }
         })
         cg.println()
         cg.println(
@@ -1048,22 +1053,22 @@ export class TSCodegen {
         }
       )
 
-      cg.println()
-      cg.println(
-        `// Modifies an item's properties so that it will be found in this index`
-      )
-      cg.block(`onAdd(e: ${eName}) {`, `}`, () => {
-        // FIXME - implement this
-        cg.println(`throw new Error("Not implemented")`)
-      })
-      cg.println()
-      cg.println(
-        `// Modifies an item's properties so that it will no longer be in this index`
-      )
-      cg.block(`onRemove(e: ${eName}) {`, `}`, () => {
-        // FIXME - implement this
-        cg.println(`throw new Error("Not implemented")`)
-      })
+      if (parentIndex != null) {
+        cg.println()
+        cg.println(
+          `// Modifies an item's properties so that it will be found in this index`
+        )
+        cg.block(`onAdd(e: ${eName}) {`, `}`, () => {
+          cg.println(`this.parentValue.add(e)`)
+        })
+        cg.println()
+        cg.println(
+          `// Modifies an item's properties so that it will no longer be in this index`
+        )
+        cg.block(`onRemove(e: ${eName}) {`, `}`, () => {
+          cg.println(`this.parentValue.remove(e)`)
+        })
+      }
     })
 
     cg.println()
@@ -1263,14 +1268,14 @@ export class TSCodegen {
           `// Modifies an item's properties so that it will be found in this index`
         )
         cg.block(`onAdd(e: ${eName}) {`, `}`, () => {
-          // FIXME - implement this
+          cg.println(`this.parentValue.add(e)`)
         })
         cg.println()
         cg.println(
           `// Modifies an item's properties so that it will no longer be in this index`
         )
         cg.block(`onRemove(e: ${eName}) {`, `}`, () => {
-          // FIXME - implement this
+          cg.println(`this.parentValue.remove(e)`)
         })
       }
     })
