@@ -566,7 +566,7 @@ export class TSCodegen {
     cg.block(` {`, `}`, () => {
       cg.print(`constructor(`)
       if (parentIndex != null) {
-        cg.print(`public parentIndexConfig: ${parentIndex.baseName}Config`)
+        cg.print(`public parentValue: ${parentIndex.baseName}ValueImpl`)
         cg.print(`, public key: ${parentIndex.baseName}IK`)
       }
       cg.print(`)`)
@@ -631,6 +631,25 @@ export class TSCodegen {
           }
         }
       )
+
+      if (parentIndex != null) {
+        cg.println()
+        cg.println(
+          `// Modifies an item's properties so that it will be found in this index`
+        )
+        cg.block(`onAdd(e: ${eName}) {`, `}`, () => {
+          // FIXME - implement this
+          cg.println(`throw new Error("Not implemented")`)
+        })
+        cg.println()
+        cg.println(
+          `// Modifies an item's properties so that it will no longer be in this index`
+        )
+        cg.block(`onRemove(e: ${eName}) {`, `}`, () => {
+          // FIXME - implement this
+          cg.println(`throw new Error("Not implemented")`)
+        })
+      }
     })
 
     cg.println()
@@ -656,12 +675,10 @@ export class TSCodegen {
     cg.println("// The index creation function")
     if (parentIndex != null) {
       cg.block(
-        `function create${baseName}(parentIndexConfig: ${parentIndex.baseName}Config, key: ${parentIndex.baseName}IK):Mutable${baseName} {`,
+        `function create${baseName}(parentValue: ${parentIndex.baseName}ValueImpl, key: ${parentIndex.baseName}IK):Mutable${baseName} {`,
         `}`,
         () => {
-          cg.println(
-            `const config = new ${baseName}Config(parentIndexConfig, key)`
-          )
+          cg.println(`const config = new ${baseName}Config(parentValue, key)`)
           cg.println(`return ${irt}.createUniqueHashIndex(config)`)
         }
       )
@@ -806,13 +823,15 @@ export class TSCodegen {
         }
         cg.println()
         cg.print(`constructor(`)
-        cg.print(`public parentIndexConfig: ${baseName}Config, `)
+        if (parentIndex != null) {
+          cg.print(`public parentValue: ${parentIndex.baseName}ValueImpl, `)
+        }
         cg.print(`public key: ${ikName}`)
         cg.print(`)`)
         cg.block(` {`, `}`, () => {
           for (const secondaryIndex of index.secondaryIndexes) {
             cg.println(
-              `this.${secondaryIndex.name} = create${secondaryIndex.index.baseName}(parentIndexConfig, key)`
+              `this.${secondaryIndex.name} = create${secondaryIndex.index.baseName}(this, key)`
             )
           }
         })
@@ -863,14 +882,14 @@ export class TSCodegen {
           `// Modifies an item's properties so that it will be found in this index`
         )
         cg.block(`add(e: ${eName}) {`, `}`, () => {
-          // FIXME - implement this, call the config's onAdd
+          // FIXME - implement this
         })
         cg.println()
         cg.println(
           `// Modifies an item's properties so that it will no longer be in this index`
         )
         cg.block(`remove(e: ${eName}) {`, `}`, () => {
-          // FIXME - implement this, call the config's onRemove
+          // FIXME - implement this
         })
         cg.println()
         cg.println(`//-------------------------------------`)
@@ -943,7 +962,7 @@ export class TSCodegen {
     cg.block(` {`, `}`, () => {
       cg.print(`constructor(`)
       if (parentIndex != null) {
-        cg.print(`public parentIndexConfig: ${parentIndex.baseName}Config`)
+        cg.print(`public parentValue: ${parentIndex.baseName}ValueImpl`)
         cg.print(`, public key: ${parentIndex.baseName}IK`)
       }
       cg.print(`)`)
@@ -989,7 +1008,11 @@ export class TSCodegen {
         `createSecondaryIndex(key: ${ikName}): ${i2Name}Impl {`,
         `}`,
         () => {
-          cg.println(`return new ${i2Name}Impl(this, key)`)
+          if (parentIndex != null) {
+            cg.println(`return new ${i2Name}Impl(this.parentValue, key)`)
+          } else {
+            cg.println(`return new ${i2Name}Impl(key)`)
+          }
         }
       )
 
@@ -1024,6 +1047,23 @@ export class TSCodegen {
           }
         }
       )
+
+      cg.println()
+      cg.println(
+        `// Modifies an item's properties so that it will be found in this index`
+      )
+      cg.block(`onAdd(e: ${eName}) {`, `}`, () => {
+        // FIXME - implement this
+        cg.println(`throw new Error("Not implemented")`)
+      })
+      cg.println()
+      cg.println(
+        `// Modifies an item's properties so that it will no longer be in this index`
+      )
+      cg.block(`onRemove(e: ${eName}) {`, `}`, () => {
+        // FIXME - implement this
+        cg.println(`throw new Error("Not implemented")`)
+      })
     })
 
     cg.println()
@@ -1049,12 +1089,10 @@ export class TSCodegen {
     cg.println("// The index creation function")
     if (parentIndex != null) {
       cg.block(
-        `function create${baseName}(parentIndexConfig: ${parentIndex.baseName}Config, key: ${parentIndex.baseName}IK):Mutable${baseName} {`,
+        `function create${baseName}(parentValue: ${parentIndex.baseName}ValueImpl, key: ${parentIndex.baseName}IK):Mutable${baseName} {`,
         `}`,
         () => {
-          cg.println(
-            `const config = new ${baseName}Config(parentIndexConfig, key)`
-          )
+          cg.println(`const config = new ${baseName}Config(parentValue, key)`)
           cg.println(`return ${irt}.createManyHashIndex(config)`)
         }
       )
@@ -1140,7 +1178,7 @@ export class TSCodegen {
     cg.block(` {`, `}`, () => {
       cg.print(`constructor(`)
       if (parentIndex != null) {
-        cg.print(`public parentIndexConfig: ${parentIndex.baseName}Config`)
+        cg.print(`public parentValue: ${parentIndex.baseName}ValueImpl`)
         cg.print(`, public key: ${parentIndex.baseName}IK`)
       }
       cg.print(`)`)
@@ -1218,6 +1256,23 @@ export class TSCodegen {
           cg.println(`return ${irt}.SortKeyOrdering.KEY1_EQUALS_KEY2`)
         }
       )
+
+      if (parentIndex != null) {
+        cg.println()
+        cg.println(
+          `// Modifies an item's properties so that it will be found in this index`
+        )
+        cg.block(`onAdd(e: ${eName}) {`, `}`, () => {
+          // FIXME - implement this
+        })
+        cg.println()
+        cg.println(
+          `// Modifies an item's properties so that it will no longer be in this index`
+        )
+        cg.block(`onRemove(e: ${eName}) {`, `}`, () => {
+          // FIXME - implement this
+        })
+      }
     })
 
     cg.println()
@@ -1240,12 +1295,10 @@ export class TSCodegen {
     cg.println("// The index creation function")
     if (parentIndex != null) {
       cg.block(
-        `function create${baseName}(parentIndexConfig: ${parentIndex.baseName}Config, key: ${parentIndex.baseName}IK):Mutable${baseName} {`,
+        `function create${baseName}(parentValue: ${parentIndex.baseName}ValueImpl, key: ${parentIndex.baseName}IK):Mutable${baseName} {`,
         `}`,
         () => {
-          cg.println(
-            `const config = new ${baseName}Config(parentIndexConfig, key)`
-          )
+          cg.println(`const config = new ${baseName}Config(parentValue, key)`)
           cg.println(`return ${irt}.createSortIndex(config)`)
         }
       )
