@@ -82,5 +82,31 @@ describe("relationships", () => {
       )
       expect(e3s[1].e1a).toBe(null)
     })
+    describe("many index add", () => {
+      it("should set the appropriate property when called on top-level relationship", () => {
+        expect(e2s[2].e1id).toBe(e1s[1].id)
+        e1s[0].e2s.add(e2s[2])
+        expect(e2s[2].e1id).toBe(e1s[0].id)
+        expect(e2s[2].job).toBe(null)
+      })
+      it("should set the appropriate property when called on a non-many map secondary index", () => {
+        expect(e2s[2].e1id).toBe(e1s[1].id)
+        e1s[0].e2s.byId.add(e2s[2])
+        expect(e2s[2].e1id).toBe(e1s[0].id)
+        expect(e2s[2].job).toBe(null)
+      })
+      it("should set the appropriate property when called on a many map secondary index", () => {
+        expect(e2s[2].e1id).toBe(e1s[1].id)
+        e1s[0].e2s.byJob.get("fisherman").add(e2s[2])
+        expect(e2s[2].e1id).toBe(e1s[0].id)
+        expect(e2s[2].job).toBe("fisherman")
+      })
+      it("should set the appropriate property when called on a doubly-nested secondary index", () => {
+        expect(e2s[2].e1id).toBe(e1s[1].id)
+        e1s[0].e2s.byJob.get("fisherman").byId.add(e2s[2])
+        expect(e2s[2].e1id).toBe(e1s[0].id)
+        expect(e2s[2].job).toBe("fisherman")
+      })
+    })
   })
 })

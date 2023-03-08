@@ -805,7 +805,7 @@ export class TSCodegen {
       `// including iteration, without having to consult a secondary index.`
     )
     cg.println(
-      `export type ${i2Name} = ${baseName}SecondaryIndexes & ${irt}.ItemSet<${eName}>`
+      `export type ${i2Name} = ${baseName}SecondaryIndexes & ${irt}.ItemSet<${eName}> & ${irt}.ItemSetMutations<${eName}>`
     )
 
     cg.println()
