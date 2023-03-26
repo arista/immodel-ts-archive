@@ -1386,12 +1386,15 @@ export class TSCodegen {
   }
 
   generateModelSourceFile(sourceFile: TS.ModelSourceFile, cg: Codegen) {
-    cg.block(`export class Model {`, `}`, () => {
+    const irt = sourceFile.runtimeImport
+    cg.block(`export class Model extends ${irt}.ModelBase {`, `}`, () => {
       cg.println(
         `_entities: ${sourceFile.domainEntitiesClassName} | null = null`
       )
       cg.println()
-      cg.block(`constructor() {`, `}`, () => {})
+      cg.block(`constructor() {`, `}`, () => {
+        cg.println(`super()`)
+      })
       cg.println()
       cg.block(
         `get entities():${sourceFile.domainEntitiesClassName} {`,

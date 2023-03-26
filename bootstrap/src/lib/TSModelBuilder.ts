@@ -611,6 +611,11 @@ export class TSModelBuilder {
     const imports = new TS.SourceFileImports()
     const file = `Model.ts`
 
+    const runtimeImport = imports.importFromSource(
+      "@immodel/runtime",
+      "*",
+      "IRT"
+    )
     const importSource = `./entities/index`
     const domainEntitiesClassName = imports.importFromSource(
       importSource,
@@ -620,6 +625,7 @@ export class TSModelBuilder {
     const sf = new TS.ModelSourceFile({
       imports,
       file,
+      runtimeImport,
       domainEntitiesClassName,
     })
     this.model.sourceFiles.push(sf)

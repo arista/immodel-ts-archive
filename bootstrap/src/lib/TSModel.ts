@@ -425,12 +425,17 @@ export class ModelIndexSourceFile extends SourceFile {
 // ModelSourceFile
 
 export interface ModelSourceFileProps extends SourceFileProps {
+  runtimeImport: string
   domainEntitiesClassName: string
 }
 
 export class ModelSourceFile extends SourceFile {
   constructor(public props: ModelSourceFileProps) {
     super(props)
+  }
+
+  get runtimeImport() {
+    return this.props.runtimeImport
   }
 
   get domainEntitiesClassName() {
