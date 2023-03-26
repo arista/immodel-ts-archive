@@ -2,6 +2,7 @@ relationships - onAdd, onRemove
 relationships - tests
 relationships - inherited
 relationships - caching
+flag indicating if an entity belongs to a model
 abstract classes - can't instantiate
 abstract methods
 delegates
