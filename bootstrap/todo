@@ -1,4 +1,5 @@
 indexes in inheritance chains
+allow model to be null
 relationships - onAdd, onRemove
 relationships - tests
 relationships - inherited
