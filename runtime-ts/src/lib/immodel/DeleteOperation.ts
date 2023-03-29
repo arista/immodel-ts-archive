@@ -27,7 +27,7 @@ export class DeleteOperation {
 
     // Remove each entity from the model
     for(const entity of this.entities) {
-      entity._m_performDelete()
+      entity._m_removeFromIndexes()
     }
 
     // FIXME - perform onDelete callbacks

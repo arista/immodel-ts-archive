@@ -76,6 +76,7 @@ export class TSModelBuilder {
       "/"
     )}.ts`
     const entityClassName = `${entity.simpleName}`
+    const entityClassFullName = `${entity.fullName}`
     let entityClassExtends: string | null = null
     let entityClassExtendsFullName: string | null = null
     const createPropsName = `${entityClassName}CreateProps`
@@ -112,6 +113,7 @@ export class TSModelBuilder {
       runtimeImport,
       modelImport,
       entityClassName,
+      entityClassFullName,
       entityClassExtends,
       entityClassExtendsFullName,
       entitiesClassName,
@@ -294,6 +296,7 @@ export class TSModelBuilder {
       "IRT"
     )
     const baseName = `${namePrefix}${this.capitalize(name)}`
+    const fullName = `${entity.fullName}.${name}`
     const propertyName = index.property.property.name
     const property = index.property.property.property
     const kType = property.type
@@ -317,6 +320,7 @@ export class TSModelBuilder {
       propertyName,
       runtimeImport,
       baseName,
+      fullName,
       kType,
       kNullable,
       ikType,
@@ -341,6 +345,7 @@ export class TSModelBuilder {
       "IRT"
     )
     const baseName = `${namePrefix}${this.capitalize(name)}`
+    const fullName = `${entity.fullName}.${name}`
     const propertyName = index.property.property.name
     const property = index.property.property.property
     const kType = property.type
@@ -384,6 +389,7 @@ export class TSModelBuilder {
     const ix: TS.EntityManyMappedIndex = {
       type: "EntityManyMappedIndex",
       name,
+      fullName,
       propertyName,
       runtimeImport,
       baseName,
@@ -412,6 +418,7 @@ export class TSModelBuilder {
       "IRT"
     )
     const baseName = `${namePrefix}${this.capitalize(name)}`
+    const fullName = `${entity.fullName}.${name}`
     const properties: Array<TS.EntitySortedIndexProperty> = []
     for (const sip of index.properties) {
       const propertyName = sip.property.property.name
@@ -447,6 +454,7 @@ export class TSModelBuilder {
       runtimeImport,
       name,
       baseName,
+      fullName,
       properties,
     }
 

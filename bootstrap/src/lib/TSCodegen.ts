@@ -130,6 +130,7 @@ export class TSCodegen {
       this.generateEntityClassConstructor(sourceFile, cg)
       this.generateEntityPropertyGettersAndSetters(sourceFile, cg)
       this.generateEntityRelationships(sourceFile, cg)
+      this.generateEntityInternalMethods(sourceFile, cg)
     })
   }
 
@@ -162,6 +163,27 @@ export class TSCodegen {
     })
   }
 
+  generateEntityInternalMethods(sourceFile: TS.EntitySourceFile, cg: Codegen) {
+    cg.println()
+    cg.block(
+      `_m_addToIndexes() {`,
+      `}`,
+      () => {
+        cg.println(`super._m_addToIndexes()`)
+        cg.println(`this._m_model.entities.${sourceFile.entityClassFullName}.addToIndexes(this)`)
+      }
+    )
+    cg.println()
+    cg.block(
+      `_m_removeFromIndexes() {`,
+      `}`,
+      () => {
+        cg.println(`super._m_removeFromIndexes()`)
+        cg.println(`this._m_model.entities.${sourceFile.entityClassFullName}.removeFromIndexes(this)`)
+      }
+    )
+  }
+
   generateEntitiesClass(sourceFile: TS.EntitySourceFile, cg: Codegen) {
     const irt = sourceFile.runtimeImport
     const modelImport = sourceFile.modelImport
@@ -184,24 +206,22 @@ export class TSCodegen {
             cg.println(
               `const ret = new ${sourceFile.entityClassName}(this._m_model, props)`
             )
-            cg.println(`this.addToIndexes(ret)`)
+            cg.println(`ret._m_addToIndexes()`)
             cg.println(`return ret`)
           }
         )
 
         cg.println()
         cg.block(`addToIndexes(e:${sourceFile.entityClassName}) {`, `}`, () => {
+          // Note that this is only intended to add to this Entities'
+          // indexes, not thesuperclasses.  The Entity is expected to
+          // do that using its addToIndexes call in its inheritance
+          // chain
           for (const index of sourceFile.indexes) {
             cg.block(`{`, `}`, () => {
               cg.println(`const key = ${index.baseName}ToKey(e)`)
               cg.println(`this.${index.name}.addWithKey(e, key)`)
             })
-          }
-          if (sourceFile.entityClassExtendsFullName != null) {
-            cg.println(`// Add to the superclass' indexes`)
-            cg.println(
-              `this._m_model.entities.${sourceFile.entityClassExtendsFullName}.addToIndexes(e)`
-            )
           }
         })
 
@@ -210,13 +230,16 @@ export class TSCodegen {
           `removeFromIndexes(e:${sourceFile.entityClassName}) {`,
           `}`,
           () => {
+            // Note that this is only intended to remove from this
+            // Entities' indexes, not the superclasses.  The Entity is
+            // expected to do that using its removeFromIndexes call in
+            // its inheritance chain
             for (const index of sourceFile.indexes) {
               cg.block(`{`, `}`, () => {
                 cg.println(`const key = ${index.baseName}ToKey(e)`)
                 cg.println(`this.${index.name}.removeWithKey(e, key)`)
               })
             }
-            // FIXME - remove from the superclass indexes
           }
         )
 

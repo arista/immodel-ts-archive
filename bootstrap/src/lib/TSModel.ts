@@ -126,6 +126,7 @@ export interface EntitySourceFileProps extends SourceFileProps {
   runtimeImport: string
   modelImport: string
   entityClassName: string
+  entityClassFullName: string
   entityClassExtends: string | null
   entityClassExtendsFullName: string | null
   entitiesClassName: string
@@ -154,6 +155,10 @@ export class EntitySourceFile extends SourceFile {
 
   get entityClassName() {
     return this.props.entityClassName
+  }
+
+  get entityClassFullName() {
+    return this.props.entityClassFullName
   }
 
   get entityClassExtendsFullName() {
@@ -455,6 +460,7 @@ export interface EntityIndexBase {
   runtimeImport: string
   name: string
   baseName: string
+  fullName: string
 }
 
 export interface EntityMappedIndexBase extends EntityIndexBase {

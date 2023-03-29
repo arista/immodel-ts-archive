@@ -30,8 +30,11 @@ export class EntityBase<M extends ModelBase> {
   _m_cascadeDeletes(op: DeleteOperation) {
   }
 
-  // Overridden by subclasses to remove the entity from the model and
-  // its indexes
-  _m_performDelete() {
+  // Overridden by subclasses to add the entity to its indexes
+  _m_addToIndexes() {
+  }
+
+  // Overridden by subclasses to remove the entity from its indexes
+  _m_removeFromIndexes() {
   }
 }
