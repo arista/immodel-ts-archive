@@ -423,7 +423,8 @@ export class TSCodegen {
       }
       for (let i = 0; i < property.dependentIndexes.length; i++) {
         const di = property.dependentIndexes[i]
-        cg.println(`const oldKey${i} = ${di.toKeyFunction}(this)`)
+        cg.println(`const oldKey${i} = this._m_model.entities.${di.indexFullName}.toKey(this)`)
+        
       }
       if (property.dependentIndexes.length > 0) {
         cg.println()
@@ -446,7 +447,7 @@ export class TSCodegen {
       }
       for (let i = 0; i < property.dependentIndexes.length; i++) {
         const di = property.dependentIndexes[i]
-        cg.println(`const newKey${i} = ${di.toKeyFunction}(this)`)
+        cg.println(`const newKey${i} = this._m_model.entities.${di.indexFullName}.toKey(this)`)
         cg.println(
           `this._m_model.entities.${di.indexFullName}.keyChanged(this, oldKey${i}, newKey${i})`
         )
@@ -785,13 +786,22 @@ export class TSCodegen {
           cg.println(`// The key from this index`)
           cg.println(`key: e.${index.propertyName},`)
           cg.println(`// The keys from the secondary indexes`)
-          cg.block(`nextKey: {`, `}`, () => {
-            for (const secondaryIndex of index.secondaryIndexes) {
-              cg.println(
-                `${secondaryIndex.name}: ${secondaryIndex.index.baseName}ToKey(e),`
-              )
-            }
-          })
+          cg.println(`nextKey: ${baseName}ToNextKey(e)`)
+        })
+      }
+    )
+    cg.println()
+    cg.println("// Extracts the combined keys from the secondary indexes")
+    cg.block(
+      `export const ${baseName}ToNextKey = (e: ${eName}): ${k2Name} => {`,
+      `}`,
+      () => {
+        cg.block(`return {`, `}`, () => {
+          for (const secondaryIndex of index.secondaryIndexes) {
+            cg.println(
+              `${secondaryIndex.name}: ${secondaryIndex.index.baseName}ToKey(e),`
+            )
+          }
         })
       }
     )
@@ -922,6 +932,13 @@ export class TSCodegen {
         cg.println()
         cg.println(`//-------------------------------------`)
         cg.println(`// Internal methods used by the indexes`)
+        cg.println()
+        cg.block(
+          `toKey(e: ${eName}): ${k2Name} {`,
+          `}`,
+          () => {
+            cg.println(`return ${baseName}ToNextKey(e)`)
+          })
         cg.println()
         cg.block(
           `addWithKey(e: ${eName}, key: ${k2Name}): number {`,

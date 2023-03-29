@@ -47,6 +47,15 @@ export abstract class IndexImpl<E, K, IK, C extends IndexConfig<K, IK, E>>
     return this._count === 0
   }
 
+  toKey(obj: E): K {
+    if (this.config.toKey == null) {
+      throw new Error(
+        `This index has not been configured to handle the toKey() call`
+      )
+    }
+    return this.config.toKey(obj)
+  }
+    
   addWithKey(obj: E, key: K): number {
     let ret = 0
     if (this.isIndexable(key)) {

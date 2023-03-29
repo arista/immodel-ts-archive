@@ -399,7 +399,7 @@ describe("ManyHashIndexImpl", () => {
         delete hashConfig.toKey
         expect(() => index.has(new Entity("a", 2))).toThrow(
           new Error(
-            `This index has not been configured to handle the has() call`
+            `This index has not been configured to handle the toKey() call`
           )
         )
       })

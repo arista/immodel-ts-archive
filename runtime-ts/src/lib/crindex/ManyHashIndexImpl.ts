@@ -211,12 +211,7 @@ export class ManyHashIndexImpl<
   // ItemSet methods
 
   has(item: E): boolean {
-    if (this.config.toKey == null) {
-      throw new Error(
-        `This index has not been configured to handle the has() call`
-      )
-    }
-    const key = this.config.toKey(item)
+    const key = this.toKey(item)
     if (!this.config.isIndexable(key)) {
       return false
     }

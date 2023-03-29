@@ -7,6 +7,7 @@
 //   K - the type of the potentially indexable hash or sort key
 //
 export interface IndexMutations<E, K> {
+  toKey(obj: E): K
   addWithKey(obj: E, key: K): number
   removeWithKey(obj: E, key: K): number
   keyChanged(obj: E, oldKey: K, newKey: K): number
