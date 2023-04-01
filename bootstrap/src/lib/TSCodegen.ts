@@ -166,20 +166,20 @@ export class TSCodegen {
   generateEntityInternalMethods(sourceFile: TS.EntitySourceFile, cg: Codegen) {
     cg.println()
     cg.block(
-      `_m_addToIndexes() {`,
+      `__addToIndexes() {`,
       `}`,
       () => {
-        cg.println(`super._m_addToIndexes()`)
-        cg.println(`this._m_model.entities.${sourceFile.entityClassFullName}.addToIndexes(this)`)
+        cg.println(`super.__addToIndexes()`)
+        cg.println(`this.__model.entities.${sourceFile.entityClassFullName}.__addToIndexes(this)`)
       }
     )
     cg.println()
     cg.block(
-      `_m_removeFromIndexes() {`,
+      `__removeFromIndexes() {`,
       `}`,
       () => {
-        cg.println(`super._m_removeFromIndexes()`)
-        cg.println(`this._m_model.entities.${sourceFile.entityClassFullName}.removeFromIndexes(this)`)
+        cg.println(`super.__removeFromIndexes()`)
+        cg.println(`this.__model.entities.${sourceFile.entityClassFullName}.__removeFromIndexes(this)`)
       }
     )
   }
@@ -195,8 +195,8 @@ export class TSCodegen {
           cg.println(`_${index.name}: Mutable${index.baseName} | null = null`)
         }
         cg.println()
-        cg.block(`constructor(_m_model: ${modelImport}) {`, `}`, () => {
-          cg.println(`super(_m_model)`)
+        cg.block(`constructor(__model: ${modelImport}) {`, `}`, () => {
+          cg.println(`super(__model)`)
         })
         cg.println()
         cg.block(
@@ -204,15 +204,15 @@ export class TSCodegen {
           `}`,
           () => {
             cg.println(
-              `const ret = new ${sourceFile.entityClassName}(this._m_model, props)`
+              `const ret = new ${sourceFile.entityClassName}(this.__model, props)`
             )
-            cg.println(`ret._m_addToIndexes()`)
+            cg.println(`ret.__addToIndexes()`)
             cg.println(`return ret`)
           }
         )
 
         cg.println()
-        cg.block(`addToIndexes(e:${sourceFile.entityClassName}) {`, `}`, () => {
+        cg.block(`__addToIndexes(e:${sourceFile.entityClassName}) {`, `}`, () => {
           // Note that this is only intended to add to this Entities'
           // indexes, not thesuperclasses.  The Entity is expected to
           // do that using its addToIndexes call in its inheritance
@@ -227,7 +227,7 @@ export class TSCodegen {
 
         cg.println()
         cg.block(
-          `removeFromIndexes(e:${sourceFile.entityClassName}) {`,
+          `__removeFromIndexes(e:${sourceFile.entityClassName}) {`,
           `}`,
           () => {
             // Note that this is only intended to remove from this
@@ -295,13 +295,13 @@ export class TSCodegen {
   generateEntityClassConstructor(entity: TS.EntitySourceFile, cg: Codegen) {
     const modelImport = entity.modelImport
     cg.block(
-      `constructor(_m_model: ${modelImport}, props: ${entity.createPropsName}) {`,
+      `constructor(__model: ${modelImport}, props: ${entity.createPropsName}) {`,
       `}`,
       () => {
         if (entity.entityClassExtends != null) {
-          cg.println(`super(_m_model, props)`)
+          cg.println(`super(__model, props)`)
         } else {
-          cg.println(`super(_m_model)`)
+          cg.println(`super(__model)`)
         }
         for (const property of entity.declaredProperties) {
           this.generateEntityClassConstructorProperty(entity, property, cg)
@@ -399,7 +399,7 @@ export class TSCodegen {
         `if (value !== this.${property.memberVariableName}) {`,
         `}`,
         () => {
-          cg.println(`this._doSet_${property.name}(value)`)
+          cg.println(`this.__set${property.name}(value)`)
         }
       )
     })
@@ -410,7 +410,7 @@ export class TSCodegen {
     property: TS.EntityProperty,
     cg: Codegen
   ) {
-    cg.print(`_doSet_${property.name}(value: `)
+    cg.print(`__set${property.name}(value: `)
     this.generateType(sourceFile, property.type, cg)
     if (property.requirement === "nullable") {
       cg.print(` | null`)
@@ -423,7 +423,7 @@ export class TSCodegen {
       }
       for (let i = 0; i < property.dependentIndexes.length; i++) {
         const di = property.dependentIndexes[i]
-        cg.println(`const oldKey${i} = this._m_model.entities.${di.indexFullName}.toKey(this)`)
+        cg.println(`const oldKey${i} = this.__model.entities.${di.indexFullName}.toKey(this)`)
         
       }
       if (property.dependentIndexes.length > 0) {
@@ -435,7 +435,7 @@ export class TSCodegen {
           `// This overrides an ancestor's property, so call the super so that it`
         )
         cg.println(`// has the opportunity to update its indexes`)
-        cg.println(`super._doSet_${property.name}(value)`)
+        cg.println(`super.__set${property.name}(value)`)
       } else {
         cg.println(`// Assign the new property value`)
         cg.println(`this.${property.memberVariableName} = value`)
@@ -447,9 +447,9 @@ export class TSCodegen {
       }
       for (let i = 0; i < property.dependentIndexes.length; i++) {
         const di = property.dependentIndexes[i]
-        cg.println(`const newKey${i} = this._m_model.entities.${di.indexFullName}.toKey(this)`)
+        cg.println(`const newKey${i} = this.__model.entities.${di.indexFullName}.toKey(this)`)
         cg.println(
-          `this._m_model.entities.${di.indexFullName}.keyChanged(this, oldKey${i}, newKey${i})`
+          `this.__model.entities.${di.indexFullName}.keyChanged(this, oldKey${i}, newKey${i})`
         )
       }
 
@@ -480,7 +480,7 @@ export class TSCodegen {
     cg.block(` {`, `}`, () => {
       const method = relationship.optional ? "tryGet" : "get"
       cg.println(
-        `return this._m_model.entities.${relationship.otherEntityFullName}.${relationship.otherIndexName}.${method}(this.${relationship.ourPropName})`
+        `return this.__model.entities.${relationship.otherEntityFullName}.${relationship.otherIndexName}.${method}(this.${relationship.ourPropName})`
       )
     })
   }
@@ -1384,8 +1384,8 @@ export class TSCodegen {
           )
         }
         cg.println()
-        cg.block(`constructor(_m_model: ${modelImport}) {`, `}`, () => {
-          cg.println(`super(_m_model)`)
+        cg.block(`constructor(__model: ${modelImport}) {`, `}`, () => {
+          cg.println(`super(__model)`)
         })
         for (const entitiesClass of sourceFile.entitiesClasses) {
           cg.println()
@@ -1398,7 +1398,7 @@ export class TSCodegen {
                 `}`,
                 () => {
                   cg.println(
-                    `this._${entitiesClass.name} = new ${entitiesClass.entitiesClassName}(this._m_model)`
+                    `this._${entitiesClass.name} = new ${entitiesClass.entitiesClassName}(this.__model)`
                   )
                 }
               )
@@ -1414,7 +1414,7 @@ export class TSCodegen {
             () => {
               cg.block(`if (this._${domain.name} == null) {`, `}`, () => {
                 cg.println(
-                  `this._${domain.name} = new ${domain.domainEntitiesClassName}(this._m_model)`
+                  `this._${domain.name} = new ${domain.domainEntitiesClassName}(this.__model)`
                 )
               })
               cg.println(`return this._${domain.name}`)

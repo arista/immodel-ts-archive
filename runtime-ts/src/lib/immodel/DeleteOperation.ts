@@ -18,16 +18,16 @@ export class DeleteOperation {
   deleteEntity(e:EntityBase<any>) {
     // Recursively prepare the list of entities to delete, including
     // those reached by cascade delete
-    e._m_prepareDelete(this)
+    e.__prepareDelete(this)
 
     // Reset the "marked for deletion" flag since we no longer need it
     for(const entity of this.entities) {
-      entity._m_resetMarkedForDeletion()
+      entity.__resetMarkedForDeletion()
     }
 
     // Remove each entity from the model
     for(const entity of this.entities) {
-      entity._m_removeFromIndexes()
+      entity.__removeFromIndexes()
     }
 
     // FIXME - perform onDelete callbacks
