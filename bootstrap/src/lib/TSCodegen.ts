@@ -130,7 +130,7 @@ export class TSCodegen {
       this.generateEntityClassConstructor(sourceFile, cg)
       this.generateEntityPropertyGettersAndSetters(sourceFile, cg)
       this.generateEntityRelationships(sourceFile, cg)
-      this.generateEntityInternalMethods(sourceFile, cg)
+      this.generateEntityInternalMethods(sourceFile, cg, irt)
     })
   }
 
@@ -163,7 +163,16 @@ export class TSCodegen {
     })
   }
 
-  generateEntityInternalMethods(sourceFile: TS.EntitySourceFile, cg: Codegen) {
+  generateEntityInternalMethods(sourceFile: TS.EntitySourceFile, cg: Codegen, irt: string) {
+    cg.println()
+    cg.block(
+      `__cascadeDeletes(op: ${irt}.DeleteOperation) {`,
+      `}`,
+      () => {
+        cg.println(`super.__cascadeDeletes(op)`)
+        // FIXME - implement this
+      }
+    )
     cg.println()
     cg.block(
       `__addToIndexes() {`,
