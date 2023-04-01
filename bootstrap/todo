@@ -1,4 +1,5 @@
 indexes in inheritance chains
+declare class potential relationship names to allow relationships to be created easily
 allow model to be null
 relationships - onAdd, onRemove
 relationships - tests
