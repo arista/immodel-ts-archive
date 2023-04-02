@@ -933,10 +933,21 @@ export class TSCodegen {
         })
         cg.println()
         cg.println(
-          `// Modifies an item's properties so that it will no longer be in this index`
+          `// Modifies an item's properties so that it will no longer be in this index.`
+        )
+        cg.println(
+          `// If the item's properties cannot be so-modified (e.g., they aren't nullable)`
+        )
+        cg.println(
+          `// then the item will be deleted`
         )
         cg.block(`remove(e: ${eName}) {`, `}`, () => {
-          // FIXME - implement this
+          if (index.kNullable) {
+            cg.println(`e.${index.propertyName} = null`)
+          }
+          else {
+            cg.println(`e.deleteEntity()`)
+          }
         })
         cg.println()
         cg.println(`//-------------------------------------`)
