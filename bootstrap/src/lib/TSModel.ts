@@ -1,6 +1,7 @@
 // Model used for code generation
 
 import * as HM from "./HModel"
+import {AST} from "./internal"
 
 //--------------------------------------------------
 // Model
@@ -258,10 +259,13 @@ export class EntityRelationship<P extends EntityRelationshipProps> {
 }
 
 export interface EntityDeclaredRelationshipProps
-  extends EntityRelationshipProps {
+extends EntityRelationshipProps {
+  relationshipType: AST.RelationshipType
   indexValueType: string
   otherEntityFullName: string
   otherIndexName: string
+  otherPropName: string
+  otherPropNullable: boolean
   ourPropName: string
   optional: boolean
 }
@@ -269,6 +273,10 @@ export interface EntityDeclaredRelationshipProps
 export class EntityDeclaredRelationship extends EntityRelationship<EntityDeclaredRelationshipProps> {
   constructor(props: EntityDeclaredRelationshipProps) {
     super(props)
+  }
+
+  get relationshipType() {
+    return this.props.relationshipType
   }
 
   get indexValueType() {
@@ -281,6 +289,14 @@ export class EntityDeclaredRelationship extends EntityRelationship<EntityDeclare
 
   get otherIndexName() {
     return this.props.otherIndexName
+  }
+
+  get otherPropName() {
+    return this.props.otherPropName
+  }
+
+  get otherPropNullable() {
+    return this.props.otherPropNullable
   }
 
   get ourPropName() {

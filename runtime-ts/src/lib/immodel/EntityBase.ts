@@ -30,6 +30,23 @@ export class EntityBase<M extends ModelBase> {
   __cascadeDeletes(op: DeleteOperation) {
   }
 
+  // Called by implementations to cascade a delete operation to a hasOne relationship
+  __cascadeDeleteToHasOne<E>(e:E|null|undefined, op: DeleteOperation, f:(e:E, op:DeleteOperation)=>void) {
+    if (e != null) {
+      f(e, op)
+    }
+  }
+
+  // Called by implementations to cascade a delete operation to a hasMany relationship
+  __cascadeDeleteToHasMany<E>(iter:Iterable<E|null|undefined>, op: DeleteOperation, f:(e:E, op:DeleteOperation)=>void) {
+    const entities = Array(...iter)
+    for(const entity of entities) {
+      if (entity != null) {
+        f(entity, op)
+      }
+    }
+  }
+
   // Overridden by subclasses to add the entity to its indexes
   __addToIndexes() {
   }

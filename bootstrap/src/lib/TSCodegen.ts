@@ -170,7 +170,30 @@ export class TSCodegen {
       `}`,
       () => {
         cg.println(`super.__cascadeDeletes(op)`)
-        // FIXME - implement this
+        for(const r of sourceFile.declaredRelationships) {
+          if (r instanceof TS.EntityDeclaredRelationship) {
+            if (r.relationshipType === "has-many") {
+              if (r.otherPropNullable) {
+                cg.println(`// Cascade to has-many ${r.name} by setting the referring property to null`)
+                cg.println(`this.__cascadeDeleteToHasMany(this.${r.name}, op, (e,op)=>e.${r.otherPropName} = null)`)
+              }
+              else {
+                cg.println(`// Cascade to has-many ${r.name} by deleting since the referring property cannot be set to null`)
+                cg.println(`this.__cascadeDeleteToHasMany(this.${r.name}, op, (e,op)=>e.__prepareDelete(op))`)
+              }
+            }
+            else  if (r.relationshipType === "has-one") {
+              if (r.otherPropNullable) {
+                cg.println(`// Cascade to has-one ${r.name} by setting the referring property to null`)
+                cg.println(`this.__cascadeDeleteToHasOne(this.${r.name}, op, (e,op)=>e.${r.otherPropName} = null)`)
+              }
+              else {
+                cg.println(`// Cascade to has-one ${r.name} by deleting since the referring property cannot be set to null`)
+                cg.println(`this.__cascadeDeleteToHasOne(this.${r.name}, op, (e,op)=>e.__prepareDelete(op))`)
+              }
+            }
+          }
+        }
       }
     )
     cg.println()
@@ -492,6 +515,8 @@ export class TSCodegen {
         `return this.__model.entities.${relationship.otherEntityFullName}.${relationship.otherIndexName}.${method}(this.${relationship.ourPropName})`
       )
     })
+
+    // FIXME - implement the setter (for has-one or belongs-to)
   }
 
   generateEntityInheritedRelationship(

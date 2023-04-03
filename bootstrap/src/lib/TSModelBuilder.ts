@@ -196,8 +196,16 @@ export class TSModelBuilder {
       })
       dest.allRelationships.push(tsrel)
     } else {
+      const relationshipType = relationship.relationship.relationshipType
       const otherEntityFullName = otherEntity.fullName
       const otherIndexName = relationship.relationship.index.name
+      const otherIndex = relationship.relationship.index.index.index
+      if (!(otherIndex instanceof HM.MappedIndex)) {
+        throw new Error(`Unexpected index type for ${entity.fullName}.${relationship.name}`)
+      }
+      const otherProperty = otherIndex.property.property.property
+      const otherPropName = otherProperty.name
+      const otherPropNullable = otherProperty.requirement == "nullable"
       const ourPropName = relationship.relationship.ourKey.name
       const importSource = this.entityImportSource(otherEntity, file)
       if (relationship.relationship.relationshipType === "has-many") {
@@ -210,9 +218,12 @@ export class TSModelBuilder {
         )
         const tsrel = new TS.EntityDeclaredRelationship({
           name,
+          relationshipType,
           indexValueType,
           otherEntityFullName,
           otherIndexName,
+          otherPropName,
+          otherPropNullable,
           ourPropName,
           optional,
         })
@@ -226,9 +237,12 @@ export class TSModelBuilder {
         )
         const tsrel = new TS.EntityDeclaredRelationship({
           name,
+          relationshipType,
           indexValueType,
           otherEntityFullName,
           otherIndexName,
+          otherPropName,
+          otherPropNullable,
           ourPropName,
           optional,
         })
