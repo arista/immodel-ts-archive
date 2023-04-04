@@ -52,13 +52,23 @@ pub fn create_sort_index<E, K, IK, C: SortIndexConfig<E, K, IK>>(config: C) -> S
     }
 }
 
+
 impl<E, K, IK, C: SortIndexConfig<E, K, IK>> IndexMutations<E, K> for SortIndex<E, K, IK, C> {
     fn to_key(&self, obj: E) -> K {
         self.config.to_key(obj)
     }
     
     fn add_with_key(&self, obj: E, key: K) -> i32 {
-        0
+        if self.config.is_indexable(key) {
+            let indexable_key = self.config.to_indexable_key(key)
+            self.add_entity_with_key(obj, indexable_key, key)
+        }
+        else {
+            0
+        }
+    }
+
+    fn add_entity_with_key(&self, entity: E, key: IK, originalKey: K) -> i32 {
     }
     
     fn remove_with_key(&self, obj: E, key: K) -> i32 {
