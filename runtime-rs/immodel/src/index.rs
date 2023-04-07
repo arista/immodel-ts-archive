@@ -1,26 +1,77 @@
 use std::cmp::Ordering;
 use std::marker::PhantomData;
 
-// FIXME - declare that this is iterable somehow
-trait ItemSet<E> {
+// The main interfaces an end-application will use to access an index
+pub trait ItemSet<E> {
     fn count(&self) -> usize;
     fn is_empty(&self) -> bool;
     fn has(&self, item: &E) -> bool;
 }
 
-trait ItemSetMutations<E> {
+pub trait ItemSetMutations<E> {
     fn add(&self, item: &E);
     fn remove(&self, item: &E);
 }
 
-trait IndexMutations<'a, E, K> {
-    fn to_key(&self, obj: &E) -> K;
-    fn add_with_key(&mut self, obj: &'a E, key: &K) -> IndexMutationResult;
-    fn remove_with_key(&mut self, obj: &'a E, key: &K) -> IndexMutationResult;
-    fn key_changed(&mut self, obj: &'a E, old_key: &K, new_key: &K) -> IndexMutationResult;
+// Methods that an application framework will call to direct an index
+// to add or remove entities, or to change an entity such that its key
+// in the index is changed.
+//
+// Applications typically do not call these methods directly.  They
+// are intended to be used by some framework that matches an
+// application's data model to a set of indexes.  Such a framework
+// will typically react to application changes in a data model, and
+// make the appropriate calls to the indexes through these methods.
+pub trait IndexMutations<'a, E, K, IK>
+where
+    Self: IndexBase<'a, E, K, IK>,
+    IK: PartialEq,
+{
+    // Notify the index that an entity with the given key has been added
+    fn add_with_key(&mut self, obj: &'a E, key: &K) {
+        if self.is_indexable(key) {
+            let ikey = self.to_indexable_key(key);
+            self.add_entity_with_key(obj, &ikey, key);
+        }
+    }
+    
+    // Notify the index that an entity with the given key has been removed
+    fn remove_with_key(&mut self, obj: &'a E, key: &K) {
+        if self.is_indexable(key) {
+            let ikey = self.to_indexable_key(key);
+            self.remove_entity_with_key(obj, &ikey, key);
+        }
+    }
+    
+    // Notify the index that an entity has changed its key
+    fn key_changed(&mut self, obj: &'a E, old_key: &K, new_key: &K) {
+        let was_indexable = self.is_indexable(old_key);
+        let is_indexable = self.is_indexable(new_key);
+        if !is_indexable && !was_indexable {
+        }
+        else if is_indexable && !was_indexable {
+            self.add_with_key(obj, new_key);
+        }
+        else if !is_indexable && was_indexable {
+            self.remove_with_key(obj, old_key);
+        }
+        else {
+            let old_ikey = self.to_indexable_key(old_key);
+            let new_ikey = self.to_indexable_key(new_key);
+            if old_ikey == new_ikey {
+                self.entity_key_changed_to_equal(obj, &old_ikey, &new_ikey, old_key, new_key);
+            }
+            else {
+                self.entity_key_changed(obj, &old_ikey, &new_ikey, old_key, new_key);
+            }
+        }
+    }
 }
 
-struct IndexMutationResult {
+// Represents the result of an IndexMutation method, effectively
+// encapsulating any side effects such as a change in the number of
+// elements.
+pub struct IndexMutationResult {
     count_change: IndexMutationCountChange
 }
 
@@ -50,6 +101,21 @@ enum IndexMutationCountChange {
     Decrement,
 }
 
+
+// Internal methods implemented by all indexes.  These are typically
+// called by the ItemSetMutations implementations for each of the
+// indexes.
+pub trait IndexBase<'a, E, K, IK> {
+    fn is_indexable(&self, key: &K) -> bool;
+    fn to_indexable_key(&self, key: &K) -> IK;
+    fn add_entity_with_key(&mut self, entity: &'a E, key: &IK, original_key: &K) -> IndexMutationResult;
+    fn remove_entity_with_key(&mut self, entity: &'a E, key: &IK, original_key: &K) -> IndexMutationResult;
+    fn entity_key_changed_to_equal(&mut self, entity: &'a E, old_ikey: &IK, new_ikey: &IK, old_key: &K, new_key: &K) -> IndexMutationResult;
+    fn entity_key_changed(&mut self, entity: &'a E, old_ikey: &IK, new_ikey: &IK, old_key: &K, new_key: &K) -> IndexMutationResult;
+    
+}
+
+// Base trait for configuring an Index
 pub trait IndexConfig<E, K, IK> {
     fn is_indexable(&self, k: &K) -> bool;
     fn to_indexable_key(&self, k: &K) -> IK;
@@ -59,10 +125,12 @@ pub trait IndexConfig<E, K, IK> {
     fn on_remove(&self, e: &E);
 }
 
+// Trait for configuring a SortIndex
 pub trait SortIndexConfig<K, IK, E>: IndexConfig<K, IK, E> {
     fn compare(&self, k1: IK, k2: IK) -> Ordering;
 }
 
+// A SortIndex
 pub struct SortIndex<'a, E, K, IK, C>
 where
     C: SortIndexConfig<E, K, IK>
@@ -72,7 +140,58 @@ where
     __phantom_k: PhantomData<K>
 }
 
+// SortIndex top-level methods
 impl<'a, E, K, IK, C> SortIndex<'a, E, K, IK, C>
+where
+    C: SortIndexConfig<E, K, IK>
+{
+    fn create(config: C) -> SortIndex<'a, E, K, IK, C> {
+        SortIndex {
+            config: config,
+            entries: Vec::new(),
+            __phantom_k: PhantomData,
+        }
+    }
+}
+
+// SortIndex implements IndexMutations
+impl<'a, E, K, IK, C> IndexMutations<'a, E, K, IK> for SortIndex<'a, E, K, IK, C>
+where
+    C: SortIndexConfig<E, K, IK>,
+    IK: Copy + PartialEq
+{
+}
+
+// Methods in SortIndex supporting its IndexBase implementation
+trait SortIndexBase<'a, E, K, IK> {
+    fn to_key(&self, obj: &E) -> K;
+    fn insertion_point(&self, key: &IK) -> usize;
+    fn entity_is_at(&self, entity: &E, ix: usize) -> bool;
+}
+
+// Methods in SortIndex supprting the various traits that it
+// implements
+impl<'a, E, K, IK, C> SortIndexBase<'a, E, K, IK> for SortIndex<'a, E, K, IK, C>
+where
+    IK: Copy,
+    C: SortIndexConfig<E, K, IK>
+{
+    fn to_key(&self, obj: &E) -> K {
+        self.config.to_key(obj)
+    }
+    
+    fn insertion_point(&self, key: &IK) -> usize {
+        // FIXME - implement this
+        0
+    }
+
+    fn entity_is_at(&self, entity: &E, ix: usize) -> bool {
+        ix < self.entries.len() && self.entries[ix].has_entity(entity)
+    }
+}
+
+// SortIndex implements IndexBase, to support IndexMutations
+impl<'a, E, K, IK, C> IndexBase<'a, E, K, IK> for SortIndex<'a, E, K, IK, C>
 where
     IK: Copy,
     C: SortIndexConfig<E, K, IK>
@@ -136,17 +255,9 @@ where
         }
         IndexMutationResult::no_change()
     }
-    
-    fn insertion_point(&self, key: &IK) -> usize {
-        // FIXME - implement this
-        0
-    }
-
-    fn entity_is_at(&self, entity: &E, ix: usize) -> bool {
-        ix < self.entries.len() && self.entries[ix].has_entity(entity)
-    }
 }
 
+// One entry in a SortIndex, pairing an entity with its key
 struct SortIndexEntry<'a, E, IK> {
     key: IK,
     entity: &'a E,
@@ -156,6 +267,8 @@ impl<'a, E, IK> SortIndexEntry<'a, E, IK>
 where
     IK: Copy
 {
+    // Returns true if the entity contained by this entry is the same
+    // as the specified entity
     fn has_entity(&self, entity: &'a E) -> bool {
         std::ptr::eq(self.entity, entity)
     }
@@ -166,68 +279,3 @@ where
 }
 
 
-
-pub fn create_sort_index<'a, E, K, IK, C>(config: C) -> SortIndex<'a, E, K, IK, C>
-where
-    C: SortIndexConfig<E, K, IK>
-{
-    SortIndex {
-        config: config,
-        entries: Vec::new(),
-        __phantom_k: PhantomData,
-    }
-}
-
-impl<'a, E, K, IK, C> IndexMutations<'a, E, K> for SortIndex<'a, E, K, IK, C>
-where
-    IK: Copy + PartialEq,
-    C: SortIndexConfig<E, K, IK>
-{
-    fn to_key(&self, obj: &E) -> K {
-        self.config.to_key(obj)
-    }
-    
-    fn add_with_key(&mut self, obj: &'a E, key: &K) -> IndexMutationResult {
-        if self.is_indexable(key) {
-            let ikey = self.to_indexable_key(key);
-            self.add_entity_with_key(obj, &ikey, key)
-        }
-        else {
-            IndexMutationResult::no_change()
-        }
-    }
-    
-    fn remove_with_key(&mut self, obj: &'a E, key: &K) -> IndexMutationResult {
-        if self.is_indexable(key) {
-            let ikey = self.to_indexable_key(key);
-            self.remove_entity_with_key(obj, &ikey, key)
-        }
-        else {
-            IndexMutationResult::no_change()
-        }
-    }
-    
-    fn key_changed(&mut self, obj: &'a E, old_key: &K, new_key: &K) -> IndexMutationResult {
-        let was_indexable = self.is_indexable(old_key);
-        let is_indexable = self.is_indexable(new_key);
-        if !is_indexable && !was_indexable {
-            IndexMutationResult::no_change()
-        }
-        else if is_indexable && !was_indexable {
-            self.add_with_key(obj, new_key)
-        }
-        else if !is_indexable && was_indexable {
-            self.remove_with_key(obj, old_key)
-        }
-        else {
-            let old_ikey = self.to_indexable_key(old_key);
-            let new_ikey = self.to_indexable_key(new_key);
-            if old_ikey == new_ikey {
-                self.entity_key_changed_to_equal(obj, &old_ikey, &new_ikey, old_key, new_key)
-            }
-            else {
-                self.entity_key_changed(obj, &old_ikey, &new_ikey, old_key, new_key)
-            }
-        }
-    }
-}
