@@ -34,7 +34,7 @@ where
             self.add_entity_with_key(obj, &ikey, key);
         }
     }
-    
+
     // Notify the index that an entity with the given key has been removed
     fn remove_with_key(&mut self, obj: &'a E, key: &K) {
         if self.is_indexable(key) {
@@ -42,26 +42,22 @@ where
             self.remove_entity_with_key(obj, &ikey, key);
         }
     }
-    
+
     // Notify the index that an entity has changed its key
     fn key_changed(&mut self, obj: &'a E, old_key: &K, new_key: &K) {
         let was_indexable = self.is_indexable(old_key);
         let is_indexable = self.is_indexable(new_key);
         if !is_indexable && !was_indexable {
-        }
-        else if is_indexable && !was_indexable {
+        } else if is_indexable && !was_indexable {
             self.add_with_key(obj, new_key);
-        }
-        else if !is_indexable && was_indexable {
+        } else if !is_indexable && was_indexable {
             self.remove_with_key(obj, old_key);
-        }
-        else {
+        } else {
             let old_ikey = self.to_indexable_key(old_key);
             let new_ikey = self.to_indexable_key(new_key);
             if old_ikey == new_ikey {
                 self.entity_key_changed_to_equal(obj, &old_ikey, &new_ikey, old_key, new_key);
-            }
-            else {
+            } else {
                 self.entity_key_changed(obj, &old_ikey, &new_ikey, old_key, new_key);
             }
         }
@@ -72,25 +68,25 @@ where
 // encapsulating any side effects such as a change in the number of
 // elements.
 pub struct IndexMutationResult {
-    count_change: IndexMutationCountChange
+    count_change: IndexMutationCountChange,
 }
 
 impl IndexMutationResult {
     fn no_change() -> IndexMutationResult {
         IndexMutationResult {
-            count_change: IndexMutationCountChange::None
+            count_change: IndexMutationCountChange::None,
         }
     }
 
     fn increment() -> IndexMutationResult {
         IndexMutationResult {
-            count_change: IndexMutationCountChange::Increment
+            count_change: IndexMutationCountChange::Increment,
         }
     }
 
     fn decrement() -> IndexMutationResult {
         IndexMutationResult {
-            count_change: IndexMutationCountChange::Decrement
+            count_change: IndexMutationCountChange::Decrement,
         }
     }
 }
@@ -101,18 +97,40 @@ enum IndexMutationCountChange {
     Decrement,
 }
 
-
 // Internal methods implemented by all indexes.  These are typically
 // called by the ItemSetMutations implementations for each of the
 // indexes.
 pub trait IndexBase<'a, E, K, IK> {
     fn is_indexable(&self, key: &K) -> bool;
     fn to_indexable_key(&self, key: &K) -> IK;
-    fn add_entity_with_key(&mut self, entity: &'a E, key: &IK, original_key: &K) -> IndexMutationResult;
-    fn remove_entity_with_key(&mut self, entity: &'a E, key: &IK, original_key: &K) -> IndexMutationResult;
-    fn entity_key_changed_to_equal(&mut self, entity: &'a E, old_ikey: &IK, new_ikey: &IK, old_key: &K, new_key: &K) -> IndexMutationResult;
-    fn entity_key_changed(&mut self, entity: &'a E, old_ikey: &IK, new_ikey: &IK, old_key: &K, new_key: &K) -> IndexMutationResult;
-    
+    fn add_entity_with_key(
+        &mut self,
+        entity: &'a E,
+        key: &IK,
+        original_key: &K,
+    ) -> IndexMutationResult;
+    fn remove_entity_with_key(
+        &mut self,
+        entity: &'a E,
+        key: &IK,
+        original_key: &K,
+    ) -> IndexMutationResult;
+    fn entity_key_changed_to_equal(
+        &mut self,
+        entity: &'a E,
+        old_ikey: &IK,
+        new_ikey: &IK,
+        old_key: &K,
+        new_key: &K,
+    ) -> IndexMutationResult;
+    fn entity_key_changed(
+        &mut self,
+        entity: &'a E,
+        old_ikey: &IK,
+        new_ikey: &IK,
+        old_key: &K,
+        new_key: &K,
+    ) -> IndexMutationResult;
 }
 
 // Base trait for configuring an Index
@@ -133,17 +151,17 @@ pub trait SortIndexConfig<K, IK, E>: IndexConfig<K, IK, E> {
 // A SortIndex
 pub struct SortIndex<'a, E, K, IK, C>
 where
-    C: SortIndexConfig<E, K, IK>
+    C: SortIndexConfig<E, K, IK>,
 {
     config: C,
     entries: Vec<SortIndexEntry<'a, E, IK>>,
-    __phantom_k: PhantomData<K>
+    __phantom_k: PhantomData<K>,
 }
 
 // SortIndex top-level methods
 impl<'a, E, K, IK, C> SortIndex<'a, E, K, IK, C>
 where
-    C: SortIndexConfig<E, K, IK>
+    C: SortIndexConfig<E, K, IK>,
 {
     fn create(config: C) -> SortIndex<'a, E, K, IK, C> {
         SortIndex {
@@ -158,7 +176,7 @@ where
 impl<'a, E, K, IK, C> IndexMutations<'a, E, K, IK> for SortIndex<'a, E, K, IK, C>
 where
     C: SortIndexConfig<E, K, IK>,
-    IK: Copy + PartialEq
+    IK: Copy + PartialEq,
 {
 }
 
@@ -174,12 +192,12 @@ trait SortIndexBase<'a, E, K, IK> {
 impl<'a, E, K, IK, C> SortIndexBase<'a, E, K, IK> for SortIndex<'a, E, K, IK, C>
 where
     IK: Copy,
-    C: SortIndexConfig<E, K, IK>
+    C: SortIndexConfig<E, K, IK>,
 {
     fn to_key(&self, obj: &E) -> K {
         self.config.to_key(obj)
     }
-    
+
     fn insertion_point(&self, key: &IK) -> usize {
         // FIXME - implement this
         0
@@ -194,7 +212,7 @@ where
 impl<'a, E, K, IK, C> IndexBase<'a, E, K, IK> for SortIndex<'a, E, K, IK, C>
 where
     IK: Copy,
-    C: SortIndexConfig<E, K, IK>
+    C: SortIndexConfig<E, K, IK>,
 {
     fn is_indexable(&self, key: &K) -> bool {
         self.config.is_indexable(key)
@@ -204,36 +222,57 @@ where
         self.config.to_indexable_key(key)
     }
 
-    fn add_entity_with_key(&mut self, entity: &'a E, key: &IK, original_key: &K) -> IndexMutationResult {
+    fn add_entity_with_key(
+        &mut self,
+        entity: &'a E,
+        key: &IK,
+        original_key: &K,
+    ) -> IndexMutationResult {
         let ix = self.insertion_point(key);
         if !self.entity_is_at(entity, ix) {
             let entry = SortIndexEntry::create(key, entity);
             self.entries.insert(ix, entry);
             IndexMutationResult::increment()
-        }
-        else {
+        } else {
             IndexMutationResult::no_change()
         }
     }
 
-    fn remove_entity_with_key(&mut self, entity: &'a E, key: &IK, original_key: &K) -> IndexMutationResult {
+    fn remove_entity_with_key(
+        &mut self,
+        entity: &'a E,
+        key: &IK,
+        original_key: &K,
+    ) -> IndexMutationResult {
         let ix = self.insertion_point(key);
         if !self.entity_is_at(entity, ix) {
             let entry = SortIndexEntry::create(key, entity);
             self.entries.remove(ix);
             IndexMutationResult::decrement()
-                
-        }
-        else {
+        } else {
             IndexMutationResult::no_change()
         }
     }
-    
-    fn entity_key_changed_to_equal(&mut self, entity: &'a E, old_ikey: &IK, new_ikey: &IK, old_key: &K, new_key: &K) -> IndexMutationResult {
+
+    fn entity_key_changed_to_equal(
+        &mut self,
+        entity: &'a E,
+        old_ikey: &IK,
+        new_ikey: &IK,
+        old_key: &K,
+        new_key: &K,
+    ) -> IndexMutationResult {
         IndexMutationResult::no_change()
     }
-    
-    fn entity_key_changed(&mut self, entity: &'a E, old_ikey: &IK, new_ikey: &IK, old_key: &K, new_key: &K) -> IndexMutationResult {
+
+    fn entity_key_changed(
+        &mut self,
+        entity: &'a E,
+        old_ikey: &IK,
+        new_ikey: &IK,
+        old_key: &K,
+        new_key: &K,
+    ) -> IndexMutationResult {
         let old_ix = self.insertion_point(old_ikey);
         let new_ix = self.insertion_point(new_ikey);
         if self.entity_is_at(entity, old_ix) {
@@ -242,13 +281,12 @@ where
             // anything
             if (new_ix == old_ix || new_ix == old_ix + 1 || new_ix == old_ix - 1) {
                 self.entries[new_ix].key = *new_ikey;
-            }
-            else {
+            } else {
                 self.entries.remove(old_ix);
                 // If the new_ix is after the old_ix, then it will
                 // need to be reduced by 1 since the element at old_ix
                 // is being removed
-                let actual_new_ix = if new_ix >= old_ix { new_ix - 1 } else { new_ix};
+                let actual_new_ix = if new_ix >= old_ix { new_ix - 1 } else { new_ix };
                 let new_entry = SortIndexEntry::create(new_ikey, entity);
                 self.entries.insert(actual_new_ix, new_entry);
             }
@@ -265,7 +303,7 @@ struct SortIndexEntry<'a, E, IK> {
 
 impl<'a, E, IK> SortIndexEntry<'a, E, IK>
 where
-    IK: Copy
+    IK: Copy,
 {
     // Returns true if the entity contained by this entry is the same
     // as the specified entity
@@ -277,5 +315,3 @@ where
         SortIndexEntry { key: *key, entity }
     }
 }
-
-
