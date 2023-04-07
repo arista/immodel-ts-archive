@@ -67,6 +67,7 @@ where
 // Represents the result of an IndexMutation method, effectively
 // encapsulating any side effects such as a change in the number of
 // elements.
+#[derive(Copy, Clone)]
 pub struct IndexMutationResult {
     count_change: IndexMutationCountChange,
 }
@@ -89,8 +90,29 @@ impl IndexMutationResult {
             count_change: IndexMutationCountChange::Decrement,
         }
     }
+
+    fn combine(&self, r: IndexMutationResult) -> IndexMutationResult {
+        match self.count_change {
+            IndexMutationCountChange::None => r,
+            IndexMutationCountChange::Increment => match r.count_change {
+                IndexMutationCountChange::None => *self,
+                IndexMutationCountChange::Increment => {
+                    panic!("Cannot combine two IndexMutationCountChange::Increment values")
+                }
+                IndexMutationCountChange::Decrement => IndexMutationResult::no_change(),
+            },
+            IndexMutationCountChange::Decrement => match r.count_change {
+                IndexMutationCountChange::None => *self,
+                IndexMutationCountChange::Increment => IndexMutationResult::no_change(),
+                IndexMutationCountChange::Decrement => {
+                    panic!("Cannot combine two IndexMutationCountChange::Decrement values")
+                }
+            },
+        }
+    }
 }
 
+#[derive(Copy, Clone)]
 enum IndexMutationCountChange {
     None,
     Increment,
@@ -163,7 +185,7 @@ impl<'a, E, K, IK, C> SortIndex<'a, E, K, IK, C>
 where
     C: SortIndexConfig<E, K, IK>,
 {
-    fn create(config: C) -> SortIndex<'a, E, K, IK, C> {
+    pub fn create(config: C) -> SortIndex<'a, E, K, IK, C> {
         SortIndex {
             config: config,
             entries: Vec::new(),
@@ -198,7 +220,7 @@ where
         self.config.to_key(obj)
     }
 
-    fn insertion_point(&self, key: &IK) -> usize {
+    fn insertion_point(&self, _key: &IK) -> usize {
         // FIXME - implement this
         0
     }
@@ -226,7 +248,7 @@ where
         &mut self,
         entity: &'a E,
         key: &IK,
-        original_key: &K,
+        _original_key: &K,
     ) -> IndexMutationResult {
         let ix = self.insertion_point(key);
         if !self.entity_is_at(entity, ix) {
@@ -242,11 +264,10 @@ where
         &mut self,
         entity: &'a E,
         key: &IK,
-        original_key: &K,
+        _original_key: &K,
     ) -> IndexMutationResult {
         let ix = self.insertion_point(key);
         if !self.entity_is_at(entity, ix) {
-            let entry = SortIndexEntry::create(key, entity);
             self.entries.remove(ix);
             IndexMutationResult::decrement()
         } else {
@@ -256,11 +277,11 @@ where
 
     fn entity_key_changed_to_equal(
         &mut self,
-        entity: &'a E,
-        old_ikey: &IK,
-        new_ikey: &IK,
-        old_key: &K,
-        new_key: &K,
+        _entity: &'a E,
+        _old_ikey: &IK,
+        _new_ikey: &IK,
+        _old_key: &K,
+        _new_key: &K,
     ) -> IndexMutationResult {
         IndexMutationResult::no_change()
     }
@@ -270,8 +291,8 @@ where
         entity: &'a E,
         old_ikey: &IK,
         new_ikey: &IK,
-        old_key: &K,
-        new_key: &K,
+        _old_key: &K,
+        _new_key: &K,
     ) -> IndexMutationResult {
         let old_ix = self.insertion_point(old_ikey);
         let new_ix = self.insertion_point(new_ikey);
@@ -279,7 +300,7 @@ where
             // If it's within 1 of the current position, then it's
             // effectively replacing the entry without having to move
             // anything
-            if (new_ix == old_ix || new_ix == old_ix + 1 || new_ix == old_ix - 1) {
+            if new_ix == old_ix || new_ix == old_ix + 1 || new_ix == old_ix - 1 {
                 self.entries[new_ix].key = *new_ikey;
             } else {
                 self.entries.remove(old_ix);
