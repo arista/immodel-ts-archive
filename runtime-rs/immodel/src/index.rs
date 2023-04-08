@@ -1,5 +1,8 @@
 use std::cmp::Ordering;
+use std::collections::HashMap;
+use std::hash::Hash;
 use std::marker::PhantomData;
+use std::ptr::eq;
 
 // The main interfaces an end-application will use to access an index
 pub trait ItemSet<E> {
@@ -165,8 +168,10 @@ pub trait IndexConfig<E, K, IK> {
     fn on_remove(&self, e: &E);
 }
 
+//--------------------------------------------------
+
 // Trait for configuring a SortIndex
-pub trait SortIndexConfig<K, IK, E>: IndexConfig<K, IK, E> {
+pub trait SortIndexConfig<E, K, IK>: IndexConfig<E, K, IK> {
     fn compare(&self, k1: IK, k2: IK) -> Ordering;
 }
 
@@ -329,10 +334,189 @@ where
     // Returns true if the entity contained by this entry is the same
     // as the specified entity
     fn has_entity(&self, entity: &'a E) -> bool {
-        std::ptr::eq(self.entity, entity)
+        eq(self.entity, entity)
     }
 
     fn create(key: &IK, entity: &'a E) -> SortIndexEntry<'a, E, IK> {
         SortIndexEntry { key: *key, entity }
+    }
+}
+
+//--------------------------------------------------
+
+// Trait for configuring HashIndexes
+pub trait HashIndexConfig<E, K, IK>: IndexConfig<E, K, IK> {
+    fn sort_keys(&self) -> bool;
+    fn compare_keys(&self, k1: &IK, k2: &IK) -> Ordering;
+}
+
+//--------------------------------------------------
+
+// Trait for configuring a UniqueHashIndex
+pub trait UniqueHashIndexConfig<E, K, IK>: HashIndexConfig<E, K, IK> {
+    fn on_uniqueness_violation(&self, key: &IK, old_value: &E, new_value: &E) -> &E;
+}
+
+//--------------------------------------------------
+
+// A UniqueHashIndex
+pub struct UniqueHashIndex<'a, E, K, IK, C>
+where
+    C: UniqueHashIndexConfig<E, K, IK>,
+{
+    config: C,
+    entries: HashMap<IK, UniqueHashIndexEntry<'a, E>>,
+    __phantom_k: PhantomData<K>,
+}
+
+// One entry in a UniqueHashIndex, pairing an entity with its key
+struct UniqueHashIndexEntry<'a, E> {
+    maybe_entity: Option<&'a E>,
+}
+
+// One entry in a UniqueHashIndex, pairing an entity with its key
+impl<'a, E> UniqueHashIndexEntry<'a, E> {
+    fn is_empty(&self) -> bool {
+        self.maybe_entity.is_none()
+    }
+
+    // Returns true if the entity contained by this entry is the same
+    // as the specified entity
+    fn has_entity(&self, entity: &'a E) -> bool {
+        self.maybe_entity.map_or(false, |e| eq(e, entity))
+    }
+
+    fn set_entity(&mut self, entity: &'a E) {
+        self.maybe_entity = Some(entity);
+    }
+
+    fn get_entity(&mut self) -> &'a E {
+        self.maybe_entity.unwrap()
+    }
+
+    fn create(entity: &'a E) -> UniqueHashIndexEntry<'a, E> {
+        UniqueHashIndexEntry {
+            maybe_entity: Some(entity),
+        }
+    }
+}
+
+// UniqueHashIndex implements IndexMutations
+impl<'a, E, K, IK, C> IndexMutations<'a, E, K, IK> for UniqueHashIndex<'a, E, K, IK, C>
+where
+    C: UniqueHashIndexConfig<E, K, IK>,
+    IK: Copy + Eq + Hash,
+{
+}
+
+// UniqueHashIndex implements IndexBase, to support IndexMutations
+impl<'a, E, K, IK, C> IndexBase<'a, E, K, IK> for UniqueHashIndex<'a, E, K, IK, C>
+where
+    IK: Copy + Eq + Hash,
+    C: UniqueHashIndexConfig<E, K, IK>,
+{
+    fn is_indexable(&self, key: &K) -> bool {
+        self.config.is_indexable(key)
+    }
+
+    fn to_indexable_key(&self, key: &K) -> IK {
+        self.config.to_indexable_key(key)
+    }
+
+    fn add_entity_with_key(
+        &mut self,
+        entity: &'a E,
+        key: &IK,
+        _original_key: &K,
+    ) -> IndexMutationResult {
+        let maybe_entry = self.entries.get_mut(key);
+
+        // There is no entry for the key - add one
+        if maybe_entry.is_none() {
+            let new_entry = UniqueHashIndexEntry::create(entity);
+            self.entries.insert(*key, new_entry);
+            IndexMutationResult::increment()
+        } else {
+            let entry = maybe_entry.unwrap();
+
+            // There is an entry for the key, but it doesn't contain an
+            // entity - set it
+            if entry.is_empty() {
+                entry.set_entity(entity);
+                IndexMutationResult::increment()
+            }
+            // There is an entry for the key, but it already contains
+            // a different entity.  This is a uniqueuess constraint
+            // violation, so ask the configuration which one the
+            // application wants.
+            else if !entry.has_entity(entity) {
+                let existing = entry.get_entity();
+                let chosen = self.config.on_uniqueness_violation(key, existing, entity);
+
+                // The application has chosen to retain the old value
+                // - no change needed
+                if eq(chosen, existing) {
+                    IndexMutationResult::no_change()
+                }
+                // The application has chosen to use the new value -
+                // swap it in
+                else if eq(chosen, entity) {
+                    entry.set_entity(entity);
+                    IndexMutationResult::no_change()
+                }
+                // The application has chosen neither - that's an
+                // error
+                else {
+                    panic!(
+                        "on_uniqueness_violation must return either the old_value or the new_value"
+                    );
+                }
+            }
+            // There is an entry for the key and it already contains the
+            // entity - nothing needs to be done
+            else {
+                IndexMutationResult::no_change()
+            }
+        }
+    }
+
+    fn remove_entity_with_key(
+        &mut self,
+        entity: &'a E,
+        key: &IK,
+        _original_key: &K,
+    ) -> IndexMutationResult {
+        let entry = self.entries.get(key);
+        if entry.is_none() || entry.unwrap().has_entity(entity) {
+            IndexMutationResult::no_change()
+        } else {
+            self.entries.remove(key);
+            IndexMutationResult::decrement()
+        }
+    }
+
+    fn entity_key_changed_to_equal(
+        &mut self,
+        _entity: &'a E,
+        _old_ikey: &IK,
+        _new_ikey: &IK,
+        _old_key: &K,
+        _new_key: &K,
+    ) -> IndexMutationResult {
+        IndexMutationResult::no_change()
+    }
+
+    fn entity_key_changed(
+        &mut self,
+        entity: &'a E,
+        old_ikey: &IK,
+        new_ikey: &IK,
+        old_key: &K,
+        new_key: &K,
+    ) -> IndexMutationResult {
+        let remove_result = self.remove_entity_with_key(entity, old_ikey, old_key);
+        let add_result = self.add_entity_with_key(entity, new_ikey, new_key);
+        let result = remove_result.combine(add_result);
+        result
     }
 }
