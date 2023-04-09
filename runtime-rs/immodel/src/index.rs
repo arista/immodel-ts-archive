@@ -350,14 +350,10 @@ pub trait HashIndexConfig<E, K, IK>: IndexConfig<E, K, IK> {
     fn compare_keys(&self, k1: &IK, k2: &IK) -> Ordering;
 }
 
-//--------------------------------------------------
-
 // Trait for configuring a UniqueHashIndex
 pub trait UniqueHashIndexConfig<E, K, IK>: HashIndexConfig<E, K, IK> {
     fn on_uniqueness_violation(&self, key: &IK, old_value: &E, new_value: &E) -> &E;
 }
-
-//--------------------------------------------------
 
 // A UniqueHashIndex
 pub struct UniqueHashIndex<'a, E, K, IK, C>
@@ -518,5 +514,88 @@ where
         let add_result = self.add_entity_with_key(entity, new_ikey, new_key);
         let result = remove_result.combine(add_result);
         result
+    }
+}
+
+//--------------------------------------------------
+
+// Trait for configuring a ManyHashIndex
+pub trait ManyHashIndexConfig<E, K, IK, K2, I2>: HashIndexConfig<E, K, IK> {
+    fn create_secondary_index(&self, key: &IK) -> I2;
+    fn next_key(&self, key: &IK) -> K2;
+    fn suppress_default_value() -> bool;
+}
+
+struct ManyHashIndexEntry<'a, IK, I2> {
+    key: IK,
+    secondary_index: &'a I2,
+}
+
+struct ManyHashIndex<'a, E, K, IK, C, K2, I2>
+where
+    C: ManyHashIndexConfig<E, K, IK, K2, I2>
+{
+    config: C,
+    entries: HashMap<IK, ManyHashIndexEntry<'a, IK, I2>>,
+    // FIXME - are these needed?
+    _phantom_e: PhantomData<E>,
+    _phantom_k: PhantomData<K>,
+    _phantom_k2: PhantomData<K2>,
+}
+
+// UniqueHashIndex implements IndexBase, to support IndexMutations
+impl<'a, E, K, IK, C, K2, I2> IndexBase<'a, E, K, IK> for ManyHashIndex<'a, E, K, IK, C, K2, I2>
+where
+    C: ManyHashIndexConfig<E, K, IK, K2, I2>
+{
+    fn is_indexable(&self, key: &K) -> bool {
+        self.config.is_indexable(key)
+    }
+
+    fn to_indexable_key(&self, key: &K) -> IK {
+        self.config.to_indexable_key(key)
+    }
+
+    fn add_entity_with_key(
+        &mut self,
+        entity: &'a E,
+        key: &IK,
+        _original_key: &K,
+    ) -> IndexMutationResult {
+        // FIXME - implement this
+        IndexMutationResult::no_change()
+    }
+
+    fn remove_entity_with_key(
+        &mut self,
+        entity: &'a E,
+        key: &IK,
+        _original_key: &K,
+    ) -> IndexMutationResult {
+        // FIXME - implement this
+        IndexMutationResult::no_change()
+    }
+
+    fn entity_key_changed_to_equal(
+        &mut self,
+        _entity: &'a E,
+        _old_ikey: &IK,
+        _new_ikey: &IK,
+        _old_key: &K,
+        _new_key: &K,
+    ) -> IndexMutationResult {
+        IndexMutationResult::no_change()
+    }
+
+    fn entity_key_changed(
+        &mut self,
+        entity: &'a E,
+        old_ikey: &IK,
+        new_ikey: &IK,
+        old_key: &K,
+        new_key: &K,
+    ) -> IndexMutationResult {
+        // FIXME - implement this
+        IndexMutationResult::no_change()
     }
 }
