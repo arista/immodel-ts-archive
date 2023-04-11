@@ -526,27 +526,61 @@ pub trait ManyHashIndexConfig<E, K, IK, K2, I2>: HashIndexConfig<E, K, IK> {
     fn suppress_default_value() -> bool;
 }
 
-struct ManyHashIndexEntry<'a, IK, I2> {
+struct ManyHashIndexEntry<IK, I2> {
     key: IK,
-    secondary_index: &'a I2,
+    secondary_index: I2,
 }
 
-struct ManyHashIndex<'a, E, K, IK, C, K2, I2>
+struct ManyHashIndex<E, K, IK, C, K2, IK2, I2>
 where
-    C: ManyHashIndexConfig<E, K, IK, K2, I2>
+    C: ManyHashIndexConfig<E, K, IK, K2, I2>,
+    I2: Copy
 {
     config: C,
-    entries: HashMap<IK, ManyHashIndexEntry<'a, IK, I2>>,
+    entries: HashMap<IK, ManyHashIndexEntry<IK, I2>>,
     // FIXME - are these needed?
     _phantom_e: PhantomData<E>,
     _phantom_k: PhantomData<K>,
     _phantom_k2: PhantomData<K2>,
 }
 
-// UniqueHashIndex implements IndexBase, to support IndexMutations
-impl<'a, E, K, IK, C, K2, I2> IndexBase<'a, E, K, IK> for ManyHashIndex<'a, E, K, IK, C, K2, I2>
+impl <'a, E, K, IK, C, K2, IK2, I2> ManyHashIndex<E, K, IK, C, K2, IK2, I2>
 where
-    C: ManyHashIndexConfig<E, K, IK, K2, I2>
+    C: ManyHashIndexConfig<E, K, IK, K2, I2>,
+    IK: Eq + Hash + Copy,
+    I2: Copy + IndexMutations<'a, E, K2, IK2>,
+{
+    fn create_secondary_index(&self, key: &IK) -> I2 {
+        self.config.create_secondary_index(key)
+    }
+
+    fn next_key(&self, key: &IK) -> K2 {
+        self.config.next_key(key)
+    }
+
+    fn ensure_entry_exists(&mut self, key: &IK) {
+        if !self.entries.contains_key(key) {
+            let secondary_index = self.create_secondary_index(key);
+            let entry = ManyHashIndexEntry {
+                key: *key,
+                secondary_index,
+            };
+            self.entries.insert(*key, entry);
+        }
+    }
+        
+    fn get_or_create_entry(&'a mut self, key: &IK) -> &'a ManyHashIndexEntry<IK, I2> {
+        self.ensure_entry_exists(key);
+        self.entries.get(key).unwrap()
+    }
+}
+
+// UniqueHashIndex implements IndexBase, to support IndexMutations
+impl<'a, E, K, IK, C, K2, IK2, I2> IndexBase<'a, E, K, IK> for ManyHashIndex<E, K, IK, C, K2, IK2, I2>
+where
+    C: ManyHashIndexConfig<E, K, IK, K2, I2>,
+    IK: Eq + Hash + Copy,
+    I2: Copy + IndexMutations<'a, E, K, IK>,
 {
     fn is_indexable(&self, key: &K) -> bool {
         self.config.is_indexable(key)
@@ -562,8 +596,9 @@ where
         key: &IK,
         _original_key: &K,
     ) -> IndexMutationResult {
-        // FIXME - implement this
-        IndexMutationResult::no_change()
+        let entry = self.get_or_create_entry(key);
+        let next_key = self.next_key(key);
+        entry.secondary_index.add_with_key(entity, next_key)
     }
 
     fn remove_entity_with_key(
