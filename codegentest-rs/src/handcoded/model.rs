@@ -1,9 +1,9 @@
 use super::entities::user;
 
-pub struct Model<'a> {
-    entities: ModelEntities<'a>,
+pub struct Model {
+    pub entities: ModelEntities,
 }
 
-pub struct ModelEntities<'a> {
-    user: user::UserEntities<'a>,
+pub struct ModelEntities {
+    pub user: user::UserEntities,
 }
