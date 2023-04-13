@@ -2,7 +2,6 @@ use super::super::model;
 use indexes::by_name;
 use std::rc::{Rc, Weak};
 use std::cell::{RefCell, Ref, RefMut};
-use std::ops::{Deref, DerefMut};
 
 
 pub struct Owner {
@@ -11,10 +10,11 @@ pub struct Owner {
 pub struct Owned {
 }
 
+#[derive(Clone)]
 pub struct User(Rc<RefCell<UserData>>);
 
 pub struct UserData {
-    model: Option<Rc<RefCell<model::Model>>>,
+    model: Option<Weak<RefCell<model::Model>>>,
     iid: i64,
     props: UserProps,
 }
@@ -32,6 +32,19 @@ impl User {
     fn data_mut(&self) -> RefMut<UserData> {
         self.0.borrow_mut()
     }
+
+    fn model_mut(&self) -> Rc<RefCell<model::Model>> {
+        // Option<Weak<RefCell<model::Model>>>
+        self.data_mut().model.
+        // Option<&Weak<RefCell<model::Model>>>
+            as_ref().
+        // Weak<RefCell<model::Model>>
+            unwrap().
+        // Option<Rc<RefCell<model::Model>>>
+            upgrade().
+        // Rc<RefCell<model::Model>>
+            unwrap()
+    }
     
     pub fn iid(&self) -> i64 {
         let data = self.data();
@@ -45,9 +58,9 @@ impl User {
 
     pub fn set_name(&mut self, value: Rc<String>) {
         let mut data_mut = self.data_mut();
-        let keys_before = SetNameKeys::from_entity(self);
+        let _keys_before = SetNameKeys::from_entity(self);
         data_mut.props.name = value.clone();
-        let keys_after = SetNameKeys::from_entity(self);
+        let _keys_after = SetNameKeys::from_entity(self);
     }
 
     pub fn age(&self) -> i32 {
@@ -65,26 +78,27 @@ impl User {
             data_mut.props.age = value.clone();
             let keys_after = SetAgeKeys::from_entity(self);
 
-            let mut model:RefMut<model::Model> = data_mut.model.as_ref().unwrap().borrow_mut();
+            let model_ref = self.model_mut();
+            let mut model:RefMut<model::Model> = model_ref.borrow_mut();
             let entities = &mut model.entities.user;
             {
                 let index = &mut entities.indexes.by_name;
                 let key_before = keys_before.by_name;
                 let key_after = keys_after.by_name;
-                index.key_changed(self.0.clone(), &key_before, &key_after);
+                index.key_changed(self.clone(), &key_before, &key_after);
             }
         }
     }
 }
 
 struct SetNameKeys {
-    by_name: by_name::Key,
+    _by_name: by_name::Key,
 }
 
 impl SetNameKeys {
     pub fn from_entity(entity: &User) -> SetNameKeys {
         SetNameKeys {
-            by_name: by_name::Key::from_entity(entity),
+            _by_name: by_name::Key::from_entity(entity),
         }
     }
 }
@@ -111,12 +125,10 @@ pub struct UserIndexes {
 
 pub mod indexes {
     pub mod by_name {
-        use super::super::UserData;
         use super::super::User;
         use std::cmp::Ordering;
         use std::cmp::PartialEq;
         use std::rc::Rc;
-        use std::cell::RefCell;
         use std::collections::BTreeMap;
 
         pub struct Key {
@@ -163,11 +175,11 @@ pub mod indexes {
         }
 
         pub struct Index {
-            entries: BTreeMap<Key, Rc<RefCell<UserData>>>,
+            _entries: BTreeMap<Key, User>,
         }
 
         impl Index {
-            pub fn key_changed(&mut self, entity: Rc<RefCell<UserData>>, key_before: &Key, key_after: &Key) {
+            pub fn key_changed(&mut self, _entity: User, _key_before: &Key, _key_after: &Key) {
                 // FIXME - implement this
             }
         }
