@@ -1,42 +1,51 @@
-use std::cell::RefCell;
-use std::rc::Weak;
-
-pub struct Container {
-}
-
-pub struct Contained {
-    container: Weak<RefCell<Container>>,
-    str: String,
-}
-
-impl Contained {
-    pub fn container(&self) -> Weak<RefCell<Container>> {
-        self.container.clone()
-    }
-
-    pub fn str(&self) -> &String {
-        &self.str
-    }
-
-    pub fn new(container: Weak<RefCell<Container>>, str: String) -> Contained {
-        Contained {
-            container: container.clone(),
-            str: str.clone(),
-        }
-    }
-}
-
-
-
 pub mod model {
-use super::entities::user;
+    use super::entities::user;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::rc::Weak;
 
-pub struct Model {
-pub entities: ModelEntities,
+    #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+    pub struct IID(i64);
+
+    pub struct Model {
+        pub entities: ModelEntities,
+        next_iid: i64,
+    }
+
+    impl Model {
+        pub fn new() -> Rc<RefCell<Model>> {
+            let ret = Rc::new(RefCell::new(Model {
+                entities: ModelEntities::new(),
+                next_iid: 1,
+            }));
+            ret.borrow_mut().entities.assign_model(&ret);
+            ret
+        }
+
+        pub fn generate_iid(&mut self) -> IID {
+            let iid = self.next_iid;
+            self.next_iid += 1;
+            IID(iid)
+        }
     }
 
     pub struct ModelEntities {
+        pub model: Option<Weak<RefCell<Model>>>,
         pub user: user::UserEntities,
+    }
+
+    impl ModelEntities {
+        pub fn assign_model(&mut self, model: &Rc<RefCell<Model>>) {
+            self.model = Some(Rc::downgrade(model));
+            self.user.assign_model(model);
+        }
+
+        pub fn new() -> ModelEntities {
+            ModelEntities {
+                model: None,
+                user: user::UserEntities::new(),
+            }
+        }
     }
 }
 
@@ -53,12 +62,12 @@ pub mod entities {
 
         pub struct UserData {
             model: Weak<RefCell<model::Model>>,
-            iid: i64,
+            iid: model::IID,
             props: UserProps,
         }
 
         #[derive(Clone)]
-        struct UserProps {
+        pub struct UserProps {
             name: Rc<String>,
             age: i32,
         }
@@ -81,7 +90,7 @@ pub mod entities {
                     unwrap()
             }
 
-            pub fn iid(&self) -> i64 {
+            pub fn iid(&self) -> model::IID {
                 let data = self.data();
                 data.iid
             }
@@ -149,25 +158,79 @@ pub mod entities {
         }
 
         pub struct UserEntities {
+            model: Option<Weak<RefCell<model::Model>>>,
             indexes: UserIndexes,
         }
 
+        impl UserEntities {
+            pub fn new() -> UserEntities {
+                UserEntities {
+                    model: None,
+                    indexes: UserIndexes::new(),
+                }
+            }
+
+            fn model_mut(&self) -> Rc<RefCell<model::Model>> {
+                self.model.as_ref().unwrap().upgrade().unwrap()
+            }
+
+            pub fn assign_model(&mut self, model: &Rc<RefCell<model::Model>>) {
+                self.model = Some(Rc::downgrade(model));
+                self.indexes.assign_model(model);
+            }
+
+            pub fn create(&mut self, props: &UserProps) -> User {
+                let model = self.model_mut();
+                let iid = model.borrow_mut().generate_iid();
+                let ret = User(Rc::new(RefCell::new(UserData {
+                    model: Rc::downgrade(&model),
+                    iid,
+                    props: props.clone(),
+                })));
+                let entities = &mut model.borrow_mut().entities.user;
+                {
+                    let key = by_name::Key::from_entity(&ret);
+                    let index = &mut entities.indexes.by_name;
+                    index.add_with_key(ret.clone(), &key);
+                }
+                ret
+            }
+        }
+
         pub struct UserIndexes {
+            model: Option<Weak<RefCell<model::Model>>>,
             by_name: by_name::Index,
+        }
+
+        impl UserIndexes {
+            pub fn new() -> UserIndexes {
+                UserIndexes {
+                    model: None,
+                    by_name: by_name::Index::new(),
+                }
+            }
+
+            pub fn assign_model(&mut self, model: &Rc<RefCell<model::Model>>) {
+                self.model = Some(Rc::downgrade(model));
+                self.by_name.assign_model(model);
+            }
         }
 
         pub mod indexes {
             pub mod by_name {
+                use super::super::model;
                 use super::super::User;
+                use std::cell::RefCell;
                 use std::cmp::Ordering;
                 use std::cmp::PartialEq;
                 use std::collections::BTreeMap;
                 use std::rc::Rc;
+                use std::rc::Weak;
 
                 #[derive(Clone)]
                 pub struct Key {
                     name: Rc<String>,
-                    iid: i64,
+                    iid: model::IID,
                 }
 
                 impl Key {
@@ -209,13 +272,29 @@ pub mod entities {
                 }
 
                 pub struct Index {
+                    model: Option<Weak<RefCell<model::Model>>>,
                     entries: BTreeMap<Key, User>,
                 }
 
                 impl Index {
+                    pub fn add_with_key(&mut self, entity: User, key: &Key) {
+                        self.entries.insert(key.clone(), entity);
+                    }
+
                     pub fn key_changed(&mut self, entity: User, key_before: &Key, key_after: &Key) {
                         self.entries.remove(key_before);
                         self.entries.insert(key_after.clone(), entity);
+                    }
+
+                    pub fn new() -> Index {
+                        Index {
+                            model: None,
+                            entries: BTreeMap::new(),
+                        }
+                    }
+
+                    pub fn assign_model(&mut self, model: &Rc<RefCell<model::Model>>) {
+                        self.model = Some(Rc::downgrade(model));
                     }
                 }
             }
