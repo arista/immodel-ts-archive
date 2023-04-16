@@ -53,6 +53,7 @@ pub mod entities {
     pub mod user {
         use super::super::model;
         use indexes::by_name;
+        use indexes::by_age;
         use std::cell::{Ref, RefCell, RefMut};
         use std::cmp::Ordering;
         use std::rc::{Rc, Weak};
@@ -101,24 +102,10 @@ pub mod entities {
             }
 
             pub fn set_name(&mut self, value: Rc<String>) {
-                let mut data_mut = self.data_mut();
-                let _keys_before = SetNameKeys::from_entity(self);
-                data_mut.props.name = value.clone();
-                let _keys_after = SetNameKeys::from_entity(self);
-            }
-
-            pub fn age(&self) -> i32 {
-                let data = self.data();
-                data.props.age
-            }
-
-            pub fn set_age(&mut self, value: &i32) {
-                if self.data().props.age.cmp(&value) != Ordering::Equal {
-                    let mut data_mut = self.data_mut();
-
-                    let keys_before = SetAgeKeys::from_entity(self);
-                    data_mut.props.age = value.clone();
-                    let keys_after = SetAgeKeys::from_entity(self);
+                if self.data().props.name.cmp(&value) != Ordering::Equal {
+                    let keys_before = SetNameKeys::from_entity(self);
+                    self.data_mut().props.name = value.clone();
+                    let keys_after = SetNameKeys::from_entity(self);
 
                     let model_ref = self.model_mut();
                     let mut model: RefMut<model::Model> = model_ref.borrow_mut();
@@ -131,28 +118,55 @@ pub mod entities {
                     }
                 }
             }
+
+            pub fn age(&self) -> i32 {
+                let data = self.data();
+                data.props.age
+            }
+
+            pub fn set_age(&mut self, value: &i32) {
+                if self.data().props.age.cmp(&value) != Ordering::Equal {
+                    let keys_before = SetAgeKeys::from_entity(self);
+                    self.data_mut().props.age = value.clone();
+                    let keys_after = SetAgeKeys::from_entity(self);
+
+                    let model_ref = self.model_mut();
+                    let mut model: RefMut<model::Model> = model_ref.borrow_mut();
+                    let entities = &mut model.entities.user;
+                    {
+                        let index = &mut entities.indexes.by_age;
+                        let key_before = keys_before.by_age;
+                        let key_after = keys_after.by_age;
+                        index.key_changed(self.clone(), &key_before, &key_after);
+                    }
+                }
+            }
         }
 
+        // Keys for the indexes that would be affected by changes to
+        // the "name" property
         struct SetNameKeys {
-            _by_name: by_name::Key,
+            by_name: by_name::Key,
         }
 
         impl SetNameKeys {
             pub fn from_entity(entity: &User) -> SetNameKeys {
                 SetNameKeys {
-                    _by_name: by_name::Key::from_entity(entity),
+                    by_name: by_name::Key::from_entity(entity),
                 }
             }
         }
 
+        // Keys for the indexes that would be affected by changes to
+        // the "age" property
         struct SetAgeKeys {
-            by_name: by_name::Key,
+            by_age: by_age::Key,
         }
 
         impl SetAgeKeys {
             pub fn from_entity(entity: &User) -> SetAgeKeys {
                 SetAgeKeys {
-                    by_name: by_name::Key::from_entity(entity),
+                    by_age: by_age::Key::from_entity(entity),
                 }
             }
         }
@@ -200,6 +214,7 @@ pub mod entities {
         pub struct UserIndexes {
             model: Option<Weak<RefCell<model::Model>>>,
             by_name: by_name::Index,
+            by_age: by_age::Index,
         }
 
         impl UserIndexes {
@@ -207,12 +222,14 @@ pub mod entities {
                 UserIndexes {
                     model: None,
                     by_name: by_name::Index::new(),
+                    by_age: by_age::Index::new(),
                 }
             }
 
             pub fn assign_model(&mut self, model: &Rc<RefCell<model::Model>>) {
                 self.model = Some(Rc::downgrade(model));
                 self.by_name.assign_model(model);
+                self.by_age.assign_model(model);
             }
         }
 
@@ -221,13 +238,12 @@ pub mod entities {
                 use super::super::model;
                 use super::super::User;
                 use std::cell::RefCell;
-                use std::cmp::Ordering;
                 use std::cmp::PartialEq;
                 use std::collections::BTreeMap;
                 use std::rc::Rc;
                 use std::rc::Weak;
 
-                #[derive(Clone)]
+                #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
                 pub struct Key {
                     name: Rc<String>,
                     iid: model::IID,
@@ -242,32 +258,55 @@ pub mod entities {
                     }
                 }
 
-                impl PartialEq for Key {
-                    fn eq(&self, other: &Key) -> bool {
-                        self.name.eq(&other.name) && self.iid.eq(&other.iid)
-                    }
+                pub struct Index {
+                    model: Option<Weak<RefCell<model::Model>>>,
+                    entries: BTreeMap<Key, User>,
                 }
 
-                impl Eq for Key {}
+                impl Index {
+                    pub fn add_with_key(&mut self, entity: User, key: &Key) {
+                        self.entries.insert(key.clone(), entity);
+                    }
 
-                impl PartialOrd for Key {
-                    fn partial_cmp(&self, other: &Key) -> Option<Ordering> {
-                        let name_cmp = self.name.cmp(&other.name);
-                        if name_cmp != Ordering::Equal {
-                            return Some(name_cmp);
+                    pub fn key_changed(&mut self, entity: User, key_before: &Key, key_after: &Key) {
+                        self.entries.remove(key_before);
+                        self.entries.insert(key_after.clone(), entity);
+                    }
+
+                    pub fn new() -> Index {
+                        Index {
+                            model: None,
+                            entries: BTreeMap::new(),
                         }
-                        let iid_cmp = self.iid.cmp(&other.iid);
-                        if iid_cmp != Ordering::Equal {
-                            return Some(iid_cmp);
-                        }
-                        Some(Ordering::Equal)
+                    }
+
+                    pub fn assign_model(&mut self, model: &Rc<RefCell<model::Model>>) {
+                        self.model = Some(Rc::downgrade(model));
                     }
                 }
+            }
 
-                impl Ord for Key {
-                    fn cmp(&self, other: &Key) -> Ordering {
-                        // FIXME - some better warning if the comparison doesn't work
-                        self.partial_cmp(other).unwrap()
+            pub mod by_age {
+                use super::super::model;
+                use super::super::User;
+                use std::cell::RefCell;
+                use std::cmp::PartialEq;
+                use std::collections::BTreeMap;
+                use std::rc::Rc;
+                use std::rc::Weak;
+
+                #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+                pub struct Key {
+                    age: i32,
+                    iid: model::IID,
+                }
+
+                impl Key {
+                    pub fn from_entity(entity: &User) -> Key {
+                        Key {
+                            age: entity.age().clone(),
+                            iid: entity.iid().clone(),
+                        }
                     }
                 }
 
