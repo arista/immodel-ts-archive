@@ -341,6 +341,28 @@ pub mod model {
     }
 }
 
+mod rccstring {
+    use std::rc::Rc;
+    use std::cmp::Ordering;
+    use std::ops::Deref;
+    
+    #[derive(Clone, Hash, PartialEq, PartialOrd, Eq, Ord)]
+    pub struct RcString(Rc<String>);
+
+    impl RcString {
+        pub fn new<S: Into<String>>(value: S) -> RcString {
+            RcString(Rc::new(value.into()))
+        }
+    }
+
+    impl Deref for RcString {
+        type Target = str;
+        fn deref(&self) -> &str {
+            &self.0
+        }
+    }
+}
+
 
 #[cfg(test)]
 mod tests {
