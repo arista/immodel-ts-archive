@@ -341,12 +341,12 @@ pub mod model {
     }
 }
 
-mod rccstring {
+mod rcstring {
     use std::rc::Rc;
-    use std::cmp::Ordering;
     use std::ops::Deref;
+    use std::hash::Hash;
     
-    #[derive(Clone, Hash, PartialEq, PartialOrd, Eq, Ord)]
+    #[derive(Clone, Hash, PartialEq, PartialOrd, Eq, Ord, Debug)]
     pub struct RcString(Rc<String>);
 
     impl RcString {
@@ -359,6 +359,34 @@ mod rccstring {
         type Target = str;
         fn deref(&self) -> &str {
             &self.0
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::cmp::Ordering;
+        use std::collections::hash_map::DefaultHasher;
+
+        #[test]
+        fn test_rccstring() {
+            let rcs1 = RcString::new("a".to_owned() + "bc");
+            let rcs2 = RcString::new("ab".to_owned() + "c");
+            let rcs3 = RcString::new("def");
+
+            assert_eq!(rcs1, rcs2);
+            assert_ne!(rcs1, rcs3);
+            assert_eq!(Ordering::Equal, rcs1.cmp(&rcs2));
+            assert_eq!(Ordering::Less, rcs1.cmp(&rcs3));
+            assert_eq!(Ordering::Greater, rcs3.cmp(&rcs1));
+
+            let mut hasher = DefaultHasher::new();
+
+            let h1 = rcs1.hash(&mut hasher);
+            let h2 = rcs2.hash(&mut hasher);
+            let h3 = rcs3.hash(&mut hasher);
+
+            assert_eq!(h1, h2);
         }
     }
 }
