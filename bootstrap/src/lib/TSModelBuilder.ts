@@ -380,11 +380,11 @@ export class TSModelBuilder {
     // Add the nested secondary indexes
     const secondaryIndexes: Array<TS.SecondaryIndex> = []
     const secondaryIndexNames = [
-      ...index.secondaryIndexes.indexByName.keys(),
+      ...index.secondaryIndexes.indexesByName.keys(),
     ].sort()
     for (const secondaryIndexName of secondaryIndexNames) {
       const secondaryIndex =
-        index.secondaryIndexes.indexByName.get(secondaryIndexName)
+        index.secondaryIndexes.indexesByName.get(secondaryIndexName)
       if (secondaryIndex != null) {
         const tssecondaryIndex = this.createEntityIndex(
           secondaryIndexName,
@@ -533,7 +533,7 @@ export class TSModelBuilder {
       const entityNames = domain.entities.map((e) => e.simpleName)
       const sortedEntityNames = [...entityNames]
       for (const entityName of sortedEntityNames) {
-        const entity = domain.entityBySimpleName.get(entityName)
+        const entity = domain.entitiesBySimpleName.get(entityName)
         if (entity != null) {
           const name = entity.simpleName
           const source = `./${name}`
@@ -545,7 +545,7 @@ export class TSModelBuilder {
       const domainNames = domain.domains.map((e) => e.simpleName)
       const sortedDomainNames = [...domainNames]
       for (const domainName of sortedDomainNames) {
-        const childDomain = domain.domainBySimpleName.get(domainName)
+        const childDomain = domain.domainsBySimpleName.get(domainName)
         if (childDomain != null && !childDomain.empty) {
           const name = childDomain.simpleName
           const source = `./${name}/index`
@@ -587,7 +587,7 @@ export class TSModelBuilder {
     const entityNames = domain.entities.map((e) => e.simpleName)
     const sortedEntityNames = [...entityNames]
     for (const entityName of sortedEntityNames) {
-      const entity = domain.entityBySimpleName.get(entityName)
+      const entity = domain.entitiesBySimpleName.get(entityName)
       if (entity != null) {
         const name = entity.simpleName
         const importSource = this.entityImportSource(entity, file)
@@ -604,7 +604,7 @@ export class TSModelBuilder {
     const domainNames = domain.domains.map((e) => e.simpleName)
     const sortedDomainNames = [...domainNames]
     for (const domainName of sortedDomainNames) {
-      const childDomain = domain.domainBySimpleName.get(domainName)
+      const childDomain = domain.domainsBySimpleName.get(domainName)
       if (childDomain != null && !childDomain.empty) {
         const name = childDomain.simpleName
         const importSource = `./${name}/DomainEntities`

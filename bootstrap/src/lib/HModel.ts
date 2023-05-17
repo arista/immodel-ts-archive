@@ -3,9 +3,9 @@ import {notNull} from "./notNull"
 
 export class Model {
   allEntities: Array<Entity> = []
-  allEntityByFullName = new Map<string, Entity>()
+  allEntitiesByFullName = new Map<string, Entity>()
   allDomains: Array<Domain> = []
-  allDomainByFullName = new Map<string, Domain>()
+  allDomainsByFullName = new Map<string, Domain>()
 
   topLevelDomain = new Domain()
 
@@ -14,9 +14,9 @@ export class Model {
 
 export class Domain {
   domains: Array<NamedDomain> = []
-  domainBySimpleName = new Map<string, NamedDomain>()
+  domainsBySimpleName = new Map<string, NamedDomain>()
   entities: Array<Entity> = []
-  entityBySimpleName = new Map<string, Entity>()
+  entitiesBySimpleName = new Map<string, Entity>()
 
   constructor() {}
 
@@ -67,35 +67,35 @@ export class Entity {
   // All the "declared members" sharing the same namespace
   // (properties, relationships, etc.)
   declaredPropertyMembers: Array<PropertyDeclaredMember> = []
-  declaredPropertyMemberByName = new Map<string, PropertyDeclaredMember>()
+  declaredPropertyMembersByName = new Map<string, PropertyDeclaredMember>()
   declaredRelationshipMembers: Array<RelationshipDeclaredMember> = []
-  declaredRelationshipMemberByName = new Map<
+  declaredRelationshipMembersByName = new Map<
     string,
     RelationshipDeclaredMember
   >()
   declaredMembers: Array<DeclaredMember> = []
-  declaredMemberByName = new Map<string, DeclaredMember>()
+  declaredMembersByName = new Map<string, DeclaredMember>()
 
   // Includes inherited members
   propertyMembers: Array<PropertyMember> = []
-  propertyMemberByName = new Map<string, PropertyMember>()
+  propertyMembersByName = new Map<string, PropertyMember>()
   relationshipMembers: Array<RelationshipMember> = []
-  relationshipMemberByName = new Map<string, RelationshipMember>()
+  relationshipMembersByName = new Map<string, RelationshipMember>()
   members: Array<Member> = []
-  memberByName = new Map<string, Member>()
+  membersByName = new Map<string, Member>()
 
-  // All the "declared members" sharing the same namespace
+  // All the "declared class members" sharing the same namespace
   // (properties, relationships, etc.)
   declaredIndexClassMembers: Array<IndexDeclaredClassMember> = []
-  declaredIndexClassMemberByName = new Map<string, IndexDeclaredClassMember>()
+  declaredIndexClassMembersByName = new Map<string, IndexDeclaredClassMember>()
   declaredClassMembers: Array<DeclaredClassMember> = []
-  declaredClassMemberByName = new Map<string, DeclaredClassMember>()
+  declaredClassMembersByName = new Map<string, DeclaredClassMember>()
 
   // Includes inherited members
   indexClassMembers: Array<IndexClassMember> = []
-  indexClassMemberByName = new Map<string, IndexClassMember>()
+  indexClassMembersByName = new Map<string, IndexClassMember>()
   classMembers: Array<ClassMember> = []
-  classMemberByName = new Map<string, ClassMember>()
+  classMembersByName = new Map<string, ClassMember>()
 
   // All the Entity types that this can be assigned to (i.e., this
   // plus ancestors)
@@ -105,6 +105,7 @@ export class Entity {
   // plus descendants)
   assignableFrom: Array<Entity> = []
 
+  // The direct superclass, if any
   extendsEntity: Entity | null = null
 
   constructor(public src: AST.Entity, public props: EntityProps) {}
@@ -308,7 +309,7 @@ export type SortKeys = "SortKeysNone" | "SortKeysAsc" | "SortKeysDesc"
 
 export class SecondaryIndexes {
   indexes: Array<Index> = []
-  indexByName = new Map<string, Index>()
+  indexesByName = new Map<string, Index>()
 }
 
 export interface ManyMappedIndexProps extends MappedIndexProps {
