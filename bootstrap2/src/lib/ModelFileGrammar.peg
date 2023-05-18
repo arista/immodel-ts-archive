@@ -1,0 +1,96 @@
+// Grammar for a model definition file.  The parse result is defined
+// in AST.ts
+
+GrammarRoot = root:ModelFile
+  { return { root } }
+
+ModelFile = Space? entities:EntitySpaced* Space?
+  { return { entities } }
+
+EntitySpaced = entity:Entity Space?
+  { return entity }
+
+Entity = "entity" Space name:Identifier Space? "{" Space? items:EntityItemSpaced* Space? "}"
+{ return { type: "Entity", name, items } }
+
+EntityItemSpaced = item:EntityItem Space?
+  { return item }
+
+EntityItem = EntityProperty
+
+EntityProperty = name:Identifier Space? requirement:Requirement Space? ":" Space? propertyType:Type
+  { return { type: "EntityProperty", name, requirement, propertyType } }
+
+Requirement = requirement:RequirementPresent?
+  { return (requirement == null) ? "nonNull" : requirement }
+
+RequirementPresent = Nullable / NonNullAssertion
+
+Nullable = "?"
+  { return "nullable" }
+
+NonNullAssertion = "!"
+  { return "nonNullAssertion" }
+
+//--------------------------------------------------
+// Type naming
+//--------------------------------------------------
+
+Type = PrimitiveType
+
+PrimitiveType = typeName: PrimitiveTypeName
+  { return { type: "PrimitiveType", typeName } }
+
+PrimitiveTypeName = "number" / "boolean" / "string"
+
+//--------------------------------------------------
+// Token primitives
+//--------------------------------------------------
+
+Identifier = start:IdentifierStart rest:IdentifierRest
+  { return start + rest }
+
+IdentifierStart = [A-Za-z_]
+
+IdentifierRest = chars:[A-Za-z0-9_]*
+  { return chars.join("") }
+
+// FIXME - for places where a space is required, comments shouldn't substitute for space
+
+Space = ([ \n\r\t\v\b] / Comment)+
+
+SpaceNoLineBreak = [ \t\v\b]+
+
+StatementSeparator = SpaceNoLineBreak? [;\n\r]+ Space?
+
+CommaOrSpace = ("," Space?) / Space
+
+String = parts:StringParts
+  { return JSON.parse(`"${parts.join("")}"`) }
+
+StringParts = SingleQuotedString / DoubleQuotedString
+
+SingleQuotedString = "\'" parts:SingleQuotedStringPart* "\'"
+  { return parts }
+
+DoubleQuotedString = "\"" parts:DoubleQuotedStringPart* "\""
+  { return parts }
+
+SingleQuotedStringPart = SingleQuotedStringChar / BackslashChar
+
+DoubleQuotedStringPart = DoubleQuotedStringChar / BackslashChar
+
+DoubleQuotedStringChar = [^"]
+
+SingleQuotedStringChar = [^']
+
+BackslashChar = "\\" ch:.
+  { return ch }
+
+Comment = SingleLineComment / BlockComment
+
+SingleLineComment = "//" [^\n]* "\n"
+
+// FIXME - not sure this is quite right
+
+BlockComment = "/*" ([^*] / "*" [^//])* "*/"

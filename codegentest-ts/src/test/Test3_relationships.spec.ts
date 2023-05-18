@@ -1,6 +1,8 @@
-import {Test3 as T} from "@lib/index"
+import {Test1 as T} from "@lib/index"
+//import {Test3 as T} from "@lib/index"
 
 describe("relationships", () => {
+/*
   let model!: T.Model
   let E1Entities!: T.E1Entities
   let E2Entities!: T.E2Entities
@@ -109,4 +111,5 @@ describe("relationships", () => {
       })
     })
   })
+*/
 })

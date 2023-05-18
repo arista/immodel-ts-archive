@@ -1,0 +1,12 @@
+entity Entity1 {
+  string1: string
+  number1: number
+  boolean1: boolean
+  string2?: string
+  string3!: string
+}
+
+entity User {
+  name: string
+  age: number
+}

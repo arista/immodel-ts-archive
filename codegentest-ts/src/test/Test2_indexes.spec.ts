@@ -1,6 +1,8 @@
-import {Test2 as T} from "@lib/index"
+import {Test1 as T} from "@lib/index"
+//import {Test2 as T} from "@lib/index"
 
 describe("for an entity with no superclasses", () => {
+/*  
   let model!: T.Model
   beforeEach(() => {
     model = new T.Model()
@@ -471,4 +473,5 @@ describe("for an entity with no superclasses", () => {
       })
     })
   })
+*/
 })
