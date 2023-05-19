@@ -6,10 +6,15 @@ export class Model {
 }
 
 export class Entity {
-  properties = new Array<Property>()
-  propertiesByName = new Map<string, Property>()
+  properties = new Properties()
+  indexes = new Indexes()
 
   constructor(public name: string) {}
+}
+
+export class Properties {
+  list = new Array<Property>()
+  byName = new Map<string, Property>()
 }
 
 export class Property {
@@ -23,3 +28,23 @@ export class Property {
 export type PropertyType = "number" | "boolean" | "string"
 
 export type PropertyRequirement = "nonNull" | "nullable" | "nonNullAssertion"
+
+export class Indexes {
+  list = new Array<Index>()
+  byName = new Map<string, Index>()
+}
+
+export class Index {
+  constructor(
+    public name: string,
+    public property: Property,
+    public options: IndexOptions,
+    public secondaryIndexes: Indexes
+  ) {}
+}
+
+export interface IndexOptions {
+  unique: boolean
+  sorted: boolean
+  includeNull: boolean
+}

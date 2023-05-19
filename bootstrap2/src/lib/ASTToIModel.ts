@@ -25,6 +25,7 @@ export class ASTToIModel {
     this.destModel.entitiesByName.set(destEntity.name, destEntity)
 
     this.createProperties(srcEntity, destEntity)
+    this.createEntityIndexes(srcEntity, destEntity)
   }
 
   createProperties(srcEntity: AST.Entity, destEntity: IM.Entity) {
@@ -38,7 +39,7 @@ export class ASTToIModel {
   }
 
   createProperty(srcProperty: AST.EntityProperty, destEntity: IM.Entity) {
-    if (destEntity.propertiesByName.has(srcProperty.name)) {
+    if (destEntity.properties.byName.has(srcProperty.name)) {
       throw new Error(
         `Property "${destEntity.name}.${srcProperty.name}" defined multiple times`
       )
@@ -48,8 +49,115 @@ export class ASTToIModel {
       srcProperty.propertyType.typeName,
       srcProperty.requirement
     )
-    destEntity.properties.push(destProperty)
-    destEntity.propertiesByName.set(destProperty.name, destProperty)
+    destEntity.properties.list.push(destProperty)
+    destEntity.properties.byName.set(destProperty.name, destProperty)
+  }
+
+  createEntityIndexes(srcEntity: AST.Entity, destEntity: IM.Entity) {
+    this.createIndexes(
+      srcEntity,
+      destEntity,
+      destEntity.indexes,
+      destEntity.name
+    )
+  }
+
+  createIndexes(
+    srcEntity: AST.Entity,
+    destEntity: IM.Entity,
+    destIndexes: IM.Indexes,
+    destIndexesName: string
+  ) {
+    for (const item of srcEntity.items) {
+      switch (item.type) {
+        case "EntityIndex":
+          this.createIndex(item, destEntity, destIndexes, destIndexesName)
+          break
+      }
+    }
+  }
+
+  createIndex(
+    srcIndex: AST.EntityIndex,
+    destEntity: IM.Entity,
+    destIndexes: IM.Indexes,
+    destIndexesName: string
+  ) {
+    if (destIndexes.byName.has(srcIndex.name)) {
+      throw new Error(
+        `Index "${destIndexesName}.${srcIndex.name}" defined multiple times`
+      )
+    }
+    const property = destEntity.properties.byName.get(srcIndex.propertyName)
+    if (property == null) {
+      throw new Error(
+        `Index "${destEntity.name}.${srcIndex.name}" specifies non-existent property ${srcIndex.propertyName}`
+      )
+    }
+    const options = this.readIndexOptions(srcIndex)
+
+    if (
+      options.unique &&
+      srcIndex.secondaryIndexes != null &&
+      srcIndex.secondaryIndexes.length > 0
+    ) {
+      throw new Error(
+        `Index "${destEntity.name}.${srcIndex.name}" may not be declared unique and also declare secondary indexes`
+      )
+    }
+
+    const secondaryIndexes = new IM.Indexes()
+    this.createSecondaryIndexes(
+      srcIndex.secondaryIndexes,
+      destEntity,
+      secondaryIndexes,
+      `${destIndexesName}.${srcIndex.name}`
+    )
+
+    const index = new IM.Index(
+      srcIndex.name,
+      property,
+      options,
+      secondaryIndexes
+    )
+    destIndexes.list.push(index)
+    destIndexes.byName.set(index.name, index)
+  }
+
+  readIndexOptions(srcIndex: AST.EntityIndex): IM.IndexOptions {
+    let unique = false
+    let sorted = false
+    let includeNull = false
+    if (srcIndex.options != null) {
+      for (const option of srcIndex.options) {
+        switch (option) {
+          case "unique":
+            unique = true
+            break
+          case "sorted":
+            sorted = true
+            break
+          case "include-null":
+            includeNull = true
+            break
+        }
+      }
+    }
+
+    return {unique, sorted, includeNull}
+  }
+
+  createSecondaryIndexes(
+    secondaryIndexes: Array<AST.EntityIndex> | null,
+    destEntity: IM.Entity,
+    destIndexes: IM.Indexes,
+    destIndexesName: string
+  ) {
+    if (secondaryIndexes != null) {
+      for (const index of secondaryIndexes) {
+        this.createIndex(index, destEntity, destIndexes, destIndexesName)
+      }
+    }
   }
 
   static run(src: AST.ModelFile): IM.Model {
