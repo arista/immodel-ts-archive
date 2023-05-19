@@ -9,4 +9,8 @@ entity Entity1 {
 entity User {
   name: string
   age: number
+
+  byName: index on name {
+    byAge: index on age(unique, sorted)
+  }
 }

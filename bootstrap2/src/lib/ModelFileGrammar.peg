@@ -16,7 +16,7 @@ Entity = "entity" Space name:Identifier Space? "{" Space? items:EntityItemSpaced
 EntityItemSpaced = item:EntityItem Space?
   { return item }
 
-EntityItem = EntityProperty
+EntityItem = EntityIndex / EntityProperty
 
 EntityProperty = name:Identifier Space? requirement:Requirement Space? ":" Space? propertyType:Type
   { return { type: "EntityProperty", name, requirement, propertyType } }
@@ -31,6 +31,29 @@ Nullable = "?"
 
 NonNullAssertion = "!"
   { return "nonNullAssertion" }
+
+EntityIndex = name:Identifier Space? ":" Space? "index" Space? "on" Space? propertyName:Identifier Space? options:IndexOptions? Space? secondaryIndexes:SecondaryIndexes?
+  { return { type: "EntityIndex", name, propertyName, options, secondaryIndexes } }
+
+IndexOptions = "(" Space? options:IndexOptionsList? Space? ")"
+  { return options }
+
+IndexOptionsList = first:IndexOption rest:IndexOptionSpaced*
+  { return [first, ...rest] }
+
+IndexOptionSpaced = "," Space? option:IndexOption
+  { return option }
+
+IndexOption = "unique" / "sorted" / "include-null"
+
+SecondaryIndexes = "{" Space? secondaryIndexes:SecondaryIndexSpaced* Space? "}"
+  { return secondaryIndexes }
+
+SecondaryIndexSpaced = secondaryIndex:SecondaryIndex Space?
+  { return secondaryIndex }
+
+SecondaryIndex = index:EntityIndex
+  { return index }
 
 //--------------------------------------------------
 // Type naming

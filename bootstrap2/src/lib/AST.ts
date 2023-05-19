@@ -11,11 +11,10 @@ export interface ModelFile {
 export interface Entity {
   type: "Entity"
   name: string
-  extendsEntity: string | null
   items: Array<EntityItem>
 }
 
-export type EntityItem = EntityProperty
+export type EntityItem = EntityIndex | EntityProperty
 
 export interface EntityProperty {
   type: "EntityProperty"
@@ -34,3 +33,13 @@ export interface PrimitiveType {
 }
 
 export type PrimitiveTypeName = "number" | "boolean" | "string"
+
+export interface EntityIndex {
+  type: "EntityIndex"
+  name: string
+  propertyName: string
+  options: Array<IndexOption> | null
+  secondaryIndexes: Array<EntityIndex> | null
+}
+
+export type IndexOption = "unique" | "sorted" | "include-null"

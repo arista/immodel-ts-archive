@@ -29,8 +29,12 @@ export class ASTToIModel {
   }
 
   createProperties(srcEntity: AST.Entity, destEntity: IM.Entity) {
-    for(const srcProperty of srcEntity.items) {
-      this.createProperty(srcProperty, destEntity)
+    for(const item of srcEntity.items) {
+      switch(item.type) {
+      case "EntityProperty":
+        this.createProperty(item, destEntity)
+        break
+      }
     }
   }
 
