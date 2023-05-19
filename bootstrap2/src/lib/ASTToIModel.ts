@@ -26,6 +26,7 @@ export class ASTToIModel {
 
     this.createProperties(srcEntity, destEntity)
     this.createEntityIndexes(srcEntity, destEntity)
+    this.assignIndexesToProperties(destEntity)
   }
 
   createProperties(srcEntity: AST.Entity, destEntity: IM.Entity) {
@@ -157,6 +158,22 @@ export class ASTToIModel {
       for (const index of secondaryIndexes) {
         this.createIndex(index, destEntity, destIndexes, destIndexesName)
       }
+    }
+  }
+
+  assignIndexesToProperties(entity: IM.Entity) {
+    for (const index of entity.indexes.list) {
+      this.assignIndexToProperties(index, index)
+    }
+  }
+
+  assignIndexToProperties(index: IM.Index, topLevelIndex: IM.Index) {
+    const property = index.property
+    if (property.dependentIndexes.indexOf(topLevelIndex) < 0) {
+      property.dependentIndexes.push(topLevelIndex)
+    }
+    for (const secondaryIndex of index.secondaryIndexes.list) {
+      this.assignIndexToProperties(secondaryIndex, topLevelIndex)
     }
   }
 

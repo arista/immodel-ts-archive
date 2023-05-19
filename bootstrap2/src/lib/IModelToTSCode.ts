@@ -275,6 +275,9 @@ export class EntitySourceFile extends SourceFile {
     this.block(`set ${prop.name}(newValue: ${type}) {`, `}`, () => {
       this.block(`if (this.properties.${prop.name} != newValue) {`, `}`, () => {
         this.println(`this.properties.${prop.name} = newValue`)
+        for (const dependentIndex of prop.dependentIndexes) {
+          this.println(`// Notify index ${dependentIndex.name}`)
+        }
       })
     })
   }

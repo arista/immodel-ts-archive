@@ -18,6 +18,8 @@ export class Properties {
 }
 
 export class Property {
+  dependentIndexes = new Array<Index>()
+
   constructor(
     public name: string,
     public type: PropertyType,
