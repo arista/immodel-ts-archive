@@ -19,11 +19,14 @@ export type EntityItem = EntityIndex | EntityProperty
 export interface EntityProperty {
   type: "EntityProperty"
   name: string
-  requirement: Requirement
+  requirement: PropertyRequirement | null
   propertyType: Type
+  options: Array<PropertyOption> | null
 }
 
-export type Requirement = "nonNull" | "nullable" | "nonNullAssertion"
+export type PropertyRequirement = "nullable" | "nonNullAssertion"
+
+export type PropertyOption = "computed"
 
 export type Type = PrimitiveType
 

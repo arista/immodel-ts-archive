@@ -23,8 +23,13 @@ export class Property {
   constructor(
     public name: string,
     public type: PropertyType,
-    public requirement: PropertyRequirement
+    public requirement: PropertyRequirement,
+    public options: PropertyOptions
   ) {}
+}
+
+export interface PropertyOptions {
+  computed: boolean
 }
 
 export type PropertyType = "number" | "boolean" | "string"

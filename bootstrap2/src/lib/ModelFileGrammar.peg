@@ -18,19 +18,27 @@ EntityItemSpaced = item:EntityItem Space?
 
 EntityItem = EntityIndex / EntityProperty
 
-EntityProperty = name:Identifier Space? requirement:Requirement Space? ":" Space? propertyType:Type
-  { return { type: "EntityProperty", name, requirement, propertyType } }
+EntityProperty = name:Identifier Space? requirement:PropertyRequirement? Space? ":" Space? propertyType:Type Space? options:PropertyOptions?
+  { return { type: "EntityProperty", name, requirement, propertyType, options } }
 
-Requirement = requirement:RequirementPresent?
-  { return (requirement == null) ? "nonNull" : requirement }
-
-RequirementPresent = Nullable / NonNullAssertion
+PropertyRequirement = Nullable / NonNullAssertion
 
 Nullable = "?"
   { return "nullable" }
 
 NonNullAssertion = "!"
   { return "nonNullAssertion" }
+
+PropertyOptions = "(" Space? options:PropertyOptionsList? Space? ")"
+  { return options }
+
+PropertyOptionsList = first:PropertyOption rest:PropertyOptionSpaced*
+  { return [first, ...rest] }
+
+PropertyOptionSpaced = "," Space? option:PropertyOption
+  { return option }
+
+PropertyOption = "computed"
 
 EntityIndex = name:Identifier Space? ":" Space? "index" Space? "on" Space? propertyName:Identifier Space? options:IndexOptions? Space? secondaryIndexes:SecondaryIndexes?
   { return { type: "EntityIndex", name, propertyName, options, secondaryIndexes } }

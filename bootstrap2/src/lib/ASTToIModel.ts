@@ -45,13 +45,46 @@ export class ASTToIModel {
         `Property "${destEntity.name}.${srcProperty.name}" defined multiple times`
       )
     }
+    const requirement = this.readPropertyRequirement(srcProperty.requirement)
+    const options = this.readPropertyOptions(srcProperty)
     const destProperty = new IM.Property(
       srcProperty.name,
       srcProperty.propertyType.typeName,
-      srcProperty.requirement
+      requirement,
+      options
     )
     destEntity.properties.list.push(destProperty)
     destEntity.properties.byName.set(destProperty.name, destProperty)
+  }
+
+  readPropertyRequirement(
+    srcRequirement: AST.PropertyRequirement | null
+  ): IM.PropertyRequirement {
+    if (srcRequirement == null) {
+      return "nonNull"
+    } else {
+      switch (srcRequirement) {
+        case "nullable":
+          return "nullable"
+        case "nonNullAssertion":
+          return "nonNullAssertion"
+      }
+    }
+  }
+
+  readPropertyOptions(srcProperty: AST.EntityProperty): IM.PropertyOptions {
+    let computed = false
+    if (srcProperty.options != null) {
+      for (const option of srcProperty.options) {
+        switch (option) {
+          case "computed":
+            computed = true
+            break
+        }
+      }
+    }
+
+    return {computed}
   }
 
   createEntityIndexes(srcEntity: AST.Entity, destEntity: IM.Entity) {
