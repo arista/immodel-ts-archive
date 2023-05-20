@@ -42,4 +42,4 @@ export interface EntityIndex {
   secondaryIndexes: Array<EntityIndex> | null
 }
 
-export type IndexOption = "unique" | "sorted" | "include-null"
+export type IndexOption = "unique" | "sorted"

@@ -48,5 +48,4 @@ export class Index {
 export interface IndexOptions {
   unique: boolean
   sorted: boolean
-  includeNull: boolean
 }

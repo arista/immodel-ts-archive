@@ -128,7 +128,6 @@ export class ASTToIModel {
   readIndexOptions(srcIndex: AST.EntityIndex): IM.IndexOptions {
     let unique = false
     let sorted = false
-    let includeNull = false
     if (srcIndex.options != null) {
       for (const option of srcIndex.options) {
         switch (option) {
@@ -138,14 +137,11 @@ export class ASTToIModel {
           case "sorted":
             sorted = true
             break
-          case "include-null":
-            includeNull = true
-            break
         }
       }
     }
 
-    return {unique, sorted, includeNull}
+    return {unique, sorted}
   }
 
   createSecondaryIndexes(

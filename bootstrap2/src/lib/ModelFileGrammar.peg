@@ -44,7 +44,7 @@ IndexOptionsList = first:IndexOption rest:IndexOptionSpaced*
 IndexOptionSpaced = "," Space? option:IndexOption
   { return option }
 
-IndexOption = "unique" / "sorted" / "include-null"
+IndexOption = "unique" / "sorted"
 
 SecondaryIndexes = "{" Space? secondaryIndexes:SecondaryIndexSpaced* Space? "}"
   { return secondaryIndexes }
