@@ -1,7 +1,7 @@
 import {Test1 as T} from "@lib/index"
 
 describe("Basic Model Operations", () => {
-/*  
+  /*  
   let model!: T.Model
   let Entity1Entities!: T.Entity1Entities
   let Entity2Entities!: T.domain1.Entity2Entities
