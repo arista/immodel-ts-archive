@@ -4,6 +4,7 @@ entity Entity1 {
   boolean1: boolean
   string2?: string
   string3!: string
+  sum: number(computed)
 }
 
 entity User {
