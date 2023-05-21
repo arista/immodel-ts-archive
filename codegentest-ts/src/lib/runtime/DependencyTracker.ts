@@ -51,6 +51,8 @@ export class ComputedValue<T> {
   isComputing = false
   isComputed = false
   value!: T
+  valueSupplier:ValueSupplier | null = null
+  
   constructor(
     public dependencyTracker: DependencyTracker,
     public computeValueFunc: () => T
@@ -62,12 +64,22 @@ export class ComputedValue<T> {
         this.computeValue()
       )
     }
+    if (this.dependencyTracker.isCurrentlyComputingValue) {
+      if (this.valueSupplier == null) {
+        this.valueSupplier = new ValueSupplier()
+        this.valueSupplier.addComputedValue(this)
+      }
+    }
     return this.value
   }
 
   invalidateValue() {
     this.isComputed = false
     ;(this as any).value = null
+    if (this.valueSupplier != null) {
+      this.valueSupplier.notifyValueChanged()
+      this.valueSupplier = null
+    }
   }
 
   computeValue() {
