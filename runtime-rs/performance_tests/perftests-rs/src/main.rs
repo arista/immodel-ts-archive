@@ -275,6 +275,73 @@ impl TestRun for RunRefCell {
 
 //--------------------------------------------------
 
+// index - the model objects are stored in an array, and the handles
+// to the items are actually indexes into the array
+
+struct RunIndex {
+    models: [IndexHandle; OBJ_COUNT],
+    modelStorage: RunIndexStorage
+}
+
+struct RunIndexStorage {
+    modelStorage: [Option<Model1>; OBJ_COUNT],
+}
+
+impl RunIndexStorage {
+    fn new() -> RunIndexStorage {
+        let modelStorage:[Option<Model1>; OBJ_COUNT] = [None; OBJ_COUNT];
+        RunIndexStorage {modelStorage}
+    }
+}
+
+#[derive(Copy, Clone)]
+struct IndexHandle {
+    index: usize
+}
+
+impl IndexHandle {
+    fn new(index: usize) -> IndexHandle {
+        IndexHandle {index}
+    }
+}
+
+impl RunIndex {
+    fn new() -> RunIndex {
+        let mut modelStorage = RunIndexStorage::new();
+        for i in 0..OBJ_COUNT {
+            modelStorage.modelStorage[i] = Some(Model1::new(i.try_into().unwrap()));
+        }
+
+        let mut models:[IndexHandle; OBJ_COUNT] = [IndexHandle::new(0); OBJ_COUNT];
+        for i in 0..OBJ_COUNT {
+            models[i] = IndexHandle::new(i)
+        }
+
+        RunIndex {models, modelStorage}
+    }
+
+    fn run(with_increment: bool) {
+        run_test("index", with_increment, &mut RunIndex::new());
+    }
+}
+
+impl TestRun for RunIndex {
+    fn add_values(&self, mut total: i64) -> i64 {
+        for modelPtr in &self.models {
+            total += i64::from(self.modelStorage.modelStorage[modelPtr.index].unwrap().value());
+        }
+        total
+    }
+
+    fn increment(&mut self) {
+        for modelPtr in &mut self.models {
+            self.modelStorage.modelStorage[modelPtr.index].unwrap().increment_value();
+        }
+    }
+}
+
+//--------------------------------------------------
+
 fn run_test<T>(test_name: &str, with_increment: bool, test_run: &mut T)
 where T: TestRun
 {
@@ -298,6 +365,7 @@ fn main() {
     println!("Running with just reads");
     RunArray::run(false);
     RunVector::run(false);
+    RunIndex::run(false);
     RunBox::run(false);
     RunRc::run(false);
     RunArc::run(false);
@@ -305,6 +373,7 @@ fn main() {
     println!("Running with reads and writes");
     RunArray::run(true);
     RunVector::run(true);
+    RunIndex::run(true);
     RunBox::run(true);
     RunRc::run(true);
     RunArc::run(true);
