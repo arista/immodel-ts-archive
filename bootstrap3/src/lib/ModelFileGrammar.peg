@@ -1,0 +1,158 @@
+// Grammar for a model definition file.  The parse result is defined
+// in AST.ts
+
+GrammarRoot = root:ModelFile
+  { return { root } }
+
+ModelFile = Space? items:ModelFileItemSpaced* Space?
+  { return { items } }
+
+ModelFileItem = DomainItem / Import
+
+Import = "import" Space name:Identifier Space "from" Space source:String
+  { return { type: "Import", name, source } }
+
+ModelFileItemSpaced = item:ModelFileItem Space?
+  { return item }
+
+DomainItem = Domain / Entity
+
+DomainItemSpaced = item:DomainItem Space?
+  { return item }
+
+Domain = "domain" Space name:Identifier Space? "{" Space? items:DomainItemSpaced* Space? "}"
+{ return { type: "Domain", name, items } }
+
+EntitySpaced = entity:Entity Space?
+  { return entity }
+
+Entity = "entity" Space name:Identifier Space? entityExtends:EntityExtends Space? "{" Space? items:EntityItemSpaced* Space? "}"
+{ return { type: "Entity", name, items } }
+
+EntityExtends = "extends" Space 
+
+EntityItemSpaced = item:EntityItem Space?
+  { return item }
+
+EntityItem = EntityIndex / EntityProperty
+
+EntityProperty = name:Identifier Space? requirement:PropertyRequirement? Space? ":" Space? propertyType:Type Space? options:PropertyOptions?
+  { return { type: "EntityProperty", name, requirement, propertyType, options } }
+
+PropertyRequirement = Nullable / NonNullAssertion
+
+Nullable = "?"
+  { return "nullable" }
+
+NonNullAssertion = "!"
+  { return "nonNullAssertion" }
+
+PropertyOptions = "(" Space? options:PropertyOptionsList? Space? ")"
+  { return options }
+
+PropertyOptionsList = first:PropertyOption rest:PropertyOptionSpaced*
+  { return [first, ...rest] }
+
+PropertyOptionSpaced = "," Space? option:PropertyOption
+  { return option }
+
+PropertyOption = "computed"
+
+EntityIndex = name:Identifier Space? ":" Space? "index" Space? "on" Space? propertyName:Identifier Space? options:IndexOptions? Space? secondaryIndexes:SecondaryIndexes?
+  { return { type: "EntityIndex", name, propertyName, options, secondaryIndexes } }
+
+IndexOptions = "(" Space? options:IndexOptionsList? Space? ")"
+  { return options }
+
+IndexOptionsList = first:IndexOption rest:IndexOptionSpaced*
+  { return [first, ...rest] }
+
+IndexOptionSpaced = "," Space? option:IndexOption
+  { return option }
+
+IndexOption = "unique" / "sorted"
+
+SecondaryIndexes = "{" Space? secondaryIndexes:SecondaryIndexSpaced* Space? "}"
+  { return secondaryIndexes }
+
+SecondaryIndexSpaced = secondaryIndex:SecondaryIndex Space?
+  { return secondaryIndex }
+
+SecondaryIndex = index:EntityIndex
+  { return index }
+
+//--------------------------------------------------
+// Type naming
+//--------------------------------------------------
+
+Type = PrimitiveType
+
+PrimitiveType = typeName: PrimitiveTypeName
+  { return { type: "PrimitiveType", typeName } }
+
+PrimitiveTypeName = "number" / "boolean" / "string"
+
+//--------------------------------------------------
+// Token primitives
+//--------------------------------------------------
+
+Identifier = start:IdentifierStart rest:IdentifierRest
+  { return start + rest }
+
+IdentifierStart = [A-Za-z_]
+
+IdentifierRest = chars:[A-Za-z0-9_]*
+  { return chars.join("") }
+
+Name = SimpleName / QualifiedName
+
+SimpleName = name:Identifier
+  { return { type: "SimpleName", name } }
+
+QualifiedName = first:Identifier rest:QualifiedNameRest
+  { return { type: "QualifiedName", nameParts: [first, ...rest] }
+
+QualifiedNameRest = QualifiedNameRestElem+
+
+QualifiedNameRestElem = "." name:Identifier
+  { return name }
+
+// FIXME - for places where a space is required, comments shouldn't substitute for space
+
+Space = ([ \n\r\t\v\b] / Comment)+
+
+SpaceNoLineBreak = [ \t\v\b]+
+
+StatementSeparator = SpaceNoLineBreak? [;\n\r]+ Space?
+
+CommaOrSpace = ("," Space?) / Space
+
+String = parts:StringParts
+  { return JSON.parse(`"${parts.join("")}"`) }
+
+StringParts = SingleQuotedString / DoubleQuotedString
+
+SingleQuotedString = "\'" parts:SingleQuotedStringPart* "\'"
+  { return parts }
+
+DoubleQuotedString = "\"" parts:DoubleQuotedStringPart* "\""
+  { return parts }
+
+SingleQuotedStringPart = SingleQuotedStringChar / BackslashChar
+
+DoubleQuotedStringPart = DoubleQuotedStringChar / BackslashChar
+
+DoubleQuotedStringChar = [^"]
+
+SingleQuotedStringChar = [^']
+
+BackslashChar = "\\" ch:.
+  { return ch }
+
+Comment = SingleLineComment / BlockComment
+
+SingleLineComment = "//" [^\n]* "\n"
+
+// FIXME - not sure this is quite right
+
+BlockComment = "/*" ([^*] / "*" [^//])* "*/"
