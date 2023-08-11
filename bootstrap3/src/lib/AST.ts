@@ -13,11 +13,13 @@ export type ModelFileItem = DomainItem
 export type DomainItem = Domain | Entity
 
 export interface Domain {
+  type: "Domain"
   name: string
   items: Array<DomainItem>
 }
 
 export interface Entity {
+  type: "Entity"
   name: string
 }
 
