@@ -29,6 +29,7 @@ export class IModelToTSCode {
   createSourceFiles() {
     this.sourceFiles.push(new cg.IndexSourceFile())
     this.sourceFiles.push(new cg.ModelSourceFile())
+    this.sourceFiles.push(new cg.EntitiesSourceFile())
   }
 
   static run(src: IM.Model, outputDirectory: string) {

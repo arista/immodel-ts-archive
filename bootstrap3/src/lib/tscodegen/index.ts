@@ -1,3 +1,5 @@
 export {SourceFile} from "./SourceFile"
+export {SourceFileImports} from "./SourceFileImports"
 export {IndexSourceFile} from "./IndexSourceFile"
 export {ModelSourceFile} from "./ModelSourceFile"
+export {EntitiesSourceFile} from "./EntitiesSourceFile"

@@ -27,5 +27,3 @@ export abstract class SourceFile {
     this.block(startText, endText, indented)
   }
 }
-
-  
