@@ -11,9 +11,9 @@ export class ModelSourceFile extends SourceFile {
       this.p(`entities: ${this.importFrom(Filenames.entities, "Entities")}`)
     })
     this.p()
-    this.b(`export interface ModelProps {`, `}`, ()=>{
+    this.b(`export interface ModelConstructProps {`, `}`, ()=>{
     })
     this.p()
-    this.p(`export type createModel = (props: ModelProps) => Model`)
+    this.p(`export type createModel = (props: ModelConstructProps) => Model`)
   }
 }

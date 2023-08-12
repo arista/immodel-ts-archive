@@ -67,7 +67,7 @@ export class SourceFileImports {
         }
       }
       else if (fileImport.fileImports.length > 1) {
-        cg.block(`import {`, `} from ${rname}`, ()=>{
+        cg.block(`import {`, `} from "${rname}"`, ()=>{
           for(let i = 0; i < fileImport.fileImports.length; i++) {
             const comma = (i == fileImport.fileImports.length - 1) ? "" : ","
             const im = fileImport.fileImports[i]

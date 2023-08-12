@@ -27,6 +27,11 @@ export class IModelToTSCode {
   }
 
   createSourceFiles() {
+    this.createTypesSourceFiles()
+    this.createImplSourceFiles()
+  }
+
+  createTypesSourceFiles() {
     this.sourceFiles.push(new cg.IndexSourceFile())
     this.sourceFiles.push(new cg.ModelSourceFile())
     this.sourceFiles.push(new cg.EntitiesSourceFile())
@@ -38,6 +43,12 @@ export class IModelToTSCode {
       this.sourceFiles.push(new cg.DomainIndexSourceFile(domain))
     }
   }
+
+  createImplSourceFiles() {
+    this.sourceFiles.push(new cg.ModelImplSourceFile())
+    this.sourceFiles.push(new cg.EntitiesImplSourceFile())
+  }
+  
 
   static run(src: IM.Model, outputDirectory: string) {
     new IModelToTSCode(src, outputDirectory).run()
