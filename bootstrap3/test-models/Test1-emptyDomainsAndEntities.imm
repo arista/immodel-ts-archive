@@ -21,4 +21,6 @@ domain accounting {
 }
 
 domain sales {
+  entity Account {
+  }
 }
