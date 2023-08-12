@@ -1,3 +1,4 @@
+import {removeExtension} from "./Utils"
 import {SourceFile} from "./SourceFile"
 import {Filenames} from "./Filenames"
 
@@ -7,9 +8,7 @@ export class IndexSourceFile extends SourceFile {
   }
 
   doGenerate() {
-    this.reserveName("Model")
-    this.p(`export type Model = ${this.importFrom(Filenames.model, "Model")}`)
-    this.reserveName("Entities")
-    this.p(`export type Entities = ${this.importFrom(Filenames.entities, "Entities")}`)
+    this.p(`export type {Model} from "${removeExtension(this.relativizeFilename(Filenames.model))}"`)
+    this.p(`export type {Entities} from "${removeExtension(this.relativizeFilename(Filenames.entities))}"`)
   }
 }
