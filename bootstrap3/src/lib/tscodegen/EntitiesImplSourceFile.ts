@@ -1,15 +1,15 @@
 import {SourceFile} from "./SourceFile"
 import {Filenames} from "./Filenames"
+import * as IM from "../IModel"
 
 export class EntitiesImplSourceFile extends SourceFile {
-  constructor() {
-    super("EntitiesImplSourceFile.ts", Filenames.entitiesImpl)
+  constructor(public entity:IM.Entity) {
+    super("EntitiesImplSourceFile.ts", Filenames.entitiesImpl(entity))
   }
 
   doGenerate() {
-    const entitiesName = this.importFrom(Filenames.entities, "Entities")
-
-    this.b(`export class EntitiesImpl implements ${entitiesName} {`, `}`, ()=>{
+    const iname = this.importFrom(Filenames.entities(this.entity), `${this.entity.name}Entities`)
+    this.b(`export class ${this.entity.name}EntitiesImpl implements ${iname} {`, `}`, ()=>{
     })
   }
 }

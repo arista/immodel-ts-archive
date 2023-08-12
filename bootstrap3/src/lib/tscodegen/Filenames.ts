@@ -11,19 +11,27 @@ export class Filenames {
     return "types/Model.ts"
   }
 
-  static get entities() {
-    return "types/Entities.ts"
+  static get modelEntities() {
+    return "types/ModelEntities.ts"
   }
 
   static entity(entity:IM.Entity) {
     return `types/entities/${entity.fullName.split(".").join("/")}.ts`
   }
 
+  static entities(entity:IM.Entity) {
+    return `types/entities/${entity.fullName.split(".").join("/")}Entities.ts`
+  }
+
+  static domain(domain:IM.Domain) {
+    return `types/entities/${domain.fullName.split(".").join("/")}.ts`
+  }
+
   static domainIndex(domain:IM.Domain) {
     return `types/entities/${domain.fullName.split(".").join("/")}/index.ts`
   }
 
-  static topLevelEntitiesIndex() {
+  static get topLevelEntitiesIndex() {
     return `types/entities/index.ts`
   }
 
@@ -33,8 +41,19 @@ export class Filenames {
     return "impl/ModelImpl.ts"
   }
 
-  static get entitiesImpl() {
-    return "impl/EntitiesImpl.ts"
+  static get modelEntitiesImpl() {
+    return "impl/ModelEntitiesImpl.ts"
   }
 
+  static entityImpl(entity:IM.Entity) {
+    return `impl/entities/${entity.fullName.split(".").join("/")}Impl.ts`
+  }
+
+  static entitiesImpl(entity:IM.Entity) {
+    return `impl/entities/${entity.fullName.split(".").join("/")}EntitiesImpl.ts`
+  }
+
+  static domainImpl(domain:IM.Domain) {
+    return `impl/entities/${domain.fullName.split(".").join("/")}Impl.ts`
+  }
 }

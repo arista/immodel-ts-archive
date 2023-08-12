@@ -1,6 +1,7 @@
 import {CodeFiles, Codegen} from "minicodegen"
 import {SourceFileImports} from "./SourceFileImports"
 import {relativizeFilename} from "./Utils"
+import {removeExtension} from "./Utils"
 
 export abstract class SourceFile {
   cg = Codegen()
@@ -52,7 +53,7 @@ export abstract class SourceFile {
     return this.imports.importAllFrom(filename, importedName)
   }
 
-  relativizeFilename(filename: string) {
-    return relativizeFilename(this.filename, filename)
+  toImportName(filename: string) {
+    return removeExtension(relativizeFilename(this.filename, filename))
   }
 }

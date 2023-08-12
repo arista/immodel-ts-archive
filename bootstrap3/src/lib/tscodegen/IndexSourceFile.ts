@@ -8,11 +8,12 @@ export class IndexSourceFile extends SourceFile {
   }
 
   doGenerate() {
-    this.p(`export {createModel} from "${removeExtension(this.relativizeFilename(Filenames.modelImpl))}"`)
-    this.b(`export type {`, `} from "${removeExtension(this.relativizeFilename(Filenames.model))}"`, ()=>{
+    this.p(`export {createModel} from "${this.toImportName(Filenames.modelImpl)}"`)
+    this.b(`export type {`, `} from "${this.toImportName(Filenames.model)}"`, ()=>{
       this.p(`Model,`)
       this.p(`ModelConstructProps`)
     })
-    this.p(`export type {Entities} from "${removeExtension(this.relativizeFilename(Filenames.entities))}"`)
+    this.p(`export type {ModelEntities} from "${this.toImportName(Filenames.modelEntities)}"`)
+    this.p(`export * as entities from "${this.toImportName(Filenames.topLevelEntitiesIndex)}"`)
   }
 }

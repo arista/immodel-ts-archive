@@ -5,7 +5,7 @@ import * as IM from "../IModel"
 
 export class TopLevelEntitiesIndexSourceFile extends SourceFile {
   constructor(public model:IM.Model) {
-    super("TopLevelEntitiesIndexSourceFile.ts", Filenames.topLevelEntitiesIndex())
+    super("TopLevelEntitiesIndexSourceFile.ts", Filenames.topLevelEntitiesIndex)
   }
 
   doGenerate() {
@@ -18,12 +18,11 @@ export class TopLevelEntitiesIndexSourceFile extends SourceFile {
   }
 
   generateEntity(entity:IM.Entity) {
-    const fname = removeExtension(this.relativizeFilename(Filenames.entity(entity)))
-    this.p(`export type {${entity.name}} from "${fname}"`)
+    this.p(`export type {${entity.name}} from "${this.toImportName(Filenames.entity(entity))}"`)
+    this.p(`export type {${entity.name}Entities} from "${this.toImportName(Filenames.entities(entity))}"`)
   }
 
   generateDomain(domain:IM.Domain) {
-    const fname = removeExtension(this.relativizeFilename(Filenames.domainIndex(domain)))
-    this.p(`export * as ${domain.name} from "${fname}"`)
+    this.p(`export * as ${domain.name} from "${this.toImportName(Filenames.domainIndex(domain))}"`)
   }
 }

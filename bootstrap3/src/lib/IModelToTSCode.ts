@@ -34,19 +34,28 @@ export class IModelToTSCode {
   createTypesSourceFiles() {
     this.sourceFiles.push(new cg.IndexSourceFile())
     this.sourceFiles.push(new cg.ModelSourceFile())
-    this.sourceFiles.push(new cg.EntitiesSourceFile())
+    this.sourceFiles.push(new cg.ModelEntitiesSourceFile(this.model))
     this.sourceFiles.push(new cg.TopLevelEntitiesIndexSourceFile(this.model))
     for(const entity of this.model.entities) {
       this.sourceFiles.push(new cg.EntitySourceFile(entity))
+      this.sourceFiles.push(new cg.EntitiesSourceFile(entity))
     }
     for(const domain of this.model.domains) {
       this.sourceFiles.push(new cg.DomainIndexSourceFile(domain))
+      this.sourceFiles.push(new cg.DomainSourceFile(domain))
     }
   }
 
   createImplSourceFiles() {
     this.sourceFiles.push(new cg.ModelImplSourceFile())
-    this.sourceFiles.push(new cg.EntitiesImplSourceFile())
+    this.sourceFiles.push(new cg.ModelEntitiesImplSourceFile(this.model))
+    for(const entity of this.model.entities) {
+      this.sourceFiles.push(new cg.EntityImplSourceFile(entity))
+      this.sourceFiles.push(new cg.EntitiesImplSourceFile(entity))
+    }
+    for(const domain of this.model.domains) {
+      this.sourceFiles.push(new cg.DomainImplSourceFile(domain))
+    }
   }
   
 

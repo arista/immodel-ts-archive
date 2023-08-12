@@ -9,13 +9,13 @@ export class ModelImplSourceFile extends SourceFile {
   doGenerate() {
     const modelName = this.importFrom(Filenames.model, "Model")
     const modelPropsName = this.importFrom(Filenames.model, "ModelConstructProps")
-    const entitiesImplName = this.importFrom(Filenames.entitiesImpl, "EntitiesImpl")
+    const modelEntitiesImplName = this.importFrom(Filenames.modelEntitiesImpl, "ModelEntitiesImpl")
 
     this.b(`export class ModelImpl implements ${modelName} {`, `}`, ()=>{
-      this.p(`entities: ${entitiesImplName}`)
+      this.p(`entities: ${modelEntitiesImplName}`)
       this.p()
       this.b(`constructor(public props: ${modelPropsName}) {`, `}`, ()=>{
-        this.p(`this.entities = new ${entitiesImplName}()`)
+        this.p(`this.entities = new ${modelEntitiesImplName}()`)
       })
     })
     this.p()
