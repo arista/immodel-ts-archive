@@ -7,6 +7,7 @@ export class Model {
 
   entities = new Array<Entity>
   entitiesByFullName = new Map<string, Entity>
+  domains = new Array<Domain>
 }
 
 export type ModelNamespaceItem = Domain | Entity

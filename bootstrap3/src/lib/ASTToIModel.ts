@@ -48,6 +48,7 @@ export class ASTToIModel {
     const newDomain = new IM.Domain(src.name, src.name)
     this.addModelNamespaceItem(newDomain)
     this.model.topLevelDomains.push(newDomain)
+    this.model.domains.push(newDomain)
     // Recursively add the domain's items
     this.addDomainItems(src, newDomain)
   }
@@ -60,7 +61,7 @@ export class ASTToIModel {
   }
 
   addDomainItems(src: AST.Domain, domain: IM.Domain) {
-    for(const item of this.src.items) {
+    for(const item of src.items) {
       this.addDomainItem(item, domain)
     }
   }
@@ -93,6 +94,7 @@ export class ASTToIModel {
     const newDomain = new IM.Domain(src.name, fullName)
     this.addDomainNamespaceItem(newDomain, domain)
     domain.domains.push(newDomain)
+    this.model.domains.push(newDomain)
     // Recursively add the domain items
     this.addDomainItems(src, newDomain)
   }
