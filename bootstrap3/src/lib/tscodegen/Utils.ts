@@ -26,3 +26,14 @@ export function relativizeFilename(baseFilename: string, filename: string):strin
   ret += filenameParts.slice(common).join("/")
   return ret
 }
+
+export function removeExtension(name: string): string {
+  const lastSlashIx = name.lastIndexOf("/")
+  const lastDotIx = name.lastIndexOf(".")
+  if (lastDotIx >= 0 && lastDotIx > lastSlashIx) {
+    return name.substring(0, lastDotIx)
+  }
+  else {
+    return name
+  }
+}

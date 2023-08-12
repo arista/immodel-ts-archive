@@ -1,3 +1,4 @@
+import {removeExtension} from "./Utils"
 import {SourceFile} from "./SourceFile"
 import {Filenames} from "./Filenames"
 import * as IM from "../IModel"
@@ -17,12 +18,12 @@ export class DomainIndexSourceFile extends SourceFile {
   }
 
   generateEntity(entity:IM.Entity) {
-    const entityName = this.importFrom(Filenames.entity(entity), entity.name)
-    this.p(`export ${entityName}`)
+    const fname = removeExtension(this.relativizeFilename(Filenames.entity(entity)))
+    this.p(`export type {${entity.name}} from "${fname}"`)
   }
 
   generateDomain(domain:IM.Domain) {
-    const domainName = this.importAllFrom(Filenames.domainIndex(domain), domain.name)
-    this.p(`export ${domainName}`)
+    const fname = removeExtension(this.relativizeFilename(Filenames.domainIndex(domain)))
+    this.p(`export * as ${domain.name} from "${fname}"`)
   }
 }

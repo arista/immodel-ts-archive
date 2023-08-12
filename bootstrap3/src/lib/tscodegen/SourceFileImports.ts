@@ -1,4 +1,8 @@
-import {relativizeFilename} from "./RelativizeFilename"
+import {
+  relativizeFilename,
+  removeExtension
+} from "./Utils"
+import {Filenames} from "./Filenames"
 import {Codegen} from "minicodegen"
 
 export class SourceFileImports {
@@ -45,7 +49,7 @@ export class SourceFileImports {
     }
     const sortedFileImports = this.fileImports.sort(compareFn)
     for(const fileImport of sortedFileImports) {
-      const rname = relativizeFilename(this.baseFilename, fileImport.filename)
+      const rname = removeExtension(relativizeFilename(this.baseFilename, fileImport.filename))
       if (fileImport.fileAllImport != null) {
         const im = fileImport.fileAllImport
         cg.println(`import * as ${im.importedName} from "${rname}"`)

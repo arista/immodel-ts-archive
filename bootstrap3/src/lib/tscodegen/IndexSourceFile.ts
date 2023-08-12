@@ -7,7 +7,9 @@ export class IndexSourceFile extends SourceFile {
   }
 
   doGenerate() {
-    this.p(`export type {Model} from "${Filenames.model}"`)
-    this.p(`export type {Entities} from "${Filenames.entities}"`)
+    this.reserveName("Model")
+    this.p(`export type Model = ${this.importFrom(Filenames.model, "Model")}`)
+    this.reserveName("Entities")
+    this.p(`export type Entities = ${this.importFrom(Filenames.entities, "Entities")}`)
   }
 }
