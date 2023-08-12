@@ -1,4 +1,5 @@
 import {relativizeFilename} from "./RelativizeFilename"
+import {Codegen} from "minicodegen"
 
 export class SourceFileImports {
   fileImportsByFilename = new Map<string, FileImports>()
@@ -32,6 +33,54 @@ export class SourceFileImports {
       this.fileImportsByFilename.set(filename, fileImports)
       this.fileImports.push(fileImports)
       return fileImports
+    }
+  }
+
+  generateImports(cg:Codegen) {
+    let hasImport = false
+    const compareFn = (i1: FileImports, i2: FileImports):number => {
+      const ri1 = relativizeFilename(this.baseFilename, i1.filename)
+      const ri2 = relativizeFilename(this.baseFilename, i2.filename)
+      return (ri1 < ri2) ? -1 : ((ri1 > ri2) ? 1 : 0)
+    }
+    const sortedFileImports = this.fileImports.sort(compareFn)
+    for(const fileImport of sortedFileImports) {
+      const rname = relativizeFilename(this.baseFilename, fileImport.filename)
+      if (fileImport.fileAllImport != null) {
+        const im = fileImport.fileAllImport
+        cg.println(`import * as ${im.importedName} from "${rname}"`)
+        hasImport = true
+      }
+      if (fileImport.fileImports.length == 1) {
+        const im = fileImport.fileImports[0]
+        if (im.exportedName === im.importedName) {
+          cg.println(`import {${im.exportedName}} from "${rname}"`)
+          hasImport = true
+        }
+        else {
+          cg.println(`import {${im.exportedName} as ${im.importedName}} from "${rname}"`)
+          hasImport = true
+        }
+      }
+      else if (fileImport.fileImports.length > 1) {
+        cg.block(`import {`, `} from ${rname}`, ()=>{
+          for(let i = 0; i < fileImport.fileImports.length; i++) {
+            const comma = (i == fileImport.fileImports.length - 1) ? "" : ","
+            const im = fileImport.fileImports[i]
+            if (im.exportedName === im.importedName) {
+              cg.println(`${im.exportedName}${comma}`)
+              hasImport = true
+            }
+            else {
+              cg.println(`${im.exportedName} as ${im.importedName}${comma}`)
+              hasImport = true
+            }
+          }
+        })
+      }
+    }
+    if (hasImport) {
+      cg.println()
     }
   }
 }

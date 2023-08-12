@@ -1,11 +1,13 @@
 import {SourceFile} from "./SourceFile"
+import {Filenames} from "./Filenames"
 
 export class IndexSourceFile extends SourceFile {
   constructor() {
-    super(`index.ts`)
+    super("IndexSourceFile.ts", Filenames.index)
   }
 
-  generate() {
-    this.p(`export type {Model} from "./types/Model"`)
+  doGenerate() {
+    this.p(`export type {Model} from "${Filenames.model}"`)
+    this.p(`export type {Entities} from "${Filenames.entities}"`)
   }
 }
