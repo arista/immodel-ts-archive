@@ -4,7 +4,6 @@ pub struct Model {
 impl Model {
 }
 
-
 pub mod entities {
     use std::rc::Rc;
     use std::cell::RefCell;
