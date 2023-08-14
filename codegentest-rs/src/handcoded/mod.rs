@@ -350,9 +350,9 @@ mod rcstring {
     pub struct RcString(Rc<String>);
 
     impl RcString {
-        pub fn new<S: Into<String>>(value: S) -> RcString {
-            RcString(Rc::new(value.into()))
-        }
+        // pub fn new<S: Into<String>>(value: S) -> RcString {
+        //     RcString(Rc::new(value.into()))
+        // }
     }
 
     impl Deref for RcString {
