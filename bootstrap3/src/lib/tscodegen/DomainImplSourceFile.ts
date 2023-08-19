@@ -1,3 +1,5 @@
+// Generates impl/entities/.../{domain}Impl.ts
+
 import {SourceFile} from "./SourceFile"
 import {Filenames} from "./Filenames"
 import * as IM from "../IModel"
@@ -8,8 +10,7 @@ export class DomainImplSourceFile extends SourceFile {
   }
 
   doGenerate() {
-    const iname = this.importFrom(Filenames.domain(this.domain), `${this.domain.name}`)
-    this.b(`export class ${this.domain.name}Impl implements ${iname} {`, `}`, ()=>{
+    this.b(`export class ${this.className} implements ${this.implementsName} {`, `}`, ()=>{
       for(const entity of this.domain.entities) {
         const entitiesName = this.importFrom(Filenames.entitiesImpl(entity), `${entity.name}EntitiesImpl`)
         this.p(`${entity.name}: ${entitiesName}`)
@@ -30,5 +31,23 @@ export class DomainImplSourceFile extends SourceFile {
         }
       })
     })
+  }
+
+  get className() {
+    if (this.domain instanceof IM.TopLevelDomain) {
+      return "ModelEntitiesImpl"
+    }
+    else if (this.domain instanceof IM.NamedDomain) {
+      return `${this.domain.name}Impl`
+    }
+  }
+
+  get implementsName() {
+    if (this.domain instanceof IM.TopLevelDomain) {
+      return this.importFrom(Filenames.domain(this.domain), "ModelEntities")
+    }
+    else if (this.domain instanceof IM.NamedDomain) {
+      return this.importFrom(Filenames.domain(this.domain), `${this.domain.name}`)
+    }
   }
 }

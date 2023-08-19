@@ -21,6 +21,19 @@ export interface Domain {
 export interface Entity {
   type: "Entity"
   name: string
+  entityExtends: Name | null
+}
+
+export type Name = UnqualifiedName | QualifiedName
+
+export interface UnqualifiedName {
+  type: "UnqualifiedName"
+  name: string
+}
+
+export interface QualifiedName {
+  type: "QualifiedName"
+  name: Array<string>
 }
 
 

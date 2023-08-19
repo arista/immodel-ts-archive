@@ -11,28 +11,52 @@ export class Filenames {
     return "types/Model.ts"
   }
 
-  static get modelEntities() {
-    return "types/ModelEntities.ts"
-  }
-
   static entity(entity:IM.Entity) {
-    return `types/entities/${entity.fullName.split(".").join("/")}.ts`
+    return `types/entities/${this.entityPrefix(entity)}.ts`
   }
 
   static entities(entity:IM.Entity) {
-    return `types/entities/${entity.fullName.split(".").join("/")}Entities.ts`
+    return `types/entities/${this.entityPrefix(entity)}Entities.ts`
   }
 
   static domain(domain:IM.Domain) {
-    return `types/entities/${domain.fullName.split(".").join("/")}.ts`
+    if (domain instanceof IM.TopLevelDomain) {
+      return `types/ModelEntities.ts`
+    }
+    else if (domain instanceof IM.NamedDomain) {
+      return `types/entities/${this.domainPrefix(domain)}.ts`
+    }
+    else {
+      throw new Error(`Unexpected domain type`)
+    }
   }
 
   static domainIndex(domain:IM.Domain) {
-    return `types/entities/${domain.fullName.split(".").join("/")}/index.ts`
+    if (domain instanceof IM.NamedDomain) {
+      return `types/entities/${this.domainPrefix(domain)}/index.ts`
+    }
+    else if (domain instanceof IM.TopLevelDomain) {
+      return `types/entities/index.ts`
+    }
+    else {
+      throw new Error(`Unexpected domain type`)
+    }
   }
 
-  static get topLevelEntitiesIndex() {
-    return `types/entities/index.ts`
+  static entityPrefix(entity:IM.Entity) {
+    return entity.fullName.split(".").join("/")
+  }
+
+  static domainPrefix(domain:IM.Domain) {
+    if (domain instanceof IM.NamedDomain) {
+      return domain.fullName.split(".").join("/")
+    }
+    else if (domain instanceof IM.TopLevelDomain) {
+      return ""
+    }
+    else {
+      throw new Error(`Unexpected domain type`)
+    }
   }
 
   // Impl files
@@ -41,19 +65,24 @@ export class Filenames {
     return "impl/ModelImpl.ts"
   }
 
-  static get modelEntitiesImpl() {
-    return "impl/ModelEntitiesImpl.ts"
-  }
-
   static entityImpl(entity:IM.Entity) {
-    return `impl/entities/${entity.fullName.split(".").join("/")}Impl.ts`
+    return `impl/entities/${this.entityPrefix(entity)}Impl.ts`
   }
 
   static entitiesImpl(entity:IM.Entity) {
-    return `impl/entities/${entity.fullName.split(".").join("/")}EntitiesImpl.ts`
+    return `impl/entities/${this.entityPrefix(entity)}EntitiesImpl.ts`
   }
 
   static domainImpl(domain:IM.Domain) {
-    return `impl/entities/${domain.fullName.split(".").join("/")}Impl.ts`
+    if (domain instanceof IM.TopLevelDomain) {
+      return `impl/ModelEntitiesImpl.ts`
+    }
+    else if (domain instanceof IM.NamedDomain) {
+      return `impl/entities/${this.domainPrefix(domain)}Impl.ts`
+    }
+    else {
+      throw new Error(`Unexpected domain type`)
+    }
+
   }
 }

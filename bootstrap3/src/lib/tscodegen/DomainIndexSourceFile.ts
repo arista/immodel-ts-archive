@@ -22,7 +22,7 @@ export class DomainIndexSourceFile extends SourceFile {
     this.p(`export type {${entity.name}Entities} from "${this.toImportName(Filenames.entities(entity))}"`)
   }
 
-  generateDomain(domain:IM.Domain) {
+  generateDomain(domain:IM.NamedDomain) {
     this.p(`export * as ${domain.name} from "${this.toImportName(Filenames.domainIndex(domain))}"`)
   }
 }

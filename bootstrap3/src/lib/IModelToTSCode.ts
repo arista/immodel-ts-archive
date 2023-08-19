@@ -32,10 +32,8 @@ export class IModelToTSCode {
   }
 
   createTypesSourceFiles() {
-    this.sourceFiles.push(new cg.IndexSourceFile())
-    this.sourceFiles.push(new cg.ModelSourceFile())
-    this.sourceFiles.push(new cg.ModelEntitiesSourceFile(this.model))
-    this.sourceFiles.push(new cg.TopLevelEntitiesIndexSourceFile(this.model))
+    this.sourceFiles.push(new cg.IndexSourceFile(this.model))
+    this.sourceFiles.push(new cg.ModelSourceFile(this.model))
     for(const entity of this.model.entities) {
       this.sourceFiles.push(new cg.EntitySourceFile(entity))
       this.sourceFiles.push(new cg.EntitiesSourceFile(entity))
@@ -47,8 +45,7 @@ export class IModelToTSCode {
   }
 
   createImplSourceFiles() {
-    this.sourceFiles.push(new cg.ModelImplSourceFile())
-    this.sourceFiles.push(new cg.ModelEntitiesImplSourceFile(this.model))
+    this.sourceFiles.push(new cg.ModelImplSourceFile(this.model))
     for(const entity of this.model.entities) {
       this.sourceFiles.push(new cg.EntityImplSourceFile(entity))
       this.sourceFiles.push(new cg.EntitiesImplSourceFile(entity))

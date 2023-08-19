@@ -1,9 +1,10 @@
+import * as IM from "../IModel"
 import {removeExtension} from "./Utils"
 import {SourceFile} from "./SourceFile"
 import {Filenames} from "./Filenames"
 
 export class IndexSourceFile extends SourceFile {
-  constructor() {
+  constructor(public model:IM.Model) {
     super("IndexSourceFile.ts", Filenames.index)
   }
 
@@ -13,7 +14,7 @@ export class IndexSourceFile extends SourceFile {
       this.p(`Model,`)
       this.p(`ModelConstructProps`)
     })
-    this.p(`export type {ModelEntities} from "${this.toImportName(Filenames.modelEntities)}"`)
-    this.p(`export * as entities from "${this.toImportName(Filenames.topLevelEntitiesIndex)}"`)
+    this.p(`export type {ModelEntities} from "${this.toImportName(Filenames.domain(this.model.topLevelDomain))}"`)
+    this.p(`export * as entities from "${this.toImportName(Filenames.domainIndex(this.model.topLevelDomain))}"`)
   }
 }

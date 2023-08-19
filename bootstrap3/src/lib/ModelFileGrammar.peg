@@ -23,8 +23,11 @@ Domain = "domain" Space name:Identifier Space? "{" Space? items:DomainItemSpaced
 EntitySpaced = entity:Entity Space?
   { return entity }
 
-Entity = "entity" Space name:Identifier Space? "{" Space? "}"
-{ return { type: "Entity", name } }
+Entity = "entity" Space name:Identifier entityExtends:EntityExtends? Space? "{" Space? "}"
+{ return { type: "Entity", name, entityExtends } }
+
+EntityExtends = Space "extends" name:Name
+{ return name }
 
 Identifier = start:IdentifierStart rest:IdentifierRest
   { return start + rest }
@@ -33,6 +36,17 @@ IdentifierStart = [A-Za-z_]
 
 IdentifierRest = chars:[A-Za-z0-9_]*
   { return chars.join("") }
+
+Name = UnqualifiedName / QualifiedName
+
+UnqualifiedName = name:Identifier
+{ return {type: "UnqualifiedName", name } }
+
+QualifiedName = first:Identifier rest:QualifiedNamePart+
+{ return {type: "QualifiedName", name: [first, ...rest] }}
+
+QualifiedNamePart = "." name:Identifier
+{ return name }
 
 Space = ([ \n\r\t\v\b] / Comment)+
 
