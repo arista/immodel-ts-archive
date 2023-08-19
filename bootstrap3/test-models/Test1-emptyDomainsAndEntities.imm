@@ -11,11 +11,20 @@ domain accounting {
   entity Transaction {
   }
 
+  entity TransactionEntry {
+  }
+
   domain transactions {
-    entity Debit {
+    entity Entry extends accounting.TransactionEntry {
     }
 
-    entity Credit {
+    entity Debit extends Entry {
+    }
+
+    entity Credit extends Entry {
+    }
+
+    entity CreditAccount extends accounting.Account {
     }
   }
 }

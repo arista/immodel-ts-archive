@@ -9,7 +9,18 @@ export class EntityImplSourceFile extends SourceFile {
 
   doGenerate() {
     const iname = this.importFrom(Filenames.entity(this.entity), `${this.entity.name}`)
-    this.b(`export class ${this.entity.name}Impl implements ${iname} {`, `}`, ()=>{
+    this.b(`export class ${this.entity.name}Impl${this.extendsDecl} implements ${iname} {`, `}`, ()=>{
     })
+  }
+
+  get extendsDecl() {
+    const e = this.entity.extendsEntity
+    if (e != null) {
+      const name = this.importFrom(Filenames.entityImpl(e), `${e.name}Impl`)
+      return ` extends ${name}`
+    }
+    else {
+      return ``
+    }
   }
 }

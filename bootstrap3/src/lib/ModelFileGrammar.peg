@@ -26,7 +26,7 @@ EntitySpaced = entity:Entity Space?
 Entity = "entity" Space name:Identifier entityExtends:EntityExtends? Space? "{" Space? "}"
 { return { type: "Entity", name, entityExtends } }
 
-EntityExtends = Space "extends" name:Name
+EntityExtends = Space "extends" Space name:Name
 { return name }
 
 Identifier = start:IdentifierStart rest:IdentifierRest
@@ -37,7 +37,7 @@ IdentifierStart = [A-Za-z_]
 IdentifierRest = chars:[A-Za-z0-9_]*
   { return chars.join("") }
 
-Name = UnqualifiedName / QualifiedName
+Name = QualifiedName / UnqualifiedName
 
 UnqualifiedName = name:Identifier
 { return {type: "UnqualifiedName", name } }

@@ -15,6 +15,7 @@ export type ModelNamespaceItem = Domain | Entity
 
 export class Domain {
   entities = new Array<Entity>
+  entitiesByName = new Map<string, Entity>()
   domains = new Array<NamedDomain>
   namespaceItemsByName = new Map<string, ModelNamespaceItem>()
 }
@@ -31,6 +32,10 @@ export class NamedDomain extends Domain {
 export type DomainNamespaceItem = NamedDomain | Entity
 
 export class Entity {
+  extendsEntity: Entity | null = null
+  ancestors!: Array<Entity>
+  descendants!: Array<Entity>
+  
   constructor(public name: string, public fullName: string) {
   }
 }

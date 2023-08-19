@@ -8,7 +8,18 @@ export class EntitySourceFile extends SourceFile {
   }
 
   doGenerate() {
-    this.b(`export interface ${this.entity.name} {`, `}`, ()=>{
+    this.b(`export interface ${this.entity.name}${this.extendsDecl} {`, `}`, ()=>{
     })
+  }
+
+  get extendsDecl() {
+    const e = this.entity.extendsEntity
+    if (e != null) {
+      const name = this.importFrom(Filenames.entity(e), e.name)
+      return ` extends ${name}`
+    }
+    else {
+      return ``
+    }
   }
 }
