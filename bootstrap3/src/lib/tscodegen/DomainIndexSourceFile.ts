@@ -4,25 +4,37 @@ import {Filenames} from "./Filenames"
 import * as IM from "../IModel"
 
 export class DomainIndexSourceFile extends SourceFile {
-  constructor(public domain:IM.Domain) {
+  constructor(public domain: IM.Domain) {
     super("DomainIndexSourceFile.ts", Filenames.domainIndex(domain))
   }
 
   doGenerate() {
-    for(const entity of this.domain.entities) {
+    for (const entity of this.domain.entities) {
       this.generateEntity(entity)
     }
-    for(const domain of this.domain.domains) {
+    for (const domain of this.domain.domains) {
       this.generateDomain(domain)
     }
   }
 
-  generateEntity(entity:IM.Entity) {
-    this.p(`export type {${entity.name}} from "${this.toImportName(Filenames.entity(entity))}"`)
-    this.p(`export type {${entity.name}Entities} from "${this.toImportName(Filenames.entities(entity))}"`)
+  generateEntity(entity: IM.Entity) {
+    this.p(
+      `export type {${entity.name}} from "${this.toImportName(
+        Filenames.entity(entity)
+      )}"`
+    )
+    this.p(
+      `export type {${entity.name}Entities} from "${this.toImportName(
+        Filenames.entities(entity)
+      )}"`
+    )
   }
 
-  generateDomain(domain:IM.NamedDomain) {
-    this.p(`export * as ${domain.name} from "${this.toImportName(Filenames.domainIndex(domain))}"`)
+  generateDomain(domain: IM.NamedDomain) {
+    this.p(
+      `export * as ${domain.name} from "${this.toImportName(
+        Filenames.domainIndex(domain)
+      )}"`
+    )
   }
 }

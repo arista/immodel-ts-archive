@@ -1,10 +1,10 @@
 // Abstract model declared by the model file
 
 export class Model {
-  topLevelDomain = new TopLevelDomain
-  entities = new Array<Entity>
-  entitiesByFullName = new Map<string, Entity>
-  domains = new Array<Domain>
+  topLevelDomain = new TopLevelDomain()
+  entities = new Array<Entity>()
+  entitiesByFullName = new Map<string, Entity>()
+  domains = new Array<Domain>()
 
   constructor() {
     this.domains.push(this.topLevelDomain)
@@ -14,14 +14,13 @@ export class Model {
 export type ModelNamespaceItem = Domain | Entity
 
 export class Domain {
-  entities = new Array<Entity>
+  entities = new Array<Entity>()
   entitiesByName = new Map<string, Entity>()
-  domains = new Array<NamedDomain>
+  domains = new Array<NamedDomain>()
   namespaceItemsByName = new Map<string, ModelNamespaceItem>()
 }
 
-export class TopLevelDomain extends Domain {
-}
+export class TopLevelDomain extends Domain {}
 
 export class NamedDomain extends Domain {
   constructor(public name: string, public fullName: string) {
@@ -35,7 +34,6 @@ export class Entity {
   extendsEntity: Entity | null = null
   ancestors!: Array<Entity>
   descendants!: Array<Entity>
-  
-  constructor(public name: string, public fullName: string) {
-  }
+
+  constructor(public name: string, public fullName: string) {}
 }

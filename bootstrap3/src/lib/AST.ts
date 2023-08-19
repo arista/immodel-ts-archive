@@ -36,9 +36,6 @@ export interface QualifiedName {
   name: Array<string>
 }
 
-
-
-
 // export interface GrammarRoot {
 //   root: ModelFile
 // }

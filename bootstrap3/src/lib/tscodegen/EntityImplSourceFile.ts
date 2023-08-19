@@ -3,14 +3,20 @@ import {Filenames} from "./Filenames"
 import * as IM from "../IModel"
 
 export class EntityImplSourceFile extends SourceFile {
-  constructor(public entity:IM.Entity) {
+  constructor(public entity: IM.Entity) {
     super("EntityImplSourceFile.ts", Filenames.entityImpl(entity))
   }
 
   doGenerate() {
-    const iname = this.importFrom(Filenames.entity(this.entity), `${this.entity.name}`)
-    this.b(`export class ${this.entity.name}Impl${this.extendsDecl} implements ${iname} {`, `}`, ()=>{
-    })
+    const iname = this.importFrom(
+      Filenames.entity(this.entity),
+      `${this.entity.name}`
+    )
+    this.b(
+      `export class ${this.entity.name}Impl${this.extendsDecl} implements ${iname} {`,
+      `}`,
+      () => {}
+    )
   }
 
   get extendsDecl() {
@@ -18,8 +24,7 @@ export class EntityImplSourceFile extends SourceFile {
     if (e != null) {
       const name = this.importFrom(Filenames.entityImpl(e), `${e.name}Impl`)
       return ` extends ${name}`
-    }
-    else {
+    } else {
       return ``
     }
   }
