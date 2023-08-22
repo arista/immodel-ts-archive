@@ -1,0 +1,21 @@
+entity E1 {
+  name: string
+  age: number
+  graduated: boolean
+  school?: string
+  shoeSize!: number
+}
+
+entity E2 extends E4 {
+  p2: string
+}
+
+entity E4 {
+  p1: string
+}
+
+domain d1 {
+  entity E3 extends E1 {
+    height: number
+  }
+}

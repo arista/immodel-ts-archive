@@ -2,32 +2,72 @@
 // in AST.ts
 
 GrammarRoot = root:ModelFile
-  { return { root } }
+{ return { root } }
 
 ModelFile = Space? items:ModelFileItemSpaced* Space?
-  { return { items } }
+{ return { items } }
 
 ModelFileItem = DomainItem
 
 ModelFileItemSpaced = item:ModelFileItem Space?
-  { return item }
+{ return item }
 
 DomainItem = Domain / Entity
 
 DomainItemSpaced = item:DomainItem Space?
-  { return item }
+{ return item }
 
 Domain = "domain" Space name:Identifier Space? "{" Space? items:DomainItemSpaced* Space? "}"
 { return { type: "Domain", name, items } }
 
 EntitySpaced = entity:Entity Space?
-  { return entity }
+{ return entity }
 
-Entity = "entity" Space name:Identifier entityExtends:EntityExtends? Space? "{" Space? "}"
-{ return { type: "Entity", name, entityExtends } }
+Entity = "entity" Space name:Identifier entityExtends:EntityExtends? Space? "{" Space? items:EntityItemSpaced* "}"
+{ return { type: "Entity", name, entityExtends, items } }
 
 EntityExtends = Space "extends" Space name:Name
 { return name }
+
+EntityItemSpaced = item:EntityItem Space?
+{ return item }
+
+EntityItem = EntityProperty
+
+EntityProperty = name:Identifier Space? requirement:PropertyRequirement? Space? ":" Space? propertyType:Type Space? options:PropertyOptions?
+  { return { type: "EntityProperty", name, requirement, propertyType, options } }
+
+PropertyRequirement = Nullable / NonNullAssertion
+
+Nullable = "?"
+  { return "nullable" }
+
+NonNullAssertion = "!"
+  { return "nonNullAssertion" }
+
+PropertyOptions = "(" Space? options:PropertyOptionsList? Space? ")"
+  { return options }
+
+PropertyOptionsList = first:PropertyOption rest:PropertyOptionSpaced*
+  { return [first, ...rest] }
+
+PropertyOptionSpaced = "," Space? option:PropertyOption
+  { return option }
+
+PropertyOption = "computed"
+
+
+
+
+
+Type = PrimitiveType
+
+PrimitiveType = typeName: PrimitiveTypeName
+  { return { type: "PrimitiveType", typeName } }
+
+PrimitiveTypeName = "number" / "boolean" / "string"
+
+
 
 Identifier = start:IdentifierStart rest:IdentifierRest
   { return start + rest }

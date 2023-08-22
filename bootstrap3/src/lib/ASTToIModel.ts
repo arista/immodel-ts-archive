@@ -13,15 +13,28 @@ interface Inheritance {
   distance: number
 }
 
+function notNull<T>(val: T | null | undefined): T {
+  if (val == null) {
+    throw new Error("Unexpected null value")
+  }
+  return val
+}
+
 export class ASTToIModel {
   model = new IM.Model()
   extendsReferences: Array<ExtendsReference> = []
+  entityAstsByEntity = new Map<IM.Entity, AST.Entity>()
+
+  // The list of entities, arranged such that each Entity's ancestors
+  // appear earlier in the list
+  entities: Array<IM.Entity> = []
 
   constructor(public src: AST.ModelFile) {}
 
   run() {
     this.addModelFileItems()
     this.createEntityHierarchy()
+    this.addEntitiesProperties()
   }
 
   static run(src: AST.ModelFile): IM.Model {
@@ -73,6 +86,7 @@ export class ASTToIModel {
   addDomainEntity(src: AST.Entity, domain: IM.Domain) {
     const fullName = this.toFullName(domain, src.name)
     const newEntity = new IM.Entity(src.name, fullName)
+    this.entityAstsByEntity.set(newEntity, src)
     this.addDomainNamespaceItem(newEntity, domain)
     domain.entities.push(newEntity)
     domain.entitiesByName.set(newEntity.name, newEntity)
@@ -140,6 +154,14 @@ export class ASTToIModel {
 
     const inheritances = this.createInheritances()
     this.assignInheritances(inheritances)
+
+    // Assign the entities in order of ancestry
+    for (const entity of this.model.entities) {
+      if (!entity.hasAncestors) {
+        this.entities.push(entity)
+        this.entities.push(...entity.descendants)
+      }
+    }
   }
 
   resolveExtendsReferences() {
@@ -241,10 +263,16 @@ export class ASTToIModel {
         inheritancesByDescendant,
         entity
       ).map((i) => i.ancestor)
+      for (const ancestor of entity.ancestors) {
+        entity.ancestorsSet.add(ancestor)
+      }
       entity.descendants = this.getEntityInheritances(
         inheritancesByAncestor,
         entity
       ).map((i) => i.descendant)
+      for (const descendant of entity.descendants) {
+        entity.descendantsSet.add(descendant)
+      }
     }
   }
 
@@ -300,5 +328,137 @@ export class ASTToIModel {
     } else {
       return this.sortInheritances(inheritances)
     }
+  }
+
+  addEntitiesProperties() {
+    for (const entity of this.entities) {
+      const src = notNull(this.entityAstsByEntity.get(entity))
+      this.addEntityProperties(src, entity)
+    }
+  }
+
+  addEntityProperties(src: AST.Entity, entity: IM.Entity) {
+    for (const item of src.items) {
+      if (item.type === "EntityProperty") {
+        this.addEntityProperty(item, entity)
+      }
+    }
+  }
+
+  addEntityProperty(src: AST.EntityProperty, entity: IM.Entity) {
+    const fullName = `${entity.fullName}.${src.name}`
+    const type = this.toPropertyType(src.propertyType)
+    const requirement = this.toPropertyRequirement(src.requirement)
+    const {computed} = this.toPropertyOptions(src.options)
+    const property = new IM.Property(
+      src.name,
+      fullName,
+      entity,
+      type,
+      requirement,
+      computed
+    )
+    this.addEntityItem(property, entity)
+  }
+
+  addEntityItem(item: IM.EntityItem, entity: IM.Entity) {
+    // Add to the declared items
+    if (entity.declaredItemsByName.has(item.name)) {
+      throw new Error(
+        `"${item.name}" is defined multiple times in entity ${entity.fullName}`
+      )
+    }
+    entity.declaredItems.push(item)
+    entity.declaredItemsByName.set(item.name, item)
+
+    if (item instanceof IM.Property) {
+      entity.declaredProperties.push(item)
+      entity.declaredPropertiesByName.set(item.name, item)
+    }
+
+    // Add to the inherited items
+    for (const descendant of [entity, ...entity.descendants]) {
+      this.addInheritedEntityItem(item, descendant)
+    }
+  }
+
+  addInheritedEntityItem(item: IM.EntityItem, entity: IM.Entity) {
+    const existing = entity.itemsByName.get(item.name)
+    if (existing != null) {
+      throw new Error(
+        `"${item.fullName}" conflicts with inherited item "${existing.fullName}"`
+      )
+    }
+    entity.items.push(item)
+    entity.itemsByName.set(item.name, item)
+
+    if (item instanceof IM.Property) {
+      entity.properties.push(item)
+      entity.propertiesByName.set(item.name, item)
+    }
+  }
+
+  toPropertyType(src: AST.Type): IM.Type {
+    switch (src.type) {
+      case "PrimitiveType": {
+        switch (src.typeName) {
+          case "number":
+            return new IM.NumberType()
+          case "string":
+            return new IM.StringType()
+          case "boolean":
+            return new IM.BooleanType()
+          default:
+            const unexpected: never = src.typeName
+            throw new Error(`Unexpected Type.typeName`)
+        }
+        break
+      }
+      default:
+        const unexpected: never = src.type
+        throw new Error(`Unexpected Type.type`)
+    }
+  }
+
+  toPropertyRequirement(
+    src: AST.PropertyRequirement | null
+  ): IM.PropertyRequirement {
+    if (src == null) {
+      return "nonNull"
+    } else {
+      switch (src) {
+        case "nullable":
+          return "nullable"
+        case "nonNullAssertion":
+          return "nonNullAssertion"
+        default:
+          const unexpected: never = src
+          throw new Error(`Unexpected requirement`)
+      }
+    }
+  }
+
+  toPropertyOptions(src: Array<AST.PropertyOption> | null) {
+    let computed = false
+    let computedSpecified = false
+
+    if (src != null) {
+      for (const option of src) {
+        switch (option) {
+          case "computed":
+            if (computedSpecified) {
+              throw new Error(`"computed" is specified multiple times`)
+            }
+            computed = true
+            computedSpecified = true
+            break
+          default:
+            const unexpected: never = option
+            throw new Error(`Unexpected option`)
+        }
+      }
+    }
+
+    return {computed}
   }
 }

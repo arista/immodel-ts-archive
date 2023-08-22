@@ -22,7 +22,31 @@ export interface Entity {
   type: "Entity"
   name: string
   entityExtends: Name | null
+  items: Array<EntityItem>
 }
+
+export type EntityItem = EntityProperty
+
+export interface EntityProperty {
+  type: "EntityProperty"
+  name: string
+  requirement: PropertyRequirement | null
+  propertyType: Type
+  options: Array<PropertyOption> | null
+}
+
+export type PropertyRequirement = "nullable" | "nonNullAssertion"
+
+export type PropertyOption = "computed"
+
+export type Type = PrimitiveType
+
+export interface PrimitiveType {
+  type: "PrimitiveType"
+  typeName: PrimitiveTypeName
+}
+
+export type PrimitiveTypeName = "number" | "boolean" | "string"
 
 export type Name = UnqualifiedName | QualifiedName
 
