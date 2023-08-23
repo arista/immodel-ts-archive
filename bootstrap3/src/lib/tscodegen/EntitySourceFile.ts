@@ -11,7 +11,35 @@ export class EntitySourceFile extends SourceFile {
     this.b(
       `export interface ${this.entity.name}${this.extendsDecl} {`,
       `}`,
-      () => {}
+      () => {
+        for (const property of this.entity.declaredProperties) {
+          const nullableClause =
+            property.requirement == "nullable" ? " | null" : ""
+          const typeStr = this.generateType(property.type)
+          this.p(`${property.name}: ${typeStr}${nullableClause}`)
+        }
+      }
+    )
+    this.p()
+    this.b(
+      `export interface ${this.entity.name}ConstructProps${this.constructPropsExtendsDecl} {`,
+      `}`,
+      () => {
+        for (const property of this.entity.declaredProperties) {
+          const requirement =
+            property.requirement == "nullable" ||
+            property.requirement == "nonNullAssertion"
+              ? "?"
+              : ""
+          const nullableClause =
+            property.requirement == "nullable" ||
+            property.requirement == "nonNullAssertion"
+              ? " | null"
+              : ""
+          const typeStr = this.generateType(property.type)
+          this.p(`${property.name}${requirement}: ${typeStr}${nullableClause}`)
+        }
+      }
     )
   }
 
@@ -19,6 +47,19 @@ export class EntitySourceFile extends SourceFile {
     const e = this.entity.extendsEntity
     if (e != null) {
       const name = this.importFrom(Filenames.entity(e), e.name)
+      return ` extends ${name}`
+    } else {
+      return ``
+    }
+  }
+
+  get constructPropsExtendsDecl() {
+    const e = this.entity.extendsEntity
+    if (e != null) {
+      const name = this.importFrom(
+        Filenames.entity(e),
+        `${e.name}ConstructProps`
+      )
       return ` extends ${name}`
     } else {
       return ``

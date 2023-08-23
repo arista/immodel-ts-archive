@@ -8,6 +8,20 @@ export class EntitiesSourceFile extends SourceFile {
   }
 
   doGenerate() {
-    this.b(`export interface ${this.entity.name}Entities {`, `}`, () => {})
+    this.b(`export interface ${this.entity.name}Entities {`, `}`, () => {
+      this.generateAdd()
+    })
+  }
+
+  generateAdd() {
+    const entityName = this.importFrom(
+      Filenames.entity(this.entity),
+      this.entity.name
+    )
+    const constructPropsName = this.importFrom(
+      Filenames.entity(this.entity),
+      `${this.entity.name}ConstructProps`
+    )
+    this.p(`add(props: ${constructPropsName}): ${entityName}`)
   }
 }

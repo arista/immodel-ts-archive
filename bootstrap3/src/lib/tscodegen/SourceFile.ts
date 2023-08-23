@@ -2,6 +2,7 @@ import {CodeFiles, Codegen} from "minicodegen"
 import {SourceFileImports} from "./SourceFileImports"
 import {relativizeFilename} from "./Utils"
 import {removeExtension} from "./Utils"
+import * as IM from "../IModel"
 
 export abstract class SourceFile {
   cg = Codegen()
@@ -59,5 +60,17 @@ export abstract class SourceFile {
 
   toImportName(filename: string) {
     return removeExtension(relativizeFilename(this.filename, filename))
+  }
+
+  generateType(type: IM.Type): string {
+    if (type instanceof IM.NumberType) {
+      return "number"
+    } else if (type instanceof IM.StringType) {
+      return "string"
+    } else if (type instanceof IM.BooleanType) {
+      return "boolean"
+    } else {
+      throw new Error(`Unexpected Type`)
+    }
   }
 }
