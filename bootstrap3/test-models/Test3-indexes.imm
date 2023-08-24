@@ -1,0 +1,17 @@
+entity E1 {
+  name: string
+  age: number
+  job: string
+  
+  index i1: map by name
+  index i2a: sort by name
+  index i2b: map and sort by name
+  index i3: map and sort by name, age,job
+  index i4: map and sort by name(non-null), age(asc, null-first),job
+  index i5: map and sort by name {
+    byAge: map by age {
+      byJob: uniquely-map by job
+    }
+    byJob: map by job
+  }
+}

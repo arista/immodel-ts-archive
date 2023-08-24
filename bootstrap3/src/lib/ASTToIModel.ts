@@ -339,8 +339,16 @@ export class ASTToIModel {
 
   addEntityProperties(src: AST.Entity, entity: IM.Entity) {
     for (const item of src.items) {
-      if (item.type === "EntityProperty") {
-        this.addEntityProperty(item, entity)
+      switch (item.type) {
+        case "EntityProperty":
+          this.addEntityProperty(item, entity)
+          break
+        case "EntityIndex":
+          this.addEntityIndex(item, entity)
+          break
+        default:
+          const unexpected: never = item
+          throw new Error(`Unexpected item.type`)
       }
     }
   }
@@ -460,5 +468,9 @@ export class ASTToIModel {
     }
 
     return {computed}
+  }
+
+  addEntityIndex(src: AST.EntityIndex, entity: IM.Entity) {
+    // FIXME - implement this
   }
 }

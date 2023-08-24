@@ -32,7 +32,7 @@ EntityExtends = Space "extends" Space name:Name
 EntityItemSpaced = item:EntityItem Space?
 { return item }
 
-EntityItem = EntityProperty
+EntityItem = EntityIndex / EntityProperty
 
 EntityProperty = name:Identifier Space? requirement:PropertyRequirement? Space? ":" Space? propertyType:Type Space? options:PropertyOptions?
   { return { type: "EntityProperty", name, requirement, propertyType, options } }
@@ -54,8 +54,49 @@ PropertyOptionsList = first:PropertyOption rest:PropertyOptionSpaced*
 PropertyOptionSpaced = "," Space? option:PropertyOption
   { return option }
 
+// FIXME - not yet implemented
 PropertyOption = "computed"
 
+
+EntityIndex = "index" Space name:Identifier Space? ":" Space? mapSort:MapSort Space "by" Space properties:IndexProperties Space? subIndexes:SubIndexes?
+  { return { type: "EntityIndex", name, mapSort, properties, subIndexes } }
+
+MapSort = first:MapSortItem rest:MapSortItemRest*
+  { return [first, ...rest] }
+
+MapSortItemRest = Space "and" Space item:MapSortItem
+  { return item }
+
+MapSortItem = "uniquely-map" / "map" / "sort"
+
+IndexProperties = first:IndexProperty rest:IndexPropertyRest*
+  { return [first, ...rest] }
+
+IndexPropertyRest = Space? "," Space? property:IndexProperty
+  { return property }
+
+IndexProperty = name:Identifier Space? options:IndexPropertyOptions?
+  { return {name, options} }
+
+IndexPropertyOptions = "(" Space? options:IndexPropertyInnerOptions Space? ")"
+  { return options }
+
+IndexPropertyInnerOptions = first:IndexPropertyOption rest:IndexPropertyOptionRest*
+  { return [first, ...rest] }
+
+IndexPropertyOptionRest = "," Space? option:IndexPropertyOption
+  { return option }
+
+IndexPropertyOption = "non-null" / "asc" / "desc" / "null-first" / "null-last"
+
+SubIndexes = "{" Space? subIndexes:InnerSubIndex* Space? "}"
+  { return subIndexes }
+
+InnerSubIndex = Space? subIndex:SubIndex
+  { return subIndex }
+
+SubIndex = name:Identifier Space? ":" Space? mapSort:MapSort Space "by" Space properties:IndexProperties Space? subIndexes:SubIndexes?
+  { return { type: "EntityIndex", name, mapSort, properties, subIndexes } }
 
 
 

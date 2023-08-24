@@ -25,7 +25,7 @@ export interface Entity {
   items: Array<EntityItem>
 }
 
-export type EntityItem = EntityProperty
+export type EntityItem = EntityIndex | EntityProperty
 
 export interface EntityProperty {
   type: "EntityProperty"
@@ -38,6 +38,28 @@ export interface EntityProperty {
 export type PropertyRequirement = "nullable" | "nonNullAssertion"
 
 export type PropertyOption = "computed"
+
+export interface EntityIndex {
+  type: "EntityIndex"
+  name: string
+  mapSort: Array<MapSort>
+  properties: Array<IndexProperty>
+  subindexes: Array<EntityIndex> | null
+}
+
+export type MapSort = "uniquely-map" | "map" | "sort"
+
+export interface IndexProperty {
+  name: string
+  options: Array<IndexPropertyOption> | null
+}
+
+export type IndexPropertyOption =
+  | "non-null"
+  | "asc"
+  | "desc"
+  | "null-first"
+  | "null-last"
 
 export type Type = PrimitiveType
 
