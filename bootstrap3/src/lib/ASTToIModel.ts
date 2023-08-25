@@ -482,12 +482,12 @@ export class ASTToIModel {
   }
 
   addEntityIndex(src: AST.EntityIndex, entity: IM.Entity) {
-    const fullName = `${entity.fullName}.${src.name}`
     const index = this.createIndex(src)
     this.addIndexProperties(src, index, entity)
-    this.addIndexSubindexes(src, index)
 
+    const fullName = `${entity.fullName}.${src.name}`
     const entityIndex = new IM.EntityIndex(src.name, fullName, index, entity)
+    this.addIndexSubindexes(src, entityIndex, entity)
     this.addEntityItem(entityIndex, entity)
   }
 
@@ -517,15 +517,31 @@ export class ASTToIModel {
     }
   }
 
-  addIndexSubindexes(src: AST.EntityIndex, index: IM.Index) {
+  addIndexSubindexes(
+    src: AST.EntityIndex,
+    parentIndex: IM.NamedIndex,
+    entity: IM.Entity
+  ) {
     // Add the subindexes
-    if (index instanceof IM.KeyedIndex) {
-      if (index.unique && src.subindexes != null && src.subindexes.length > 0) {
+    if (parentIndex.index instanceof IM.KeyedIndex) {
+      if (
+        parentIndex.index.unique &&
+        src.subindexes != null &&
+        src.subindexes.length > 0
+      ) {
         throw new Error(
           `Subindexes may not be specified for an index with the "unique" option`
         )
+      } else if (
+        !parentIndex.index.unique &&
+        (src.subindexes == null || src.subindexes.length === 0)
+      ) {
+        throw new Error(
+          `Subindexes must be specified for an index without the "unique" option`
+        )
+      } else {
+        this.addKeyedIndexSubindexes(src, parentIndex, entity)
       }
-      this.addKeyedIndexSubindexes(src, index)
     } else {
       if (src.subindexes != null && src.subindexes.length > 0) {
         throw new Error(
@@ -728,8 +744,37 @@ export class ASTToIModel {
     }
   }
 
-  addKeyedIndexSubindexes(src: AST.EntityIndex, index: IM.KeyedIndex) {
-    // FIXME - implement this
+  addKeyedIndexSubindexes(
+    src: AST.EntityIndex,
+    parentIndex: IM.NamedIndex,
+    entity: IM.Entity
+  ) {
+    if (src.subindexes != null) {
+      for (const subindex of src.subindexes) {
+        this.addKeyedIndexSubindex(subindex, parentIndex, entity)
+      }
+    }
+  }
+
+  addKeyedIndexSubindex(
+    src: AST.EntityIndex,
+    parentIndex: IM.NamedIndex,
+    entity: IM.Entity
+  ) {
+    const ix = parentIndex.index
+    if (!(ix instanceof IM.KeyedIndex)) {
+      throw new Error(`assertion failed - Index is not instanceof KeyedIndex`)
+    }
+    if (ix.subindexesByName.has(src.name)) {
+      throw new Error(`Subindex "${src.name}" defined multiple times`)
+    }
+    const index = this.createIndex(src)
+    this.addIndexProperties(src, index, entity)
+    const fullName = `${parentIndex.fullName}.${src.name}`
+    const subindex = new IM.SubIndex(src.name, fullName, index, parentIndex)
+    this.addIndexSubindexes(src, subindex, entity)
+    ix.subindexes.push(subindex)
+    ix.subindexesByName.set(subindex.name, subindex)
   }
 
   getIndexTypeOptions(src: AST.EntityIndex) {
