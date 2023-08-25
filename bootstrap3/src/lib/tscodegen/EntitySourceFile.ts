@@ -16,7 +16,8 @@ export class EntitySourceFile extends SourceFile {
           const nullableClause =
             property.requirement == "nullable" ? " | null" : ""
           const typeStr = this.generateType(property.type)
-          this.p(`${property.name}: ${typeStr}${nullableClause}`)
+          const readonlyStr = property.mutable ? "" : "readonly "
+          this.p(`${readonlyStr}${property.name}: ${typeStr}${nullableClause}`)
         }
       }
     )

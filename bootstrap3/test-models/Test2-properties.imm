@@ -1,9 +1,9 @@
 entity E1 {
   name: string
-  age: number
-  graduated: boolean
-  school?: string
-  shoeSize!: number
+  mut age: number
+  mut graduated: boolean
+  mut school?: string
+  mut shoeSize!: number
 }
 
 entity E2 extends E4 {

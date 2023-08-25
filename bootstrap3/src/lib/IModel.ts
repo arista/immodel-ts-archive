@@ -83,6 +83,7 @@ export class Property {
     public fullName: string,
     public declaringEntity: Entity,
     public type: Type,
+    public mutable: boolean,
     public requirement: PropertyRequirement,
     public computed: boolean
   ) {}

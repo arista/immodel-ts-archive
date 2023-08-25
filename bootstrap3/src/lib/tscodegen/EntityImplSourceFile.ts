@@ -74,7 +74,9 @@ export class EntityImplSourceFile extends SourceFile {
   generateProperty(property: IM.Property) {
     this.generatePropertyField(property)
     this.generatePropertyGetter(property)
-    this.generatePropertySetter(property)
+    if (property.mutable) {
+      this.generatePropertySetter(property)
+    }
   }
 
   generatePropertyField(property: IM.Property) {

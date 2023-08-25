@@ -34,8 +34,8 @@ EntityItemSpaced = item:EntityItem Space?
 
 EntityItem = EntityIndex / EntityProperty
 
-EntityProperty = name:Identifier Space? requirement:PropertyRequirement? Space? ":" Space? propertyType:Type Space? options:PropertyOptions?
-  { return { type: "EntityProperty", name, requirement, propertyType, options } }
+EntityProperty = preOptions:PropertyPreOptions? name:Identifier Space? requirement:PropertyRequirement? Space? ":" Space? propertyType:Type Space? options:PropertyOptions?
+  { return { type: "EntityProperty", name, requirement, propertyType, preOptions, options } }
 
 PropertyRequirement = Nullable / NonNullAssertion
 
@@ -44,6 +44,18 @@ Nullable = "?"
 
 NonNullAssertion = "!"
   { return "nonNullAssertion" }
+
+PropertyPreOptions = options:PropertyPreOptionsList Space
+  { return options }
+
+PropertyPreOptionsList = first:PropertyPreOption rest:PropertyPreOptionSpaced*
+  { return [first, ...rest] }
+
+PropertyPreOptionSpaced = Space option:PropertyPreOption
+  { return option }
+
+// FIXME - not yet implemented
+PropertyPreOption = "mut"
 
 PropertyOptions = "(" Space? options:PropertyOptionsList? Space? ")"
   { return options }

@@ -350,12 +350,19 @@ export class ASTToIModel {
     const fullName = `${entity.fullName}.${src.name}`
     const type = this.toPropertyType(src.propertyType)
     const requirement = this.toPropertyRequirement(src.requirement)
+    const {mutable} = this.toPropertyPreOptions(src.preOptions)
     const {computed} = this.toPropertyOptions(src.options)
+    if (requirement === "nonNullAssertion" && !mutable) {
+      throw new Error(
+        `A property specified with "!" must also be "mut", for example: "mut {propertyName}!: {propertyType}"`
+      )
+    }
     const property = new IM.Property(
       src.name,
       fullName,
       entity,
       type,
+      mutable,
       requirement,
       computed
     )
@@ -440,6 +447,30 @@ export class ASTToIModel {
           throw new Error(`Unexpected requirement`)
       }
     }
+  }
+
+  toPropertyPreOptions(src: Array<AST.PropertyPreOption> | null) {
+    let mutable = false
+    let mutableSpecified = false
+
+    if (src != null) {
+      for (const option of src) {
+        switch (option) {
+          case "mut":
+            if (mutableSpecified) {
+              throw new Error(`"mut" is specified multiple times`)
+            }
+            mutable = true
+            mutableSpecified = true
+            break
+          default:
+            const unexpected: never = option
+            throw new Error(`Unexpected option`)
+        }
+      }
+    }
+
+    return {mutable}
   }
 
   toPropertyOptions(src: Array<AST.PropertyOption> | null) {
