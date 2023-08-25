@@ -128,7 +128,7 @@ export class SubIndex extends NamedIndex {
 export class Index {}
 
 // Index that is just a Set of its Entities
-export class SetIndex extends Index {
+export class HashSetIndex extends Index {
   constructor() {
     super()
   }
@@ -192,7 +192,7 @@ export type NullSortOrder = "nullFirst" | "nullLast"
 export type SortDirection = "ascending" | "descending"
 
 // SortIndex implemented as a BTree
-export class BTreeSortIndex extends SortIndex {
+export class BTreeIndex extends SortIndex {
   constructor(public unique: boolean) {
     super(unique)
   }

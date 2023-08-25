@@ -35,6 +35,7 @@ export class ASTToIModel {
     this.addModelFileItems()
     this.createEntityHierarchy()
     this.addEntitiesProperties()
+    this.addEntitiesIndexes()
   }
 
   static run(src: AST.ModelFile): IM.Model {
@@ -339,16 +340,8 @@ export class ASTToIModel {
 
   addEntityProperties(src: AST.Entity, entity: IM.Entity) {
     for (const item of src.items) {
-      switch (item.type) {
-        case "EntityProperty":
-          this.addEntityProperty(item, entity)
-          break
-        case "EntityIndex":
-          this.addEntityIndex(item, entity)
-          break
-        default:
-          const unexpected: never = item
-          throw new Error(`Unexpected item.type`)
+      if (item.type === "EntityProperty") {
+        this.addEntityProperty(item, entity)
       }
     }
   }
@@ -382,6 +375,9 @@ export class ASTToIModel {
     if (item instanceof IM.Property) {
       entity.declaredProperties.push(item)
       entity.declaredPropertiesByName.set(item.name, item)
+    } else if (item instanceof IM.Index) {
+      entity.declaredIndexes.push(item)
+      entity.declaredIndexesByName.set(item.name, item)
     }
 
     // Add to the inherited items
@@ -470,7 +466,318 @@ export class ASTToIModel {
     return {computed}
   }
 
+  addEntitiesIndexes() {
+    for (const entity of this.entities) {
+      const src = notNull(this.entityAstsByEntity.get(entity))
+      this.addEntityIndexes(src, entity)
+    }
+  }
+
+  addEntityIndexes(src: AST.Entity, entity: IM.Entity) {
+    for (const item of src.items) {
+      if (item.type === "EntityIndex") {
+        this.addEntityIndex(item, entity)
+      }
+    }
+  }
+
   addEntityIndex(src: AST.EntityIndex, entity: IM.Entity) {
+    const fullName = `${entity.fullName}.${src.name}`
+    const index = this.createIndex(src)
+    this.addIndexProperties(src, index, entity)
+    this.addIndexSubindexes(src, index)
+
+    const entityIndex = new IM.EntityIndex(src.name, fullName, index, entity)
+    this.addEntityItem(entityIndex, entity)
+  }
+
+  addIndexProperties(src: AST.EntityIndex, index: IM.Index, entity: IM.Entity) {
+    if (index instanceof IM.MapIndex) {
+      const propertyResolver = this.toPropertyResolver(entity)
+      this.addMapIndexProperties(src, index, propertyResolver)
+    } else if (index instanceof IM.SortIndex) {
+      const propertyResolver = this.toPropertyResolver(entity)
+      this.addSortIndexProperties(src, index, propertyResolver)
+    } else {
+      if (src.properties != null && src.properties.length > 0) {
+        throw new Error(
+          `Properties may only be specified for HashMap, SortedList, or BTree`
+        )
+      }
+    }
+  }
+
+  toPropertyResolver(entity: IM.Entity): (name: string) => IM.Property {
+    return (name: string) => {
+      const property = entity.propertiesByName.get(name)
+      if (property == null) {
+        throw new Error(`Property "${name}" not found`)
+      }
+      return property
+    }
+  }
+
+  addIndexSubindexes(src: AST.EntityIndex, index: IM.Index) {
+    // Add the subindexes
+    if (index instanceof IM.KeyedIndex) {
+      if (index.unique && src.subindexes != null && src.subindexes.length > 0) {
+        throw new Error(
+          `Subindexes may not be specified for an index with the "unique" option`
+        )
+      }
+      this.addKeyedIndexSubindexes(src, index)
+    } else {
+      if (src.subindexes != null && src.subindexes.length > 0) {
+        throw new Error(
+          `Subindexes may only be specified for HashMap, SortedList, or BTree`
+        )
+      }
+    }
+  }
+
+  addMapIndexProperties(
+    src: AST.EntityIndex,
+    index: IM.MapIndex,
+    propertyResolver: (name: string) => IM.Property
+  ) {
+    if (src.properties == null || src.properties.length === 0) {
+      throw new Error(`A HashMap index must specify at least one property`)
+    }
+    for (const property of src.properties) {
+      this.addMapIndexProperty(property, index, propertyResolver)
+    }
+  }
+
+  addMapIndexProperty(
+    src: AST.IndexProperty,
+    index: IM.MapIndex,
+    propertyResolver: (name: string) => IM.Property
+  ) {
+    const {includeNull} = this.getMapIndexPropertyOptions(src.options)
+    const property = propertyResolver(src.name)
+    const indexProperty = new IM.MapIndexProperty(property, includeNull)
+    index.properties.push(indexProperty)
+  }
+
+  getMapIndexPropertyOptions(src: Array<AST.IndexPropertyOption> | null) {
+    let includeNull = false
+    let includeNullSpecified = false
+
+    if (src != null) {
+      for (const option of src) {
+        switch (option) {
+          case "include-null":
+            if (includeNullSpecified) {
+              throw new Error(
+                `Either "include-null" or "exclude-null" may only be specified once`
+              )
+            }
+            includeNull = true
+            includeNullSpecified = true
+            break
+          case "exclude-null":
+            if (includeNullSpecified) {
+              throw new Error(
+                `Either "include-null" or "exclude-null" may only be specified once`
+              )
+            }
+            includeNull = false
+            includeNullSpecified = true
+            break
+          case "asc":
+            throw new Error(`"asc" may not be specified for a HashMap index`)
+          case "desc":
+            throw new Error(`"desc" may not be specified for a HashMap index`)
+          case "null-first":
+            throw new Error(
+              `"null-first" may not be specified for a HashMap index`
+            )
+          case "null-last":
+            throw new Error(
+              `"null-last" may not be specified for a HashMap index`
+            )
+          default:
+            const unexpected: never = option
+            throw new Error(`Unexpected option ${option}`)
+        }
+      }
+    }
+
+    return {
+      includeNull,
+    }
+  }
+
+  addSortIndexProperties(
+    src: AST.EntityIndex,
+    index: IM.MapIndex,
+    propertyResolver: (name: string) => IM.Property
+  ) {
+    if (src.properties == null || src.properties.length === 0) {
+      throw new Error(
+        `A SortedList or BTree index must specify at least one property`
+      )
+    }
+    for (const property of src.properties) {
+      this.addSortIndexProperty(property, index, propertyResolver)
+    }
+  }
+
+  addSortIndexProperty(
+    src: AST.IndexProperty,
+    index: IM.MapIndex,
+    propertyResolver: (name: string) => IM.Property
+  ) {
+    const {includeNull, sortDirection, nullSortOrder} =
+      this.getSortIndexPropertyOptions(src.options)
+    const property = propertyResolver(src.name)
+    const indexProperty = new IM.SortIndexProperty(
+      property,
+      includeNull,
+      nullSortOrder,
+      sortDirection
+    )
+    index.properties.push(indexProperty)
+  }
+
+  getSortIndexPropertyOptions(src: Array<AST.IndexPropertyOption> | null) {
+    let includeNull = false
+    let includeNullSpecified = false
+    let sortDirection: IM.SortDirection = "ascending"
+    let sortDirectionSpecified = false
+    let nullSortOrder: IM.NullSortOrder = "nullLast"
+    let nullSortOrderSpecified = false
+
+    if (src != null) {
+      for (const option of src) {
+        switch (option) {
+          case "include-null":
+            if (includeNullSpecified) {
+              throw new Error(
+                `Either "include-null" or "exclude-null" may only be specified once`
+              )
+            }
+            includeNull = true
+            includeNullSpecified = true
+            break
+          case "exclude-null":
+            if (includeNullSpecified) {
+              throw new Error(
+                `Either "include-null" or "exclude-null" may only be specified once`
+              )
+            }
+            includeNull = false
+            includeNullSpecified = true
+            break
+          case "asc":
+            if (sortDirectionSpecified) {
+              throw new Error(
+                `Either "asc" or "desc" may only be specified once`
+              )
+            }
+            sortDirection = "ascending"
+            sortDirectionSpecified = true
+            break
+          case "desc":
+            if (sortDirectionSpecified) {
+              throw new Error(
+                `Either "asc" or "desc" may only be specified once`
+              )
+            }
+            sortDirection = "descending"
+            sortDirectionSpecified = true
+            break
+          case "null-first":
+            if (nullSortOrderSpecified) {
+              throw new Error(
+                `Either "null-first" or "null-last" may only be specified once`
+              )
+            }
+            nullSortOrder = "nullFirst"
+            nullSortOrderSpecified = true
+            break
+          case "null-last":
+            if (nullSortOrderSpecified) {
+              throw new Error(
+                `Either "null-first" or "null-last" may only be specified once`
+              )
+            }
+            nullSortOrder = "nullLast"
+            nullSortOrderSpecified = true
+            break
+          default:
+            const unexpected: never = option
+            throw new Error(`Unexpected option ${option}`)
+        }
+      }
+    }
+
+    if (nullSortOrderSpecified) {
+      if (includeNullSpecified && !includeNull) {
+        throw new Error(
+          `"exclude-null" may not be specified if "null-first" or "null-last" is specified`
+        )
+      }
+      includeNull = true
+    }
+
+    return {
+      includeNull,
+      sortDirection,
+      nullSortOrder,
+    }
+  }
+
+  addKeyedIndexSubindexes(src: AST.EntityIndex, index: IM.KeyedIndex) {
     // FIXME - implement this
+  }
+
+  getIndexTypeOptions(src: AST.EntityIndex) {
+    let unique = false
+    let uniqueSpecified = false
+
+    if (src.indexTypeOptions != null) {
+      for (const option of src.indexTypeOptions) {
+        switch (option) {
+          case "unique":
+            unique = true
+            uniqueSpecified = true
+            break
+          default:
+            const unexpected: never = option
+            throw new Error(`Unexpected option`)
+        }
+      }
+    }
+
+    return {
+      unique,
+      uniqueSpecified,
+    }
+  }
+
+  createIndex(src: AST.EntityIndex) {
+    const {unique, uniqueSpecified} = this.getIndexTypeOptions(src)
+
+    switch (src.indexType) {
+      case "HashSet":
+        if (uniqueSpecified) {
+          throw new Error(`HashSet may not specify the "unique" option`)
+        }
+        return new IM.HashSetIndex()
+        break
+      case "HashMap":
+        return new IM.HashMapIndex(unique)
+        break
+      case "SortedList":
+        return new IM.SortedListIndex(unique)
+        break
+      case "BTree":
+        return new IM.BTreeIndex(unique)
+        break
+      default:
+        const unexpected: never = src.indexType
+        throw new Error(`Unexpected indexType`)
+    }
   }
 }

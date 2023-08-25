@@ -58,8 +58,8 @@ PropertyOptionSpaced = "," Space? option:PropertyOption
 PropertyOption = "computed"
 
 
-EntityIndex = "index" Space name:Identifier Space? ":" Space? indexTypeName:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? subIndexes:SubIndexes?
-  { return { type: "EntityIndex", name, indexTypeName, indexTypeOptions, properties, subIndexes } }
+EntityIndex = "index" Space name:Identifier Space? ":" Space? indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? subIndexes:SubIndexes?
+  { return { type: "EntityIndex", name, indexType, indexTypeOptions, properties, subIndexes } }
 
 IndexType = type:IndexTypeName Space? options:IndexTypeOptions?
   { return { type, options } }
@@ -95,7 +95,7 @@ IndexPropertyInnerOptions = first:IndexPropertyOption rest:IndexPropertyOptionRe
 IndexPropertyOptionRest = "," Space? option:IndexPropertyOption
   { return option }
 
-IndexPropertyOption = "non-null" / "asc" / "desc" / "null-first" / "null-last"
+IndexPropertyOption = "include-null" / "exclude-null" / "asc" / "desc" / "null-first" / "null-last"
 
 SubIndexes = "{" Space? subIndexes:InnerSubIndex* Space? "}"
   { return subIndexes }
@@ -103,8 +103,8 @@ SubIndexes = "{" Space? subIndexes:InnerSubIndex* Space? "}"
 InnerSubIndex = Space? subIndex:SubIndex
   { return subIndex }
 
-SubIndex = name:Identifier Space? ":" Space? indexTypeName:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? subIndexes:SubIndexes?
-  { return { type: "EntityIndex", name, indexTypeName, indexTypeOptions, properties, subIndexes } }
+SubIndex = name:Identifier Space? ":" Space? indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? subIndexes:SubIndexes?
+  { return { type: "EntityIndex", name, indexType, indexTypeOptions, properties, subIndexes } }
 
 
 

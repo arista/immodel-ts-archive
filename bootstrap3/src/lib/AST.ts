@@ -44,7 +44,7 @@ export interface EntityIndex {
   name: string
   indexType: IndexType
   indexTypeOptions: Array<IndexTypeOption> | null
-  properties: Array<IndexProperty>
+  properties: Array<IndexProperty> | null
   subindexes: Array<EntityIndex> | null
 }
 
@@ -58,7 +58,8 @@ export interface IndexProperty {
 }
 
 export type IndexPropertyOption =
-  | "non-null"
+  | "include-null"
+  | "exclude-null"
   | "asc"
   | "desc"
   | "null-first"
