@@ -42,12 +42,15 @@ export type PropertyOption = "computed"
 export interface EntityIndex {
   type: "EntityIndex"
   name: string
-  mapSort: Array<MapSort>
+  indexType: IndexType
+  indexTypeOptions: Array<IndexTypeOption> | null
   properties: Array<IndexProperty>
   subindexes: Array<EntityIndex> | null
 }
 
-export type MapSort = "uniquely-map" | "map" | "sort"
+export type IndexType = "HashSet" | "HashMap" | "SortedList" | "BTree"
+
+export type IndexTypeOption = "unique"
 
 export interface IndexProperty {
   name: string

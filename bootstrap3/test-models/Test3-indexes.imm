@@ -3,15 +3,16 @@ entity E1 {
   age: number
   job: string
   
-  index i1: map by name
-  index i2a: sort by name
-  index i2b: map and sort by name
-  index i3: map and sort by name, age,job
-  index i4: map and sort by name(non-null), age(asc, null-first),job
-  index i5: map and sort by name {
-    byAge: map by age {
-      byJob: uniquely-map by job
+  index i1: HashMap by name
+  index i2a: SortedList by name
+  index i3: HashMap by name, age, job
+  index i4: BTree by name(non-null), age(asc, null-first),job
+  index i5: HashMap by name {
+    byAge: HashMap by age {
+      byJob: HashMap (unique)   by job
+      byAge: SortedList(unique) by job
     }
-    byJob: map by job
+    byJob: HashMap by job
   }
+  index i6: HashSet
 }

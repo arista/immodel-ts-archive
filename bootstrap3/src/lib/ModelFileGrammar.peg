@@ -58,18 +58,26 @@ PropertyOptionSpaced = "," Space? option:PropertyOption
 PropertyOption = "computed"
 
 
-EntityIndex = "index" Space name:Identifier Space? ":" Space? mapSort:MapSort Space "by" Space properties:IndexProperties Space? subIndexes:SubIndexes?
-  { return { type: "EntityIndex", name, mapSort, properties, subIndexes } }
+EntityIndex = "index" Space name:Identifier Space? ":" Space? indexTypeName:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? subIndexes:SubIndexes?
+  { return { type: "EntityIndex", name, indexTypeName, indexTypeOptions, properties, subIndexes } }
 
-MapSort = first:MapSortItem rest:MapSortItemRest*
+IndexType = type:IndexTypeName Space? options:IndexTypeOptions?
+  { return { type, options } }
+
+IndexTypeName = "HashSet" / "HashMap" / "SortedList" / "BTree"
+
+IndexTypeOptions = Space? "(" Space? options:IndexTypeOptionsList? Space? ")"
+  { return options }
+
+IndexTypeOptionsList = first:IndexTypeOption rest:IndexTypeOptionRest*
   { return [first, ...rest] }
 
-MapSortItemRest = Space "and" Space item:MapSortItem
-  { return item }
+IndexTypeOptionRest = Space option:IndexTypeOption
+  { return option }
 
-MapSortItem = "uniquely-map" / "map" / "sort"
+IndexTypeOption = "unique"
 
-IndexProperties = first:IndexProperty rest:IndexPropertyRest*
+IndexProperties = "by" Space first:IndexProperty rest:IndexPropertyRest*
   { return [first, ...rest] }
 
 IndexPropertyRest = Space? "," Space? property:IndexProperty
@@ -95,9 +103,8 @@ SubIndexes = "{" Space? subIndexes:InnerSubIndex* Space? "}"
 InnerSubIndex = Space? subIndex:SubIndex
   { return subIndex }
 
-SubIndex = name:Identifier Space? ":" Space? mapSort:MapSort Space "by" Space properties:IndexProperties Space? subIndexes:SubIndexes?
-  { return { type: "EntityIndex", name, mapSort, properties, subIndexes } }
-
+SubIndex = name:Identifier Space? ":" Space? indexTypeName:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? subIndexes:SubIndexes?
+  { return { type: "EntityIndex", name, indexTypeName, indexTypeOptions, properties, subIndexes } }
 
 
 

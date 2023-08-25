@@ -198,8 +198,8 @@ export class BTreeSortIndex extends SortIndex {
   }
 }
 
-// SortIndex implemented as a sorted Array
-export class ArraySortIndex extends SortIndex {
+// SortIndex implemented as a sorted list
+export class SortedListIndex extends SortIndex {
   constructor(public unique: boolean) {
     super(unique)
   }
