@@ -42,6 +42,11 @@ export class Entity {
   declaredProperties: Array<Property> = []
   declaredPropertiesByName = new Map<string, Property>()
 
+  indexes: Array<EntityIndex> = []
+  indexesByName = new Map<string, EntityIndex>()
+  declaredIndexes: Array<EntityIndex> = []
+  declaredIndexesByName = new Map<string, EntityIndex>()
+
   items: Array<EntityItem> = []
   itemsByName = new Map<string, EntityItem>()
   declaredItems: Array<EntityItem> = []
@@ -70,7 +75,7 @@ export class Entity {
   }
 }
 
-export type EntityItem = Property
+export type EntityItem = Property | EntityIndex
 
 export class Property {
   constructor(
@@ -84,6 +89,121 @@ export class Property {
 }
 
 export type PropertyRequirement = "nonNull" | "nullable" | "nonNullAssertion"
+
+// Superclass for indexes named in either an Entity or as a SubIndex
+// of another Index
+export class NamedIndex {
+  constructor(
+    public name: string,
+    public fullName: string,
+    public index: Index
+  ) {}
+}
+
+// An index declared directly on an Entity
+export class EntityIndex extends NamedIndex {
+  constructor(
+    public name: string,
+    public fullName: string,
+    public index: Index,
+    public declaringEntity: Entity
+  ) {
+    super(name, fullName, index)
+  }
+}
+
+// An index declared as a SubIndex of another Index
+export class SubIndex extends NamedIndex {
+  constructor(
+    public name: string,
+    public fullName: string,
+    public index: Index,
+    public parentIndex: Index
+  ) {
+    super(name, fullName, index)
+  }
+}
+
+// Superclass for indexes
+export class Index {}
+
+// Index that is just a Set of its Entities
+export class SetIndex extends Index {
+  constructor() {
+    super()
+  }
+}
+
+// Index that maps Entities by a key.  If declared as "unique", then
+// each key must map to exactly one Entity.  Otherwise, a key may map
+// to multiple Entities, and subindexes can be used to index the
+// collection of Entities associated with that key.
+export class KeyedIndex extends Index {
+  subindexes: Array<SubIndex> = []
+  subindexesByName = new Map<String, SubIndex>()
+
+  constructor(public unique: boolean) {
+    super()
+  }
+}
+
+// Index that only allows lookup by the key.  Iterating over the keys
+// yields an unspecified order
+export class MapIndex extends KeyedIndex {
+  properties: Array<MapIndexProperty> = []
+
+  constructor(public unique: boolean) {
+    super(unique)
+  }
+}
+
+export class MapIndexProperty {
+  constructor(public property: Property, public includeNull: boolean) {}
+}
+
+// A MapIndex implemented as a HashMap
+export class HashMapIndex extends MapIndex {
+  constructor(public unique: boolean) {
+    super(unique)
+  }
+}
+
+// Index that sorts its keys, and allows for the keys to be queried or
+// traversed based on that sorting
+export class SortIndex extends KeyedIndex {
+  properties: Array<SortIndexProperty> = []
+
+  constructor(public unique: boolean) {
+    super(unique)
+  }
+}
+
+export class SortIndexProperty {
+  constructor(
+    public property: Property,
+    public includeNull: boolean,
+    public nullSortOrder: NullSortOrder,
+    public sortDirection: SortDirection
+  ) {}
+}
+
+export type NullSortOrder = "nullFirst" | "nullLast"
+
+export type SortDirection = "ascending" | "descending"
+
+// SortIndex implemented as a BTree
+export class BTreeSortIndex extends SortIndex {
+  constructor(public unique: boolean) {
+    super(unique)
+  }
+}
+
+// SortIndex implemented as a sorted Array
+export class ArraySortIndex extends SortIndex {
+  constructor(public unique: boolean) {
+    super(unique)
+  }
+}
 
 export class Type {}
 
