@@ -51,8 +51,8 @@ export class ComputedValue<T> {
   isComputing = false
   isComputed = false
   value!: T
-  valueSupplier:ValueSupplier | null = null
-  
+  valueSupplier: ValueSupplier | null = null
+
   constructor(
     public dependencyTracker: DependencyTracker,
     public computeValueFunc: () => T

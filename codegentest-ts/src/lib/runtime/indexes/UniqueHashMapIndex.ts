@@ -1,0 +1,63 @@
+import {MutableIndex} from "./MutableIndex"
+
+// A HashMap index in which a key can map to at most one Entity
+export abstract class UniqueHashMapIndex<E, K> implements MutableIndex<E, K> {
+  count = 0
+  entries = new Map<K, HashMapEntry<E, K>>()
+
+  addEntity(entity: E, key: K): number {
+    const val = this.entries.get(key)
+    // If there is no entry with that key, add a new one
+    if (val == null) {
+      const newVal = new HashMapEntry(key, entity)
+      this.entries.set(key, newVal)
+      this.count++
+      return 1
+    }
+    // If there is an entry with that key, and it already holds the
+    // entity, that is unexpected
+    else if (val.value === entity) {
+      throw new Error(`Assertion failed: entity has already been added`)
+    }
+    // If there is an entry with that key, but it holds a different
+    // entity, then error
+    else {
+      throw new Error(`Uniqueness constraint violated`)
+    }
+  }
+
+  removeEntity(entity: E, key: K): number {
+    const val = this.entries.get(key)
+    if (val != null && val.value === entity) {
+      this.entries.delete(key)
+      this.count--
+      return -1
+    } else {
+      throw new Error(`Assertion failed: entity has not been added`)
+    }
+  }
+
+  entityKeyChanged(
+    entity: E,
+    oldKey: K,
+    oldShouldBeIndexed: boolean,
+    newKey: K,
+    newShouldBeIndexed: boolean
+  ): number {
+    let ret = 0
+    if (oldShouldBeIndexed) {
+      ret += this.removeEntity(entity, oldKey)
+    }
+    if (newShouldBeIndexed) {
+      ret += this.addEntity(entity, newKey)
+    }
+    return ret
+  }
+
+  abstract shouldBeIndexed(entity: E): boolean
+  abstract toKey(entity: E): K
+}
+
+class HashMapEntry<E, K> {
+  constructor(public key: K, public value: E | null) {}
+}
