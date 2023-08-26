@@ -64,11 +64,12 @@ export class ComputedValue<T> {
         this.computeValue()
       )
     }
-    if (this.dependencyTracker.isCurrentlyComputingValue) {
+    const computingValue = this.dependencyTracker.currentlyComputingValue
+    if (computingValue != null) {
       if (this.valueSupplier == null) {
         this.valueSupplier = new ValueSupplier()
-        this.valueSupplier.addComputedValue(this)
       }
+      this.valueSupplier.addComputedValue(computingValue)
     }
     return this.value
   }
