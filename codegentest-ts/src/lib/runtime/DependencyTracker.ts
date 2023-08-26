@@ -48,7 +48,7 @@ export class ValueSupplier {
 }
 
 export interface ValueSupplierAccessors<E> {
-  getter: (e:E)=>ValueSupplier
+  getter: (e:E)=>ValueSupplier|null
   setter: (e:E, v:ValueSupplier)=>void
 }
 
@@ -66,6 +66,13 @@ function updateValueSupplier<E>(accessors: ValueSupplierAccessors<E>, e: E, depe
         newValueSupplier.addComputedValue(currentlyComputingValue)
       }
     }
+  }
+}
+
+function notifyValueSupplier<E>(accessors: ValueSupplierAccessors<E>, e: E) {
+  const valueSupplier = accessors.getter(e)
+  if (valueSupplier != null) {
+    valueSupplier.notifyValueChanged()
   }
 }
 
