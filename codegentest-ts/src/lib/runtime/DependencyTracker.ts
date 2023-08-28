@@ -52,7 +52,7 @@ export interface ValueSupplierAccessors<E> {
   setter: (e:E, v:ValueSupplier)=>void
 }
 
-function updateValueSupplier<E>(accessors: ValueSupplierAccessors<E>, e: E, dependencyTracker: DependencyTracker|null) {
+export function updateValueSupplier<E>(accessors: ValueSupplierAccessors<E>, e: E, dependencyTracker: DependencyTracker|null) {
   if (dependencyTracker != null) {
     const currentlyComputingValue = dependencyTracker.currentlyComputingValue
     if (currentlyComputingValue != null) {
@@ -69,7 +69,7 @@ function updateValueSupplier<E>(accessors: ValueSupplierAccessors<E>, e: E, depe
   }
 }
 
-function notifyValueSupplier<E>(accessors: ValueSupplierAccessors<E>, e: E) {
+export function notifyValueSupplier<E>(accessors: ValueSupplierAccessors<E>, e: E) {
   const valueSupplier = accessors.getter(e)
   if (valueSupplier != null) {
     valueSupplier.notifyValueChanged()

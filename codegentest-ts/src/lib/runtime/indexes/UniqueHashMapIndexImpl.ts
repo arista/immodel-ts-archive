@@ -1,14 +1,15 @@
-import {MutableIndex} from "./MutableIndex"
-import {DependencyTracker, ValueSupplier, ComputedValue} from "../DependencyTracker"
+import {IndexImpl} from "./IndexImpl"
+import * as dt from "../DependencyTracker"
 
 // A HashMap index in which a key can map to at most one Entity
-export abstract class UniqueHashMapIndex<E, K> implements MutableIndex<E, K> {
+export abstract class UniqueHashMapIndexImpl<E, K> extends IndexImpl<E> {
   _count = 0
   entries = new Map<K, HashMapEntry<E, K>>()
 
-  countValueSupplier: ValueSupplier|null = null
+  countValueSupplier: dt.ValueSupplier|null = null
 
-  constructor(public dependencyTracker: DependencyTracker) {
+  constructor(dependencyTracker: dt.DependencyTracker) {
+    super(dependencyTracker)
   }
 
   addEntity(entity: E, key: K): number {
@@ -58,24 +59,6 @@ export abstract class UniqueHashMapIndex<E, K> implements MutableIndex<E, K> {
       ret += this.addEntity(entity, newKey)
     }
     return ret
-  }
-
-  adjustCount(amount: number) {
-    this._count += amount
-    if (this.countValueSupplier != null) {
-      this.countValueSupplier.notifyValueChanged()
-    }
-  }
-
-  get count() {
-    const computingValue = this.dependencyTracker.currentlyComputingValue
-    if (computingValue != null) {
-      if (this.countValueSupplier == null) {
-        this.countValueSupplier = new ValueSupplier()
-      }
-      this.countValueSupplier.addComputedValue(computingValue)
-    }
-    return this._count
   }
 
   abstract shouldBeIndexed(entity: E): boolean

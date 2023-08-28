@@ -1,2 +1,2 @@
-export {HashMapIndex} from "./HashMapIndex"
-export {UniqueHashMapIndex} from "./UniqueHashMapIndex"
+export {IndexImpl} from "./IndexImpl"
+export {UniqueHashMapIndexImpl} from "./UniqueHashMapIndexImpl"

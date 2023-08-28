@@ -16,7 +16,7 @@ export class Filenames {
   }
 
   static entities(entity: IM.Entity) {
-    return `types/entities/${this.entityPrefix(entity)}Entities.ts`
+    return `types/entities/${this.entityPrefix(entity)}/Entities.ts`
   }
 
   static domain(domain: IM.Domain) {
@@ -64,7 +64,7 @@ export class Filenames {
   }
 
   static entitiesImpl(entity: IM.Entity) {
-    return `impl/entities/${this.entityPrefix(entity)}EntitiesImpl.ts`
+    return `impl/entities/${this.entityPrefix(entity)}/EntitiesImpl.ts`
   }
 
   static domainImpl(domain: IM.Domain) {
@@ -75,5 +75,11 @@ export class Filenames {
     } else {
       throw new Error(`Unexpected domain type`)
     }
+  }
+
+  static entityIndexImpl(entity: IM.Entity, index: IM.NamedIndex) {
+    const entityPrefix = this.entityPrefix(entity)
+    const indexPath = index.indexPathName.split(".").join("/")
+    return `impl/entities/${entityPrefix}/indexes/${indexPath}Impl.ts`
   }
 }

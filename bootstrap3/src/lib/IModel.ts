@@ -93,12 +93,14 @@ export type PropertyRequirement = "nonNull" | "nullable" | "nonNullAssertion"
 
 // Superclass for indexes named in either an Entity or as a SubIndex
 // of another Index
-export class NamedIndex {
+export abstract class NamedIndex {
   constructor(
     public name: string,
     public fullName: string,
     public index: Index
   ) {}
+
+  abstract get indexPathName(): string
 }
 
 // An index declared directly on an Entity
@@ -111,6 +113,10 @@ export class EntityIndex extends NamedIndex {
   ) {
     super(name, fullName, index)
   }
+
+  get indexPathName() {
+    return this.name
+  }
 }
 
 // An index declared as a SubIndex of another Index
@@ -119,9 +125,13 @@ export class SubIndex extends NamedIndex {
     public name: string,
     public fullName: string,
     public index: Index,
-    public parentIndex: Index
+    public parentIndex: NamedIndex
   ) {
     super(name, fullName, index)
+  }
+
+  get indexPathName() {
+    return `${this.parentIndex.indexPathName}.${this.name}`
   }
 }
 

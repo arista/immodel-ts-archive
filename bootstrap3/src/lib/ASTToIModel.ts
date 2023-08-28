@@ -382,7 +382,7 @@ export class ASTToIModel {
     if (item instanceof IM.Property) {
       entity.declaredProperties.push(item)
       entity.declaredPropertiesByName.set(item.name, item)
-    } else if (item instanceof IM.Index) {
+    } else if (item instanceof IM.EntityIndex) {
       entity.declaredIndexes.push(item)
       entity.declaredIndexesByName.set(item.name, item)
     }
@@ -406,6 +406,9 @@ export class ASTToIModel {
     if (item instanceof IM.Property) {
       entity.properties.push(item)
       entity.propertiesByName.set(item.name, item)
+    } else if (item instanceof IM.EntityIndex) {
+      entity.indexes.push(item)
+      entity.indexesByName.set(item.name, item)
     }
   }
 

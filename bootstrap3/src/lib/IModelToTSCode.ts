@@ -49,9 +49,26 @@ export class IModelToTSCode {
     for (const entity of this.model.entities) {
       this.sourceFiles.push(new cg.EntityImplSourceFile(entity))
       this.sourceFiles.push(new cg.EntitiesImplSourceFile(entity))
+      this.createEntityIndexImplSourceFiles(entity)
     }
     for (const domain of this.model.domains) {
       this.sourceFiles.push(new cg.DomainImplSourceFile(domain))
+    }
+  }
+
+  createEntityIndexImplSourceFiles(entity: IM.Entity) {
+    for (const index of entity.indexes) {
+      this.createEntityIndexImplSourceFile(entity, index)
+    }
+  }
+
+  createEntityIndexImplSourceFile(entity: IM.Entity, index: IM.NamedIndex) {
+    console.log(`*** createEntityIndexImplSourceFile: ${index.fullName}`)
+    this.sourceFiles.push(new cg.EntityIndexImplSourceFile(entity, index))
+    if (index.index instanceof IM.KeyedIndex) {
+      for (const subindex of index.index.subindexes) {
+        this.createEntityIndexImplSourceFile(entity, subindex)
+      }
     }
   }
 
