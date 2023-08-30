@@ -5,6 +5,8 @@ import {Codegen} from "minicodegen"
 export class SourceFileImports {
   fileImportsByFilename = new Map<string, FileImports>()
   fileImports: Array<FileImports> = []
+  externalImportsBySource = new Map<string, ExternalImports>()
+  externalImports: Array<ExternalImports> = []
   names = new Names()
 
   constructor(public baseFilename: string) {}
@@ -39,48 +41,123 @@ export class SourceFileImports {
     }
   }
 
+  importFromExternal(
+    source: string,
+    exportedName: string,
+    importedName: string = exportedName
+  ) {
+    const externalImports = this.getExternalImports(source)
+    return externalImports.importName(exportedName, importedName, this.names)
+  }
+
+  importAllFromExternal(source: string, importedName: string) {
+    const externalImports = this.getExternalImports(source)
+    return externalImports.importAll(importedName, this.names)
+  }
+
+  getExternalImports(source: string): ExternalImports {
+    const existing = this.externalImportsBySource.get(source)
+    if (existing != null) {
+      return existing
+    } else {
+      const externalImports = new ExternalImports(source)
+      this.externalImportsBySource.set(source, externalImports)
+      this.externalImports.push(externalImports)
+      return externalImports
+    }
+  }
+
   generateImports(cg: Codegen) {
     let hasImport = false
-    const compareFn = (i1: FileImports, i2: FileImports): number => {
-      const ri1 = relativizeFilename(this.baseFilename, i1.filename)
-      const ri2 = relativizeFilename(this.baseFilename, i2.filename)
-      return ri1 < ri2 ? -1 : ri1 > ri2 ? 1 : 0
-    }
-    const sortedFileImports = this.fileImports.sort(compareFn)
-    for (const fileImport of sortedFileImports) {
-      const rname = removeExtension(
-        relativizeFilename(this.baseFilename, fileImport.filename)
-      )
-      if (fileImport.fileAllImport != null) {
-        const im = fileImport.fileAllImport
-        cg.println(`import * as ${im.importedName} from "${rname}"`)
-        hasImport = true
+
+    // Do the external imports
+    {
+      const compareFn = (i1: ExternalImports, i2: ExternalImports): number => {
+        const ri1 = i1.source
+        const ri2 = i2.source
+        return ri1 < ri2 ? -1 : ri1 > ri2 ? 1 : 0
       }
-      if (fileImport.fileImports.length == 1) {
-        const im = fileImport.fileImports[0]
-        if (im.exportedName === im.importedName) {
-          cg.println(`import {${im.exportedName}} from "${rname}"`)
-          hasImport = true
-        } else {
-          cg.println(
-            `import {${im.exportedName} as ${im.importedName}} from "${rname}"`
-          )
+      const sortedExternalImports = this.externalImports.sort(compareFn)
+      for (const externalImport of sortedExternalImports) {
+        const rname = externalImport.source
+        if (externalImport.externalAllImport != null) {
+          const im = externalImport.externalAllImport
+          cg.println(`import * as ${im.importedName} from "${rname}"`)
           hasImport = true
         }
-      } else if (fileImport.fileImports.length > 1) {
-        cg.block(`import {`, `} from "${rname}"`, () => {
-          for (let i = 0; i < fileImport.fileImports.length; i++) {
-            const comma = i == fileImport.fileImports.length - 1 ? "" : ","
-            const im = fileImport.fileImports[i]
-            if (im.exportedName === im.importedName) {
-              cg.println(`${im.exportedName}${comma}`)
-              hasImport = true
-            } else {
-              cg.println(`${im.exportedName} as ${im.importedName}${comma}`)
-              hasImport = true
-            }
+        if (externalImport.externalImports.length == 1) {
+          const im = externalImport.externalImports[0]
+          if (im.exportedName === im.importedName) {
+            cg.println(`import {${im.exportedName}} from "${rname}"`)
+            hasImport = true
+          } else {
+            cg.println(
+              `import {${im.exportedName} as ${im.importedName}} from "${rname}"`
+            )
+            hasImport = true
           }
-        })
+        } else if (externalImport.externalImports.length > 1) {
+          cg.block(`import {`, `} from "${rname}"`, () => {
+            for (let i = 0; i < externalImport.externalImports.length; i++) {
+              const comma =
+                i == externalImport.externalImports.length - 1 ? "" : ","
+              const im = externalImport.externalImports[i]
+              if (im.exportedName === im.importedName) {
+                cg.println(`${im.exportedName}${comma}`)
+                hasImport = true
+              } else {
+                cg.println(`${im.exportedName} as ${im.importedName}${comma}`)
+                hasImport = true
+              }
+            }
+          })
+        }
+      }
+    }
+
+    // Do the file imports
+    {
+      const compareFn = (i1: FileImports, i2: FileImports): number => {
+        const ri1 = relativizeFilename(this.baseFilename, i1.filename)
+        const ri2 = relativizeFilename(this.baseFilename, i2.filename)
+        return ri1 < ri2 ? -1 : ri1 > ri2 ? 1 : 0
+      }
+      const sortedFileImports = this.fileImports.sort(compareFn)
+      for (const fileImport of sortedFileImports) {
+        const rname = removeExtension(
+          relativizeFilename(this.baseFilename, fileImport.filename)
+        )
+        if (fileImport.fileAllImport != null) {
+          const im = fileImport.fileAllImport
+          cg.println(`import * as ${im.importedName} from "${rname}"`)
+          hasImport = true
+        }
+        if (fileImport.fileImports.length == 1) {
+          const im = fileImport.fileImports[0]
+          if (im.exportedName === im.importedName) {
+            cg.println(`import {${im.exportedName}} from "${rname}"`)
+            hasImport = true
+          } else {
+            cg.println(
+              `import {${im.exportedName} as ${im.importedName}} from "${rname}"`
+            )
+            hasImport = true
+          }
+        } else if (fileImport.fileImports.length > 1) {
+          cg.block(`import {`, `} from "${rname}"`, () => {
+            for (let i = 0; i < fileImport.fileImports.length; i++) {
+              const comma = i == fileImport.fileImports.length - 1 ? "" : ","
+              const im = fileImport.fileImports[i]
+              if (im.exportedName === im.importedName) {
+                cg.println(`${im.exportedName}${comma}`)
+                hasImport = true
+              } else {
+                cg.println(`${im.exportedName} as ${im.importedName}${comma}`)
+                hasImport = true
+              }
+            }
+          })
+        }
       }
     }
     if (hasImport) {
@@ -125,6 +202,45 @@ class FileImport {
 }
 
 class FileAllImport {
+  constructor(public importedName: string) {}
+}
+
+class ExternalImports {
+  externalImportsByExportedName = new Map<string, ExternalImport>()
+  externalImports: Array<ExternalImport> = []
+  externalAllImport: ExternalAllImport | null = null
+
+  constructor(public source: string) {}
+
+  importName(exportedName: string, importedName: string, names: Names): string {
+    const existing = this.externalImportsByExportedName.get(exportedName)
+    if (existing != null) {
+      return existing.importedName
+    } else {
+      const name = names.addName(importedName)
+      const externalImport = new ExternalImport(exportedName, name)
+      this.externalImportsByExportedName.set(exportedName, externalImport)
+      this.externalImports.push(externalImport)
+      return externalImport.importedName
+    }
+  }
+
+  importAll(importedName: string, names: Names): string {
+    if (this.externalAllImport != null) {
+      return this.externalAllImport.importedName
+    } else {
+      const name = names.addName(importedName)
+      this.externalAllImport = new ExternalAllImport(name)
+      return this.externalAllImport.importedName
+    }
+  }
+}
+
+class ExternalImport {
+  constructor(public exportedName: string, public importedName: string) {}
+}
+
+class ExternalAllImport {
   constructor(public importedName: string) {}
 }
 

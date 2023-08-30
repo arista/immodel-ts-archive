@@ -62,6 +62,22 @@ export abstract class SourceFile {
     return removeExtension(relativizeFilename(this.filename, filename))
   }
 
+  importFromExternal(
+    source: string,
+    exportedName: string,
+    importedName: string = exportedName
+  ) {
+    return this.imports.importFromExternal(source, exportedName, importedName)
+  }
+
+  importAllFromExternal(source: string, importedName: string) {
+    return this.imports.importAllFromExternal(source, importedName)
+  }
+
+  get IRTImport() {
+    return this.importAllFromExternal("@lib/runtime/index", "IRT")
+  }
+
   generateType(type: IM.Type): string {
     if (type instanceof IM.NumberType) {
       return "number"

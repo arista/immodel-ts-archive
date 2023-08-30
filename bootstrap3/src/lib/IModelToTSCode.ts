@@ -63,7 +63,6 @@ export class IModelToTSCode {
   }
 
   createEntityIndexImplSourceFile(entity: IM.Entity, index: IM.NamedIndex) {
-    console.log(`*** createEntityIndexImplSourceFile: ${index.fullName}`)
     this.sourceFiles.push(new cg.EntityIndexImplSourceFile(entity, index))
     if (index.index instanceof IM.KeyedIndex) {
       for (const subindex of index.index.subindexes) {

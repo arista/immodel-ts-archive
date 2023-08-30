@@ -11,6 +11,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
   }
 
   doGenerate() {
+    const irt = this.IRTImport
     this.b(`export class ${this.index.name}Impl {`, `}`, () => {})
   }
 }
