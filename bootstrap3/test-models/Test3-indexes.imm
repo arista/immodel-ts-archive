@@ -1,5 +1,5 @@
 entity E1 {
-  name: string
+  name?: string
   age: number
   job: string
   

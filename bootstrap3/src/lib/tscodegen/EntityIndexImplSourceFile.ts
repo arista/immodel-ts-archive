@@ -3,15 +3,183 @@ import {Filenames} from "./Filenames"
 import * as IM from "../IModel"
 
 export class EntityIndexImplSourceFile extends SourceFile {
-  constructor(public entity: IM.Entity, public index: IM.NamedIndex) {
+  entityName: string
+
+  constructor(public entity: IM.Entity, public namedIndex: IM.NamedIndex) {
     super(
       "EntityIndexImplSourceFile.ts",
-      Filenames.entityIndexImpl(entity, index)
+      Filenames.entityIndexImpl(entity, namedIndex)
+    )
+    this.entityName = this.importFrom(
+      Filenames.entityImpl(entity),
+      `${entity.name}Impl`
     )
   }
 
   doGenerate() {
     const irt = this.IRTImport
-    this.b(`export class ${this.index.name}Impl {`, `}`, () => {})
+    this.b(`export class ${this.namedIndex.name}Impl {`, `}`, () => {})
+    this.p()
+    this.generateShouldInclude(this.namedIndex.index)
+    this.p()
+    if (this.namedIndex.index instanceof IM.KeyedIndex) {
+      this.generateKey(this.namedIndex.index)
+    }
+  }
+
+  generateShouldInclude(index: IM.Index) {
+    this.b(
+      `export function shouldInclude(entity: ${this.entityName}): boolean {`,
+      `}`,
+      () => {
+        if (index instanceof IM.KeyedIndex) {
+          for (const p of index.keyProperties) {
+            const {property, includeNull} = p
+            if (property.requirement == "nullable" && !includeNull) {
+              this.p(
+                `if (${this.propertyValue(property)} == null) return false`
+              )
+            }
+          }
+          this.p(`return true`)
+        } else {
+          this.p(`return true`)
+        }
+      }
+    )
+  }
+
+  generateKey(index: IM.KeyedIndex) {
+    if (index.unique) {
+      this.generateUniqueKey(index)
+    } else {
+      this.generateManyKey(index)
+    }
+  }
+
+  generateUniqueKey(index: IM.KeyedIndex) {
+    this.generateIndexKey(index)
+    this.p()
+    this.p(`export type Key = IndexKey`)
+    this.p()
+    this.b(
+      `export function toKey(entity: ${this.entityName}): Key {`,
+      `}`,
+      () => {
+        this.p(`return toIndexKey(entity)`)
+      }
+    )
+  }
+
+  generateManyKey(index: IM.KeyedIndex) {
+    this.generateIndexKey(index)
+    this.p()
+    this.b(`export interface SubindexKeys {`, `}`, () => {
+      for (const subindex of index.subindexes) {
+        if (subindex.index instanceof IM.KeyedIndex) {
+          const subindexFile = Filenames.entityIndexImpl(this.entity, subindex)
+          const subindexKeyName = this.importFrom(
+            subindexFile,
+            `Key`,
+            `${subindex.name}Key`
+          )
+          this.p(`${subindex.name}: ${subindexKeyName}`)
+        }
+      }
+    })
+    this.p()
+    this.b(
+      `function toSubindexKeys(entity: ${this.entityName}): SubindexKeys {`,
+      `}`,
+      () => {
+        this.b(`return {`, `}`, () => {
+          for (const subindex of index.subindexes) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              const subindexFile = Filenames.entityIndexImpl(
+                this.entity,
+                subindex
+              )
+              const toSubindexKeyName = this.importFrom(
+                subindexFile,
+                `toKey`,
+                `${subindex.name}toKey`
+              )
+              this.p(`${subindex.name}: ${toSubindexKeyName}(entity),`)
+            }
+          }
+        })
+      }
+    )
+    this.p()
+    this.b(`export interface Key {`, `}`, () => {
+      this.p(`indexKey: IndexKey`)
+      this.p(`subindexKeys: SubindexKeys`)
+    })
+    this.p()
+    this.b(
+      `export function toKey(entity: ${this.entityName}): Key {`,
+      `}`,
+      () => {
+        this.b(`return {`, `}`, () => {
+          this.p(`indexKey: toIndexKey(entity),`)
+          this.p(`subindexKeys: toSubindexKeys(entity),`)
+        })
+      }
+    )
+  }
+
+  generateIndexKey(index: IM.KeyedIndex) {
+    const keyProperties = index.keyProperties
+    if (keyProperties.length === 1) {
+      const p = keyProperties[0]
+      this.p(`export type IndexKey = ${this.keyPropertyType(p)}`)
+      this.p()
+      this.b(
+        `function toIndexKey(entity: ${this.entityName}): IndexKey {`,
+        `}`,
+        () => {
+          this.p(`return ${this.keyPropertyValue(p)}`)
+        }
+      )
+    } else {
+      this.b(`export interface IndexKey {`, `}`, () => {
+        for (const p of keyProperties) {
+          this.p(`${p.property.name}: ${this.keyPropertyType(p)}`)
+        }
+      })
+      this.p()
+      this.b(
+        `function toIndexKey(entity: ${this.entityName}): IndexKey {`,
+        `}`,
+        () => {
+          this.b(`return {`, `}`, () => {
+            for (const p of keyProperties) {
+              this.p(`${p.property.name}: ${this.keyPropertyValue(p)},`)
+            }
+          })
+        }
+      )
+    }
+  }
+
+  keyPropertyType(keyProperty: IM.KeyProperty) {
+    const {property, includeNull} = keyProperty
+    const nullable = property.requirement == "nullable" && includeNull
+    return `${this.generateType(property.type)}${nullable ? ` | null` : ``}`
+  }
+
+  keyPropertyValue(keyProperty: IM.KeyProperty) {
+    const irt = this.IRTImport
+    const {property, includeNull} = keyProperty
+    if (property.requirement == "nullable" && !includeNull) {
+      return `${irt}.assertNonNull(${this.propertyValue(property)})`
+    } else {
+      return `${this.propertyValue(property)}`
+    }
+  }
+
+  propertyValue(property: IM.Property) {
+    // FIXME - should this be getting the property value through the getter, or going directly to the value?
+    return `entity.${property.name}`
   }
 }

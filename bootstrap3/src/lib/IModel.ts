@@ -136,7 +136,7 @@ export class SubIndex extends NamedIndex {
 }
 
 // Superclass for indexes
-export class Index {}
+export abstract class Index {}
 
 // Index that is just a Set of its Entities
 export class HashSetIndex extends Index {
@@ -149,22 +149,33 @@ export class HashSetIndex extends Index {
 // each key must map to exactly one Entity.  Otherwise, a key may map
 // to multiple Entities, and subindexes can be used to index the
 // collection of Entities associated with that key.
-export class KeyedIndex extends Index {
+export abstract class KeyedIndex extends Index {
   subindexes: Array<SubIndex> = []
   subindexesByName = new Map<String, SubIndex>()
 
   constructor(public unique: boolean) {
     super()
   }
+
+  abstract get keyProperties(): Array<KeyProperty>
+}
+
+export interface KeyProperty {
+  property: Property
+  includeNull: boolean
 }
 
 // Index that only allows lookup by the key.  Iterating over the keys
 // yields an unspecified order
-export class MapIndex extends KeyedIndex {
+export abstract class MapIndex extends KeyedIndex {
   properties: Array<MapIndexProperty> = []
 
   constructor(public unique: boolean) {
     super(unique)
+  }
+
+  get keyProperties(): Array<KeyProperty> {
+    return this.properties
   }
 }
 
@@ -181,11 +192,15 @@ export class HashMapIndex extends MapIndex {
 
 // Index that sorts its keys, and allows for the keys to be queried or
 // traversed based on that sorting
-export class SortIndex extends KeyedIndex {
+export abstract class SortIndex extends KeyedIndex {
   properties: Array<SortIndexProperty> = []
 
   constructor(public unique: boolean) {
     super(unique)
+  }
+
+  get keyProperties(): Array<KeyProperty> {
+    return this.properties
   }
 }
 

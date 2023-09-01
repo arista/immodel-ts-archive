@@ -3,7 +3,7 @@ import * as dt from "../DependencyTracker"
 
 // A HashMap index in which a key can map to at most one Entity
 export abstract class UniqueHashMapIndexImpl<E, K> extends KeyedIndexImpl<E,K> {
-  entries = new Map<K, HashMapEntry<E, K>>()
+  entries = new Map<K, Entry<E, K>>()
 
   constructor(dependencyTracker: dt.DependencyTracker) {
     super(dependencyTracker)
