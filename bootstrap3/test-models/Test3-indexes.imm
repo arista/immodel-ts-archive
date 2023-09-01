@@ -1,7 +1,7 @@
 entity E1 {
-  name?: string
-  age: number
-  job: string
+  mut name?: string
+  mut age: number
+  mut job: string
   
   index i1: HashMap by name {
     set: HashSet

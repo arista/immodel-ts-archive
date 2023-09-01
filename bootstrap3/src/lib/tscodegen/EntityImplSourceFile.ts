@@ -112,6 +112,10 @@ export class EntityImplSourceFile extends SourceFile {
       `set ${property.name}(value: ${typeStr}${nullableClause}) {`,
       `}`,
       () => {
+        // FIXME - implement indexes
+        for (const index of property.indexes) {
+          this.p(`// index ${index.fullName}`)
+        }
         // FIXME - immplement this for real
         this.p(`this._${property.name} = value`)
       }

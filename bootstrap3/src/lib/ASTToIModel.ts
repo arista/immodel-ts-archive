@@ -36,6 +36,7 @@ export class ASTToIModel {
     this.createEntityHierarchy()
     this.addEntitiesProperties()
     this.addEntitiesIndexes()
+    this.assignIndexesToProperties()
   }
 
   static run(src: AST.ModelFile): IM.Model {
@@ -857,6 +858,32 @@ export class ASTToIModel {
       default:
         const unexpected: never = src.indexType
         throw new Error(`Unexpected indexType`)
+    }
+  }
+
+  assignIndexesToProperties() {
+    for (const entity of this.entities) {
+      for (const index of entity.declaredIndexes) {
+        this.assignIndexToProperties(index, index.index)
+      }
+    }
+  }
+
+  assignIndexToProperties(entityIndex: IM.EntityIndex, index: IM.Index) {
+    if (index instanceof IM.KeyedIndex) {
+      for (const {property} of index.keyProperties) {
+        this.assignIndexToProperty(entityIndex, property)
+      }
+      for (const subindex of index.subindexes) {
+        this.assignIndexToProperties(entityIndex, subindex.index)
+      }
+    }
+  }
+
+  assignIndexToProperty(entityIndex: IM.EntityIndex, property: IM.Property) {
+    if (!property.indexesSet.has(entityIndex)) {
+      property.indexesSet.add(entityIndex)
+      property.indexes.push(entityIndex)
     }
   }
 }

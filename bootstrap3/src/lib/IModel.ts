@@ -78,6 +78,10 @@ export class Entity {
 export type EntityItem = Property | EntityIndex
 
 export class Property {
+  // The list of indexes affected by this property
+  indexes: Array<EntityIndex> = []
+  indexesSet = new Set<EntityIndex>()
+
   constructor(
     public name: string,
     public fullName: string,
