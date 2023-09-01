@@ -20,6 +20,7 @@ export class EntityImplSourceFile extends SourceFile {
         this.generateProperties()
       }
     )
+    this.generatePropertiesIndexKeys()
   }
 
   get extendsDecl() {
@@ -100,7 +101,7 @@ export class EntityImplSourceFile extends SourceFile {
           )
         })
       }
-      // FIXME - immplement this for real
+      // FIXME - handle dependency tracker
       this.p(`return this._${property.name}`)
     })
   }
@@ -112,12 +113,73 @@ export class EntityImplSourceFile extends SourceFile {
       `set ${property.name}(value: ${typeStr}${nullableClause}) {`,
       `}`,
       () => {
-        // FIXME - implement indexes
-        for (const index of property.indexes) {
-          this.p(`// index ${index.fullName}`)
-        }
-        // FIXME - immplement this for real
-        this.p(`this._${property.name} = value`)
+        this.b(`if (value !== this._${property.name}) {`, `}`, () => {
+          this.p(`const oldKeys = to${property.name}IndexKeys(this)`)
+          this.p(`this._${property.name} = value`)
+          this.p(`const newKeys = to${property.name}IndexKeys(this)`)
+          this.p(`update${property.name}Indexes(this, oldKeys, newKeys)`)
+          // FIXME - handle dependency tracker
+        })
+      }
+    )
+  }
+
+  generatePropertiesIndexKeys() {
+    for (const property of this.entity.declaredProperties) {
+      if (property.mutable) {
+        this.p()
+        this.generatePropertyIndexKeys(property)
+        this.p()
+        this.generatePropertyUpdateIndexes(property)
+      }
+    }
+  }
+
+  generatePropertyIndexKeys(property: IM.Property) {
+    this.b(`interface ${property.name}IndexKeys {`, `}`, () => {
+      for (const index of property.indexes) {
+        const indexFilename = Filenames.entityIndexImpl(this.entity, index)
+        const keyName = this.importFrom(
+          indexFilename,
+          `Key`,
+          `${index.name}Key`
+        )
+        this.p(`${index.name}Key: ${keyName}`)
+        this.p(`${index.name}ShouldInclude: boolean`)
+      }
+    })
+    this.p()
+    this.b(
+      `function to${property.name}IndexKeys(entity: ${this.entity.name}Impl): ${property.name}IndexKeys {`,
+      `}`,
+      () => {
+        this.b(`return {`, `}`, () => {
+          for (const index of property.indexes) {
+            const indexFilename = Filenames.entityIndexImpl(this.entity, index)
+            const toKeyName = this.importFrom(
+              indexFilename,
+              `toKey`,
+              `${index.name}ToKey`
+            )
+            const shouldIncludeName = this.importFrom(
+              indexFilename,
+              `shouldInclude`,
+              `${index.name}ShouldInclude`
+            )
+            this.p(`${index.name}Key: ${toKeyName}(entity),`)
+            this.p(`${index.name}ShouldInclude: ${shouldIncludeName}(entity),`)
+          }
+        })
+      }
+    )
+  }
+
+  generatePropertyUpdateIndexes(property: IM.Property) {
+    this.b(
+      `function update${property.name}Indexes(entity: ${this.entity.name}Impl, oldKeys: ${property.name}IndexKeys, newKeys: ${property.name}IndexKeys) {`,
+      `}`,
+      () => {
+        // FIXME - implement this
       }
     )
   }
