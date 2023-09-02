@@ -48,6 +48,7 @@ export interface EntityIndex {
   indexType: IndexType
   indexTypeOptions: Array<IndexTypeOption> | null
   properties: Array<IndexProperty> | null
+  filter: IndexFilter | null
   subindexes: Array<EntityIndex> | null
 }
 
@@ -87,4 +88,30 @@ export interface UnqualifiedName {
 export interface QualifiedName {
   type: "QualifiedName"
   name: Array<string>
+}
+
+export type IndexFilter =
+  | AndIndexFilter
+  | OrIndexFilter
+  | NotIndexFilter
+  | PropertyIndexFilter
+
+export interface AndIndexFilter {
+  type: "AndIndexFilter"
+  exps: Array<IndexFilter>
+}
+
+export interface OrIndexFilter {
+  type: "OrIndexFilter"
+  exps: Array<IndexFilter>
+}
+
+export interface NotIndexFilter {
+  type: "OrIndexFilter"
+  exp: IndexFilter
+}
+
+export interface PropertyIndexFilter {
+  type: "PropertyIndexFilter"
+  property: string
 }

@@ -2,14 +2,17 @@ entity E1 {
   mut name?: string
   mut age: number
   mut job: string
+  mut wealthy: boolean
+  mut kind: boolean
+  mut brave: boolean
   
   index i1: HashMap by(name) {
     set: HashSet
   }
-  index i2a: SortedList by(name) {
+  index i2a: SortedList by(name) if(brave && brave && kind||!(wealth||kind)) {
     set: HashSet
   }
-  index i3: HashMap by(name, age, job) {
+  index i3: HashMap by(name, age, job) if(kind&& brave||wealthy && kind) {
     set: HashSet
   }
   index i4: BTree by(name(exclude-null), age(asc, null-first),job) {
