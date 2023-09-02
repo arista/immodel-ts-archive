@@ -22,7 +22,7 @@ export class ModelImplSourceFile extends SourceFile {
       this.p(`entities: ${modelEntitiesImplName}`)
       this.p()
       this.b(`constructor(public props: ${modelPropsName}) {`, `}`, () => {
-        this.p(`this.entities = new ${modelEntitiesImplName}()`)
+        this.p(`this.entities = new ${modelEntitiesImplName}(this)`)
       })
     })
     this.p()

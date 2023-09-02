@@ -30,3 +30,11 @@ entity E1 {
   }
   index i6: HashSet
 }
+
+entity E2 extends E1 {
+  mut savvy: boolean
+
+  index bySavvy: HashMap by(savvy, age) {
+    set: HashSet
+  }
+}

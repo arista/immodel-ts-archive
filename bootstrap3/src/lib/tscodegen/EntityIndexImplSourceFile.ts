@@ -18,12 +18,42 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   doGenerate() {
     const irt = this.IRTImport
-    this.b(`export class ${this.namedIndex.name}Impl {`, `}`, () => {})
+    this.b(`export class ${this.namedIndex.name}Impl {`, `}`, () => {
+      this.generateAddEntity()
+      this.p()
+      this.generateUpdateEntity()
+    })
     this.p()
     this.generateShouldInclude(this.namedIndex.index)
     this.p()
     if (this.namedIndex.index instanceof IM.KeyedIndex) {
       this.generateKey(this.namedIndex.index)
+    }
+  }
+
+  generateAddEntity() {
+    this.p(`// FIXME - temporary implementation`)
+    if (this.namedIndex.index instanceof IM.KeyedIndex) {
+      this.b(`addEntity(entity: ${this.entityName}, key: Key) {`, `}`, () => {})
+    } else {
+      this.b(`addEntity(entity: ${this.entityName}) {`, `}`, () => {})
+    }
+  }
+
+  generateUpdateEntity() {
+    this.p(`// FIXME - temporary implementation`)
+    if (this.namedIndex.index instanceof IM.KeyedIndex) {
+      this.b(
+        `updateEntity(entity: ${this.entityName}, oldShouldInclude: boolean, oldKey: Key, newShouldInclude: boolean, newKey: Key) {`,
+        `}`,
+        () => {}
+      )
+    } else {
+      this.b(
+        `updateEntity(entity: ${this.entityName}, oldShouldInclude: boolean, newShouldInclude: boolean) {`,
+        `}`,
+        () => {}
+      )
     }
   }
 

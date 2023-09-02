@@ -38,14 +38,20 @@ export class EntityImplSourceFile extends SourceFile {
       Filenames.entity(this.entity),
       `${this.entity.name}ConstructProps`
     )
-    this.b(`constructor(props: ${constructPropsName}) {`, `}`, () => {
-      if (this.entity.extendsEntity) {
-        this.p(`super(props)`)
+    const modelName = this.importFrom(Filenames.modelImpl, "ModelImpl")
+    const publicStr = this.entity.extendsEntity ? "" : "public "
+    this.b(
+      `constructor(${publicStr} __model: ${modelName}, props: ${constructPropsName}) {`,
+      `}`,
+      () => {
+        if (this.entity.extendsEntity) {
+          this.p(`super(__model, props)`)
+        }
+        for (const property of this.entity.declaredProperties) {
+          this.generateConstructorProperty(property)
+        }
       }
-      for (const property of this.entity.declaredProperties) {
-        this.generateConstructorProperty(property)
-      }
-    })
+    )
   }
 
   generateConstructorProperty(property: IM.Property) {
@@ -184,7 +190,11 @@ export class EntityImplSourceFile extends SourceFile {
       `}`,
       () => {
         for (const index of property.indexes) {
-          this.p(`// FIXME - update index ${index.name}`)
+          this.p(`// Update index ${index.fullName}`)
+          const indexPath = `entity.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+          this.p(
+            `${indexPath}.updateEntity(entity, oldKeys.${index.name}ShouldInclude, oldKeys.${index.name}Key, newKeys.${index.name}ShouldInclude, newKeys.${index.name}Key)`
+          )
         }
       }
     )
