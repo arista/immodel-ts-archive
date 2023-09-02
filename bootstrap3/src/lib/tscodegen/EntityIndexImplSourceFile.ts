@@ -41,12 +41,38 @@ export class EntityIndexImplSourceFile extends SourceFile {
               )
             }
           }
-          this.p(`return true`)
+          this.generateShouldIncludeDefault(index)
         } else {
-          this.p(`return true`)
+          this.generateShouldIncludeDefault(index)
         }
       }
     )
+  }
+
+  generateShouldIncludeDefault(index: IM.Index) {
+    if (index.filter == null) {
+      this.p(`return true`)
+    } else {
+      this.p(`return ${this.filterExpression(index.filter)}`)
+    }
+  }
+
+  filterExpression(filter: IM.IndexFilter): string {
+    if (filter instanceof IM.OrIndexFilter) {
+      return `(${filter.expressions
+        .map((e) => this.filterExpression(e))
+        .join(" || ")})`
+    } else if (filter instanceof IM.AndIndexFilter) {
+      return `(${filter.expressions
+        .map((e) => this.filterExpression(e))
+        .join(" && ")})`
+    } else if (filter instanceof IM.NotIndexFilter) {
+      return `!${this.filterExpression(filter.expression)}`
+    } else if (filter instanceof IM.PropertyIndexFilter) {
+      return this.propertyValue(filter.property)
+    } else {
+      throw new Error(`Unexpected IndexFilter type`)
+    }
   }
 
   generateKey(index: IM.KeyedIndex) {
@@ -179,7 +205,6 @@ export class EntityIndexImplSourceFile extends SourceFile {
   }
 
   propertyValue(property: IM.Property) {
-    // FIXME - should this be getting the property value through the getter, or going directly to the value?
     return `entity.${property.name}`
   }
 }

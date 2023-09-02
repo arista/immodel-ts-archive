@@ -519,6 +519,7 @@ export class ASTToIModel {
   addEntityIndex(src: AST.EntityIndex, entity: IM.Entity) {
     const index = this.createIndex(src)
     this.addIndexProperties(src, index, entity)
+    this.addIndexFilter(src, index, entity)
 
     const fullName = `${entity.fullName}.${src.name}`
     const entityIndex = new IM.EntityIndex(src.name, fullName, index, entity)
@@ -543,13 +544,15 @@ export class ASTToIModel {
   }
 
   toPropertyResolver(entity: IM.Entity): (name: string) => IM.Property {
-    return (name: string) => {
-      const property = entity.propertiesByName.get(name)
-      if (property == null) {
-        throw new Error(`Property "${name}" not found`)
-      }
-      return property
+    return (name: string) => this.findProperty(entity, name)
+  }
+
+  findProperty(entity: IM.Entity, name: string) {
+    const property = entity.propertiesByName.get(name)
+    if (property == null) {
+      throw new Error(`Property "${name}" not found`)
     }
+    return property
   }
 
   addIndexSubindexes(
@@ -805,6 +808,8 @@ export class ASTToIModel {
     }
     const index = this.createIndex(src)
     this.addIndexProperties(src, index, entity)
+    this.addIndexFilter(src, index, entity)
+
     const fullName = `${parentIndex.fullName}.${src.name}`
     const subindex = new IM.SubIndex(src.name, fullName, index, parentIndex)
     this.addIndexSubindexes(src, subindex, entity)
@@ -861,6 +866,38 @@ export class ASTToIModel {
     }
   }
 
+  addIndexFilter(src: AST.EntityIndex, index: IM.Index, entity: IM.Entity) {
+    if (src.filter != null) {
+      const filter = this.createIndexFilter(src.filter.exp, entity)
+      if (src.filter.filterType === "unless") {
+        index.filter = new IM.NotIndexFilter(filter)
+      } else {
+        index.filter = filter
+      }
+    }
+  }
+
+  createIndexFilter(
+    src: AST.IndexFilterExpression,
+    entity: IM.Entity
+  ): IM.IndexFilter {
+    switch (src.type) {
+      case "AndIndexFilterExpression":
+        return new IM.AndIndexFilter(
+          src.exps.map((exp) => this.createIndexFilter(exp, entity))
+        )
+      case "OrIndexFilterExpression":
+        return new IM.OrIndexFilter(
+          src.exps.map((exp) => this.createIndexFilter(exp, entity))
+        )
+      case "NotIndexFilterExpression":
+        return new IM.NotIndexFilter(this.createIndexFilter(src.exp, entity))
+      case "PropertyIndexFilterExpression":
+        const property = this.findProperty(entity, src.property)
+        return new IM.PropertyIndexFilter(property)
+    }
+  }
+
   assignIndexesToProperties() {
     for (const entity of this.entities) {
       for (const index of entity.declaredIndexes) {
@@ -877,6 +914,28 @@ export class ASTToIModel {
       for (const subindex of index.subindexes) {
         this.assignIndexToProperties(entityIndex, subindex.index)
       }
+    }
+    if (index.filter != null) {
+      this.assignIndexFilterToProperties(entityIndex, index.filter)
+    }
+  }
+
+  assignIndexFilterToProperties(
+    entityIndex: IM.EntityIndex,
+    filter: IM.IndexFilter
+  ) {
+    if (filter instanceof IM.AndIndexFilter) {
+      filter.expressions.forEach((e) =>
+        this.assignIndexFilterToProperties(entityIndex, e)
+      )
+    } else if (filter instanceof IM.OrIndexFilter) {
+      filter.expressions.forEach((e) =>
+        this.assignIndexFilterToProperties(entityIndex, e)
+      )
+    } else if (filter instanceof IM.NotIndexFilter) {
+      this.assignIndexFilterToProperties(entityIndex, filter.expression)
+    } else if (filter instanceof IM.PropertyIndexFilter) {
+      this.assignIndexToProperty(entityIndex, filter.property)
     }
   }
 

@@ -5,11 +5,12 @@ entity E1 {
   mut wealthy: boolean
   mut kind: boolean
   mut brave: boolean
+  mut humble: boolean
   
   index i1: HashMap by(name) {
     set: HashSet
   }
-  index i2a: SortedList by(name) if(brave && brave && kind||!(wealth||kind)) {
+  index i2a: SortedList by(name) if(brave && brave && kind||!(wealthy||kind)) {
     set: HashSet
   }
   index i3: HashMap by(name, age, job) if(kind&& brave||wealthy && kind) {
@@ -20,7 +21,7 @@ entity E1 {
   }
   index i5: HashMap by(name) {
     byAge: HashMap by(age) {
-      byJob: HashMap (unique)   by(job)
+      byJob: HashMap (unique)   by(job) if(brave)
       byAge: SortedList(unique) by(job)
     }
     byJob: HashMap by(job) {

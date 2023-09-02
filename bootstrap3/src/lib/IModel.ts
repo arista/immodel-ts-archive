@@ -140,7 +140,9 @@ export class SubIndex extends NamedIndex {
 }
 
 // Superclass for indexes
-export abstract class Index {}
+export abstract class Index {
+  filter: IndexFilter | null = null
+}
 
 // Index that is just a Set of its Entities
 export class HashSetIndex extends Index {
@@ -232,6 +234,32 @@ export class BTreeIndex extends SortIndex {
 export class SortedListIndex extends SortIndex {
   constructor(public unique: boolean) {
     super(unique)
+  }
+}
+
+export abstract class IndexFilter {}
+
+export class OrIndexFilter extends IndexFilter {
+  constructor(public expressions: Array<IndexFilter>) {
+    super()
+  }
+}
+
+export class AndIndexFilter extends IndexFilter {
+  constructor(public expressions: Array<IndexFilter>) {
+    super()
+  }
+}
+
+export class NotIndexFilter extends IndexFilter {
+  constructor(public expression: IndexFilter) {
+    super()
+  }
+}
+
+export class PropertyIndexFilter extends IndexFilter {
+  constructor(public property: Property) {
+    super()
   }
 }
 

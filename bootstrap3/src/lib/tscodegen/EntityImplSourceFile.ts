@@ -114,10 +114,14 @@ export class EntityImplSourceFile extends SourceFile {
       `}`,
       () => {
         this.b(`if (value !== this._${property.name}) {`, `}`, () => {
-          this.p(`const oldKeys = to${property.name}IndexKeys(this)`)
-          this.p(`this._${property.name} = value`)
-          this.p(`const newKeys = to${property.name}IndexKeys(this)`)
-          this.p(`update${property.name}Indexes(this, oldKeys, newKeys)`)
+          if (property.indexes.length > 0) {
+            this.p(`const oldKeys = to${property.name}IndexKeys(this)`)
+            this.p(`this._${property.name} = value`)
+            this.p(`const newKeys = to${property.name}IndexKeys(this)`)
+            this.p(`update${property.name}Indexes(this, oldKeys, newKeys)`)
+          } else {
+            this.p(`this._${property.name} = value`)
+          }
           // FIXME - handle dependency tracker
         })
       }
@@ -126,7 +130,7 @@ export class EntityImplSourceFile extends SourceFile {
 
   generatePropertiesIndexKeys() {
     for (const property of this.entity.declaredProperties) {
-      if (property.mutable) {
+      if (property.mutable && property.indexes.length > 0) {
         this.p()
         this.generatePropertyIndexKeys(property)
         this.p()
@@ -179,7 +183,9 @@ export class EntityImplSourceFile extends SourceFile {
       `function update${property.name}Indexes(entity: ${this.entity.name}Impl, oldKeys: ${property.name}IndexKeys, newKeys: ${property.name}IndexKeys) {`,
       `}`,
       () => {
-        // FIXME - implement this
+        for (const index of property.indexes) {
+          this.p(`// FIXME - update index ${index.name}`)
+        }
       }
     )
   }

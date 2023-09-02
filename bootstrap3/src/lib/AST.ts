@@ -90,28 +90,35 @@ export interface QualifiedName {
   name: Array<string>
 }
 
-export type IndexFilter =
-  | AndIndexFilter
-  | OrIndexFilter
-  | NotIndexFilter
-  | PropertyIndexFilter
-
-export interface AndIndexFilter {
-  type: "AndIndexFilter"
-  exps: Array<IndexFilter>
+export interface IndexFilter {
+  filterType: IndexFilterType
+  exp: IndexFilterExpression
 }
 
-export interface OrIndexFilter {
-  type: "OrIndexFilter"
-  exps: Array<IndexFilter>
+export type IndexFilterType = "unless" | "if"
+
+export type IndexFilterExpression =
+  | AndIndexFilterExpression
+  | OrIndexFilterExpression
+  | NotIndexFilterExpression
+  | PropertyIndexFilterExpression
+
+export interface AndIndexFilterExpression {
+  type: "AndIndexFilterExpression"
+  exps: Array<IndexFilterExpression>
 }
 
-export interface NotIndexFilter {
-  type: "OrIndexFilter"
-  exp: IndexFilter
+export interface OrIndexFilterExpression {
+  type: "OrIndexFilterExpression"
+  exps: Array<IndexFilterExpression>
 }
 
-export interface PropertyIndexFilter {
-  type: "PropertyIndexFilter"
+export interface NotIndexFilterExpression {
+  type: "NotIndexFilterExpression"
+  exp: IndexFilterExpression
+}
+
+export interface PropertyIndexFilterExpression {
+  type: "PropertyIndexFilterExpression"
   property: string
 }

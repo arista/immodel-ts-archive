@@ -118,10 +118,10 @@ InnerSubIndex = Space? subIndex:SubIndex
 SubIndex = name:Identifier Space? ":" Space? indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? filter:IndexFilter? Space? subindexes:SubIndexes?
   { return { type: "EntityIndex", name, indexType, indexTypeOptions, properties, filter, subindexes } }
 
-IndexFilter = filterType:FilterType Space? "(" Space? exp:IndexFilterExpression Space? ")"
+IndexFilter = filterType:IndexFilterType Space? "(" Space? exp:IndexFilterExpression Space? ")"
   { return { filterType, exp } }
 
-FilterType = "unless" / "if"
+IndexFilterType = "unless" / "if"
 
 IndexFilterExpression = OrIndexFilterExpression
 
