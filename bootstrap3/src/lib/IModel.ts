@@ -91,6 +91,16 @@ export class Property {
     public requirement: PropertyRequirement,
     public computed: boolean
   ) {}
+
+  // Returns the set of indexes affected by the given property, but
+  // only those declared in the given entity or its ancestors.  This
+  // prevents Entity setters from trying to update indexes that depend
+  // on properties in subclasses.
+  indexesAccessibleBy(entity: Entity) {
+    return this.indexes.filter((index) =>
+      index.declaringEntity.isOrIsAncestorOf(entity)
+    )
+  }
 }
 
 export type PropertyRequirement = "nonNull" | "nullable" | "nonNullAssertion"

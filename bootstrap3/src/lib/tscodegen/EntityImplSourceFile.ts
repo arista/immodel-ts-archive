@@ -73,16 +73,14 @@ export class EntityImplSourceFile extends SourceFile {
 
   generateProperties() {
     for (const property of this.entity.declaredProperties) {
-      this.p()
-      this.generateProperty(property)
+      this.generatePropertyField(property)
     }
-  }
-
-  generateProperty(property: IM.Property) {
-    this.generatePropertyField(property)
-    this.generatePropertyGetter(property)
-    if (property.mutable) {
-      this.generatePropertySetter(property)
+    for (const property of this.entity.properties) {
+      this.p()
+      this.generatePropertyGetter(property)
+      if (property.mutable) {
+        this.generatePropertySetter(property)
+      }
     }
   }
 
@@ -120,7 +118,7 @@ export class EntityImplSourceFile extends SourceFile {
       `}`,
       () => {
         this.b(`if (value !== this._${property.name}) {`, `}`, () => {
-          if (property.indexes.length > 0) {
+          if (property.indexesAccessibleBy(this.entity).length > 0) {
             this.p(`const oldKeys = to${property.name}IndexKeys(this)`)
             this.p(`this._${property.name} = value`)
             this.p(`const newKeys = to${property.name}IndexKeys(this)`)
@@ -135,8 +133,11 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generatePropertiesIndexKeys() {
-    for (const property of this.entity.declaredProperties) {
-      if (property.mutable && property.indexes.length > 0) {
+    for (const property of this.entity.properties) {
+      if (
+        property.mutable &&
+        property.indexesAccessibleBy(this.entity).length > 0
+      ) {
         this.p()
         this.generatePropertyIndexKeys(property)
         this.p()
@@ -147,7 +148,7 @@ export class EntityImplSourceFile extends SourceFile {
 
   generatePropertyIndexKeys(property: IM.Property) {
     this.b(`interface ${property.name}IndexKeys {`, `}`, () => {
-      for (const index of property.indexes) {
+      for (const index of property.indexesAccessibleBy(this.entity)) {
         const indexFilename = Filenames.entityIndexImpl(this.entity, index)
         const keyName = this.importFrom(
           indexFilename,
@@ -164,7 +165,7 @@ export class EntityImplSourceFile extends SourceFile {
       `}`,
       () => {
         this.b(`return {`, `}`, () => {
-          for (const index of property.indexes) {
+          for (const index of property.indexesAccessibleBy(this.entity)) {
             const indexFilename = Filenames.entityIndexImpl(this.entity, index)
             const toKeyName = this.importFrom(
               indexFilename,
@@ -189,7 +190,7 @@ export class EntityImplSourceFile extends SourceFile {
       `function update${property.name}Indexes(entity: ${this.entity.name}Impl, oldKeys: ${property.name}IndexKeys, newKeys: ${property.name}IndexKeys) {`,
       `}`,
       () => {
-        for (const index of property.indexes) {
+        for (const index of property.indexesAccessibleBy(this.entity)) {
           this.p(`// Update index ${index.fullName}`)
           const indexPath = `entity.__model.entities.${index.declaringEntity.fullName}.${index.name}`
           this.p(
