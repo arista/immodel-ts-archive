@@ -89,7 +89,7 @@ IndexTypeOptionRest = Space option:IndexTypeOption
 
 IndexTypeOption = "unique"
 
-IndexProperties = "by" Space first:IndexProperty rest:IndexPropertyRest*
+IndexProperties = "by" Space? "(" Space? first:IndexProperty rest:IndexPropertyRest* Space? ")"
   { return [first, ...rest] }
 
 IndexPropertyRest = Space? "," Space? property:IndexProperty

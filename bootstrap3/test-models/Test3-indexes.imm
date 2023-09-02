@@ -3,24 +3,24 @@ entity E1 {
   mut age: number
   mut job: string
   
-  index i1: HashMap by name {
+  index i1: HashMap by(name) {
     set: HashSet
   }
-  index i2a: SortedList by name {
+  index i2a: SortedList by(name) {
     set: HashSet
   }
-  index i3: HashMap by name, age, job {
+  index i3: HashMap by(name, age, job) {
     set: HashSet
   }
-  index i4: BTree by name(exclude-null), age(asc, null-first),job {
+  index i4: BTree by(name(exclude-null), age(asc, null-first),job) {
     set: HashSet
   }
-  index i5: HashMap by name {
-    byAge: HashMap by age {
-      byJob: HashMap (unique)   by job
-      byAge: SortedList(unique) by job
+  index i5: HashMap by(name) {
+    byAge: HashMap by(age) {
+      byJob: HashMap (unique)   by(job)
+      byAge: SortedList(unique) by(job)
     }
-    byJob: HashMap by job {
+    byJob: HashMap by(job) {
       set: HashSet
     }
   }
