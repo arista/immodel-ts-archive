@@ -21,6 +21,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
     this.b(`export class ${this.namedIndex.name}Impl {`, `}`, () => {
       this.generateAddEntity()
       this.p()
+      this.generateRemoveEntity()
+      this.p()
       this.generateUpdateEntity()
     })
     this.p()
@@ -37,6 +39,19 @@ export class EntityIndexImplSourceFile extends SourceFile {
       this.b(`addEntity(entity: ${this.entityName}, key: Key) {`, `}`, () => {})
     } else {
       this.b(`addEntity(entity: ${this.entityName}) {`, `}`, () => {})
+    }
+  }
+
+  generateRemoveEntity() {
+    this.p(`// FIXME - temporary implementation`)
+    if (this.namedIndex.index instanceof IM.KeyedIndex) {
+      this.b(
+        `removeEntity(entity: ${this.entityName}, key: Key) {`,
+        `}`,
+        () => {}
+      )
+    } else {
+      this.b(`removeEntity(entity: ${this.entityName}) {`, `}`, () => {})
     }
   }
 

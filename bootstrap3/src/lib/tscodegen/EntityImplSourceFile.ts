@@ -16,7 +16,11 @@ export class EntityImplSourceFile extends SourceFile {
       `export class ${this.entity.name}Impl${this.extendsDecl} implements ${iname} {`,
       `}`,
       () => {
+        this.p(`__removed = false`)
+        this.p()
         this.generateConstructor()
+        this.generateCheckRemoved()
+        this.generateRemove()
         this.generateProperties()
       }
     )
@@ -71,6 +75,43 @@ export class EntityImplSourceFile extends SourceFile {
     }
   }
 
+  generateCheckRemoved() {
+    this.b(`__checkRemoved() {`, `}`, () => {
+      this.b(`if (this.__removed) {`, `}`, () => {
+        this.p(`throw new Error("Entity has been removed")`)
+      })
+    })
+  }
+
+  generateRemove() {
+    this.b(`remove() {`, `}`, () => {
+      this.p(`this.__checkRemoved()`)
+      this.p(`this.__removed = true`)
+      for (const index of this.entity.indexes) {
+        this.p(`// Remove from index ${index.fullName}`)
+        const shouldIncludeName = this.importFrom(
+          Filenames.entityIndexImpl(index.declaringEntity, index),
+          `shouldInclude`,
+          `${index.name}shouldInclude`
+        )
+        this.b(`if (${shouldIncludeName}(this)) {`, `}`, () => {
+          const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+          if (index.index instanceof IM.KeyedIndex) {
+            const toKeyName = this.importFrom(
+              Filenames.entityIndexImpl(index.declaringEntity, index),
+              `toKey`,
+              `${index.name}toKey`
+            )
+            this.p(`const key = ${toKeyName}(this)`)
+            this.p(`${indexPath}.removeEntity(this, key)`)
+          } else {
+            this.p(`${indexPath}.removeEntity(this)`)
+          }
+        })
+      }
+    })
+  }
+
   generateProperties() {
     for (const property of this.entity.declaredProperties) {
       this.generatePropertyField(property)
@@ -98,6 +139,7 @@ export class EntityImplSourceFile extends SourceFile {
     const nullableClause = property.requirement == "nullable" ? " | null" : ""
     const typeStr = this.generateType(property.type)
     this.b(`get ${property.name}(): ${typeStr}${nullableClause} {`, `}`, () => {
+      this.p(`this.__checkRemoved()`)
       if (property.requirement == "nonNullAssertion") {
         this.b(`if (this._${property.name} == null) {`, `}`, () => {
           this.p(
@@ -117,6 +159,7 @@ export class EntityImplSourceFile extends SourceFile {
       `set ${property.name}(value: ${typeStr}${nullableClause}) {`,
       `}`,
       () => {
+        this.p(`this.__checkRemoved()`)
         this.b(`if (value !== this._${property.name}) {`, `}`, () => {
           if (property.indexesAccessibleBy(this.entity).length > 0) {
             this.p(`const oldKeys = to${property.name}IndexKeys(this)`)
