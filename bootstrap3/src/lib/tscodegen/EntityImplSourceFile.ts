@@ -24,7 +24,6 @@ export class EntityImplSourceFile extends SourceFile {
         this.generateProperties()
       }
     )
-    this.generatePropertiesIndexKeys()
   }
 
   get extendsDecl() {
@@ -88,26 +87,8 @@ export class EntityImplSourceFile extends SourceFile {
       this.p(`this.__checkRemoved()`)
       this.p(`this.__removed = true`)
       for (const index of this.entity.indexes) {
-        this.p(`// Remove from index ${index.fullName}`)
-        const shouldIncludeName = this.importFrom(
-          Filenames.entityIndexImpl(index.declaringEntity, index),
-          `shouldInclude`,
-          `${index.name}shouldInclude`
-        )
-        this.b(`if (${shouldIncludeName}(this)) {`, `}`, () => {
-          const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
-          if (index.index instanceof IM.KeyedIndex) {
-            const toKeyName = this.importFrom(
-              Filenames.entityIndexImpl(index.declaringEntity, index),
-              `toKey`,
-              `${index.name}toKey`
-            )
-            this.p(`const key = ${toKeyName}(this)`)
-            this.p(`${indexPath}.removeEntity(this, key)`)
-          } else {
-            this.p(`${indexPath}.removeEntity(this)`)
-          }
-        })
+        const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+        this.p(`${indexPath}.removeEntity(this)`)
       }
     })
   }
@@ -161,85 +142,27 @@ export class EntityImplSourceFile extends SourceFile {
       () => {
         this.p(`this.__checkRemoved()`)
         this.b(`if (value !== this._${property.name}) {`, `}`, () => {
-          if (property.indexesAccessibleBy(this.entity).length > 0) {
-            this.p(`const oldKeys = to${property.name}IndexKeys(this)`)
+          const indexes = property.indexesAccessibleBy(this.entity)
+          if (indexes.length > 0) {
+            this.p(`// Remove the entity from the appropriate indexes`)
+            for(const index of indexes) {
+              const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+              this.p(`${indexPath}.removeEntity(this)`)
+            }
+            this.p()
+            this.p(`// Change the property's value`)
             this.p(`this._${property.name} = value`)
-            this.p(`const newKeys = to${property.name}IndexKeys(this)`)
-            this.p(`update${property.name}Indexes(this, oldKeys, newKeys)`)
+            this.p()
+            this.p(`// Re-add the entity to the appropriate indexes`)
+            for(const index of indexes) {
+              const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+              this.p(`${indexPath}.addEntity(this)`)
+            }
           } else {
             this.p(`this._${property.name} = value`)
           }
           // FIXME - handle dependency tracker
         })
-      }
-    )
-  }
-
-  generatePropertiesIndexKeys() {
-    for (const property of this.entity.properties) {
-      if (
-        property.mutable &&
-        property.indexesAccessibleBy(this.entity).length > 0
-      ) {
-        this.p()
-        this.generatePropertyIndexKeys(property)
-        this.p()
-        this.generatePropertyUpdateIndexes(property)
-      }
-    }
-  }
-
-  generatePropertyIndexKeys(property: IM.Property) {
-    this.b(`interface ${property.name}IndexKeys {`, `}`, () => {
-      for (const index of property.indexesAccessibleBy(this.entity)) {
-        const indexFilename = Filenames.entityIndexImpl(this.entity, index)
-        const keyName = this.importFrom(
-          indexFilename,
-          `Key`,
-          `${index.name}Key`
-        )
-        this.p(`${index.name}Key: ${keyName}`)
-        this.p(`${index.name}ShouldInclude: boolean`)
-      }
-    })
-    this.p()
-    this.b(
-      `function to${property.name}IndexKeys(entity: ${this.entity.name}Impl): ${property.name}IndexKeys {`,
-      `}`,
-      () => {
-        this.b(`return {`, `}`, () => {
-          for (const index of property.indexesAccessibleBy(this.entity)) {
-            const indexFilename = Filenames.entityIndexImpl(this.entity, index)
-            const toKeyName = this.importFrom(
-              indexFilename,
-              `toKey`,
-              `${index.name}ToKey`
-            )
-            const shouldIncludeName = this.importFrom(
-              indexFilename,
-              `shouldInclude`,
-              `${index.name}ShouldInclude`
-            )
-            this.p(`${index.name}Key: ${toKeyName}(entity),`)
-            this.p(`${index.name}ShouldInclude: ${shouldIncludeName}(entity),`)
-          }
-        })
-      }
-    )
-  }
-
-  generatePropertyUpdateIndexes(property: IM.Property) {
-    this.b(
-      `function update${property.name}Indexes(entity: ${this.entity.name}Impl, oldKeys: ${property.name}IndexKeys, newKeys: ${property.name}IndexKeys) {`,
-      `}`,
-      () => {
-        for (const index of property.indexesAccessibleBy(this.entity)) {
-          this.p(`// Update index ${index.fullName}`)
-          const indexPath = `entity.__model.entities.${index.declaringEntity.fullName}.${index.name}`
-          this.p(
-            `${indexPath}.updateEntityKey(entity, oldKeys.${index.name}ShouldInclude, oldKeys.${index.name}Key, newKeys.${index.name}ShouldInclude, newKeys.${index.name}Key)`
-          )
-        }
       }
     )
   }

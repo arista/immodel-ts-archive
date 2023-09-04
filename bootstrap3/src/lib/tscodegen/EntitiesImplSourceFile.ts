@@ -66,29 +66,11 @@ export class EntitiesImplSourceFile extends SourceFile {
     this.b(`add(props: ${constructPropsName}): ${entityName} {`, `}`, () => {
       this.p(`const entity = new ${entityImplName}(this.__model, props)`)
       for (const index of this.entity.indexes) {
-        this.p(`// Add to index ${index.fullName}`)
-        const shouldIncludeName = this.importFrom(
-          Filenames.entityIndexImpl(index.declaringEntity, index),
-          `shouldInclude`,
-          `${index.name}shouldInclude`
-        )
-        this.b(`if (${shouldIncludeName}(entity)) {`, `}`, () => {
-          const indexPath =
-            this.entity === index.declaringEntity
-              ? `this.${index.name}`
-              : `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
-          if (index.index instanceof IM.KeyedIndex) {
-            const toKeyName = this.importFrom(
-              Filenames.entityIndexImpl(index.declaringEntity, index),
-              `toKey`,
-              `${index.name}toKey`
-            )
-            this.p(`const key = ${toKeyName}(entity)`)
-            this.p(`${indexPath}.addEntity(entity, key)`)
-          } else {
-            this.p(`${indexPath}.addEntity(entity)`)
-          }
-        })
+        const indexPath =
+          this.entity === index.declaringEntity
+          ? `this.${index.name}`
+          : `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+        this.p(`${indexPath}.addEntity(entity)`)
       }
       this.p(`return entity`)
     })
