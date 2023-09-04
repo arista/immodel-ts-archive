@@ -18,13 +18,28 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   doGenerate() {
     const irt = this.IRTImport
-    this.b(`export class ${this.namedIndex.name}Impl {`, `}`, () => {
-      this.generateAddEntity()
-      this.p()
-      this.generateRemoveEntity()
-      this.p()
-      this.generateUpdateEntity()
-    })
+    const baseClass = this.indexBaseClass
+    this.reserveName(`${this.namedIndex.name}Impl`)
+    this.b(
+      `export class ${this.namedIndex.name}Impl extends ${baseClass} {`,
+      `}`,
+      () => {
+        this.generateConstructor()
+        const index = this.namedIndex.index
+        if (index instanceof IM.KeyedIndex) {
+          if (!index.unique) {
+            this.p()
+            this.generateToIKey()
+            this.p()
+            this.generateCreateSubindexes(index)
+            this.p()
+            this.generateAddEntityToSubindexes(index)
+            this.p()
+            this.generateRemoveEntityFromSubindexes(index)
+          }
+        }
+      }
+    )
     this.p()
     this.generateShouldInclude(this.namedIndex.index)
     this.p()
@@ -33,42 +48,131 @@ export class EntityIndexImplSourceFile extends SourceFile {
     }
   }
 
-  generateAddEntity() {
-    this.p(`// FIXME - temporary implementation`)
-    if (this.namedIndex.index instanceof IM.KeyedIndex) {
-      this.b(`addEntity(entity: ${this.entityName}, key: Key) {`, `}`, () => {})
-    } else {
-      this.b(`addEntity(entity: ${this.entityName}) {`, `}`, () => {})
+  generateToIKey() {
+    this.b(`toIKey(key: Key): IndexKey {`, `}`, () => {
+      this.p(`return key.indexKey`)
+    })
+  }
+
+  generateCreateSubindexes(index: IM.KeyedIndex) {
+    this.b(`createSubindexes(): Subindexes {`, `}`, () => {
+      this.b(`return {`, `}`, () => {
+        for (const subindex of index.subindexes) {
+          const subindexFile = Filenames.entityIndexImpl(this.entity, subindex)
+          const subindexClassName = this.importFrom(
+            subindexFile,
+            `${subindex.name}Impl`
+          )
+          this.p(
+            `${subindex.name}: new ${subindexClassName}(this.dependencyTracker),`
+          )
+        }
+      })
+    })
+  }
+
+  generateAddEntityToSubindexes(index: IM.KeyedIndex) {
+    this.b(
+      `addEntityToSubindexes(entity: ${this.entity.name}Impl, key: Key, subindexes: Subindexes): number {`,
+      `}`,
+      () => {
+        for (const subindex of index.subindexes) {
+          if (!subindex.isRepresentative) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              this.p(
+                `subindexes.${subindex.name}.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+              )
+            } else {
+              this.p(`subindexes.${subindex.name}.addEntity(entity)`)
+            }
+          }
+        }
+        for (const subindex of index.subindexes) {
+          if (subindex.isRepresentative) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              this.p(
+                `return subindexes.${subindex.name}.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+              )
+            } else {
+              this.p(`return subindexes.${subindex.name}.addEntity(entity)`)
+            }
+          }
+        }
+      }
+    )
+  }
+
+  generateRemoveEntityFromSubindexes(index: IM.KeyedIndex) {
+    this.b(
+      `removeEntityFromSubindexes(entity: ${this.entity.name}Impl, key: Key, subindexes: Subindexes): number {`,
+      `}`,
+      () => {
+        for (const subindex of index.subindexes) {
+          if (!subindex.isRepresentative) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              this.p(
+                `subindexes.${subindex.name}.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+              )
+            } else {
+              this.p(`subindexes.${subindex.name}.removeEntity(entity)`)
+            }
+          }
+        }
+        for (const subindex of index.subindexes) {
+          if (subindex.isRepresentative) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              this.p(
+                `return subindexes.${subindex.name}.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+              )
+            } else {
+              this.p(`return subindexes.${subindex.name}.removeEntity(entity)`)
+            }
+          }
+        }
+      }
+    )
+  }
+
+  generateConstructor() {
+    const irt = this.IRTImport
+    this.b(
+      `constructor(dependencyTracker: ${irt}.DependencyTracker) {`,
+      `}`,
+      () => {
+        this.p(`super(dependencyTracker)`)
+      }
+    )
+  }
+
+  get indexBaseClass() {
+    const irt = this.IRTImport
+    const className = `${irt}.indexes.${this.indexBaseClassName}`
+    const index = this.namedIndex.index
+    if (index instanceof IM.HashSetIndex) {
+      return `${className}<${this.entity.name}Impl>`
+    } else if (index instanceof IM.KeyedIndex) {
+      if (index.unique) {
+        return `${className}<${this.entity.name}Impl, Key>`
+      } else {
+        return `${className}<${this.entity.name}Impl, Key, IndexKey, Subindexes>`
+      }
     }
   }
 
-  generateRemoveEntity() {
-    this.p(`// FIXME - temporary implementation`)
-    if (this.namedIndex.index instanceof IM.KeyedIndex) {
-      this.b(
-        `removeEntity(entity: ${this.entityName}, key: Key) {`,
-        `}`,
-        () => {}
-      )
+  get indexBaseClassName() {
+    const index = this.namedIndex.index
+    if (index instanceof IM.HashSetIndex) {
+      return "HashSetIndexImpl"
+    } else if (index instanceof IM.HashMapIndex) {
+      return index.unique ? "UniqueHashMapIndexImpl" : "ManyHashMapIndexImpl"
+    } else if (index instanceof IM.SortedListIndex) {
+      return index.unique
+        ? "UniqueSortedListIndexImpl"
+        : "ManySortedListIndexImpl"
+    } else if (index instanceof IM.BTreeIndex) {
+      return index.unique ? "UniqueBTreeIndexImpl" : "ManyBTreeIndexImpl"
     } else {
-      this.b(`removeEntity(entity: ${this.entityName}) {`, `}`, () => {})
-    }
-  }
-
-  generateUpdateEntity() {
-    this.p(`// FIXME - temporary implementation`)
-    if (this.namedIndex.index instanceof IM.KeyedIndex) {
-      this.b(
-        `updateEntity(entity: ${this.entityName}, oldShouldInclude: boolean, oldKey: Key, newShouldInclude: boolean, newKey: Key) {`,
-        `}`,
-        () => {}
-      )
-    } else {
-      this.b(
-        `updateEntity(entity: ${this.entityName}, oldShouldInclude: boolean, newShouldInclude: boolean) {`,
-        `}`,
-        () => {}
-      )
+      throw new Error(`Unknown index class`)
     }
   }
 
@@ -125,6 +229,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
       this.generateUniqueKey(index)
     } else {
       this.generateManyKey(index)
+      this.p()
+      this.generateSubindexes(index)
     }
   }
 
@@ -251,5 +357,18 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   propertyValue(property: IM.Property) {
     return `entity.${property.name}`
+  }
+
+  generateSubindexes(index: IM.KeyedIndex) {
+    this.b(`interface Subindexes {`, `}`, () => {
+      for (const subindex of index.subindexes) {
+        const subindexFile = Filenames.entityIndexImpl(this.entity, subindex)
+        const subindexClassName = this.importFrom(
+          subindexFile,
+          `${subindex.name}Impl`
+        )
+        this.p(`${subindex.name}: ${subindexClassName}`)
+      }
+    })
   }
 }

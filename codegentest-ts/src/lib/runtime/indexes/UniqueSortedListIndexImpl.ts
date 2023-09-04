@@ -10,11 +10,11 @@ export abstract class UniqueSortedListIndexImpl<
     super(dependencyTracker)
   }
 
-  getEntry(key: K): Entry<E, K> | null {
+  getEntry(key: K): Entry<E> | null {
     throw new Error(`FIXME - implement this`)
   }
 
-  setEntry(key: K, entry: Entry<E, K>): void {
+  setEntry(key: K, entry: Entry<E>): void {
     throw new Error(`FIXME - implement this`)
   }
 

@@ -8,6 +8,7 @@ export class ModelImplSourceFile extends SourceFile {
   }
 
   doGenerate() {
+    const irt = this.IRTImport
     const modelName = this.importFrom(Filenames.model, "Model")
     const modelPropsName = this.importFrom(
       Filenames.model,
@@ -20,6 +21,7 @@ export class ModelImplSourceFile extends SourceFile {
 
     this.b(`export class ModelImpl implements ${modelName} {`, `}`, () => {
       this.p(`entities: ${modelEntitiesImplName}`)
+      this.p(`dependencyTracker = new ${irt}.DependencyTracker()`)
       this.p()
       this.b(`constructor(public props: ${modelPropsName}) {`, `}`, () => {
         this.p(`this.entities = new ${modelEntitiesImplName}(this)`)

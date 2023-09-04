@@ -237,7 +237,7 @@ export class EntityImplSourceFile extends SourceFile {
           this.p(`// Update index ${index.fullName}`)
           const indexPath = `entity.__model.entities.${index.declaringEntity.fullName}.${index.name}`
           this.p(
-            `${indexPath}.updateEntity(entity, oldKeys.${index.name}ShouldInclude, oldKeys.${index.name}Key, newKeys.${index.name}ShouldInclude, newKeys.${index.name}Key)`
+            `${indexPath}.updateEntityKey(entity, oldKeys.${index.name}ShouldInclude, oldKeys.${index.name}Key, newKeys.${index.name}ShouldInclude, newKeys.${index.name}Key)`
           )
         }
       }

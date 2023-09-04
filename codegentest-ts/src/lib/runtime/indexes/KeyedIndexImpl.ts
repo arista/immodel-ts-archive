@@ -1,7 +1,8 @@
 import {IndexImpl} from "./IndexImpl"
 import * as dt from "../DependencyTracker"
 
-// Superclass for indexes in which values are accessible by a key
+// Superclass for indexes in which values are accessible by a key.
+
 export abstract class KeyedIndexImpl<E, K> extends IndexImpl<E> {
   constructor(dependencyTracker: dt.DependencyTracker) {
     super(dependencyTracker)
@@ -17,12 +18,12 @@ export abstract class KeyedIndexImpl<E, K> extends IndexImpl<E> {
     this.adjustCount(countChange)
   }
 
-  entityKeyChanged(
+  updateEntityKey(
     entity: E,
-    oldKey: K,
     oldShouldBeIndexed: boolean,
+    oldKey: K,
+    newShouldBeIndexed: boolean,
     newKey: K,
-    newShouldBeIndexed: boolean
   ): number {
     let ret = 0
     if (oldShouldBeIndexed) {
@@ -34,7 +35,6 @@ export abstract class KeyedIndexImpl<E, K> extends IndexImpl<E> {
     return ret
   }
 
-  abstract toKey(entity: E): K
   abstract addEntityWithKey(entity: E, key: K): number
   abstract removeEntityWithKey(entity: E, key: K): number
 }

@@ -43,7 +43,9 @@ export class EntitiesImplSourceFile extends SourceFile {
           Filenames.entityIndexImpl(this.entity, index),
           `${index.name}Impl`
         )
-        this.p(`this.${index.name} = new ${indexClassName}()`)
+        this.p(
+          `this.${index.name} = new ${indexClassName}(this.__model.dependencyTracker)`
+        )
       }
     })
   }

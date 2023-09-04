@@ -1,0 +1,41 @@
+import {IndexImpl} from "./IndexImpl"
+import * as dt from "../DependencyTracker"
+
+// A HashSet index
+export class HashSetIndexImpl<E> extends IndexImpl<E> {
+  entries = new Map<E, Entry<E>>()
+
+  constructor(dependencyTracker: dt.DependencyTracker) {
+    super(dependencyTracker)
+  }
+
+  addEntity(entity:E): number {
+    const entry = this.entries.get(entity)
+    // If there is no entry with that key, add a new one
+    if (entry == null) {
+      const newEntry = new Entry(entity)
+      this.entries.set(entity, newEntry)
+      // FIXME - update dependency tracker?
+      return 1
+    }
+    // If there is already an entry for that entity, that is unexpected
+    else {
+      throw new Error(`Assertion failed: entity has already been added`)
+    }
+  }
+
+  removeEntity(entity:E): number {
+    const entry = this.entries.get(entity)
+    if (entry != null) {
+      this.entries.delete(entity)
+      // FIXME - update dependency tracker
+      return -1
+    } else {
+      throw new Error(`Assertion failed: entity has not been added`)
+    }
+  }
+}
+
+export class Entry<E> {
+  constructor(public entity: E) {}
+}

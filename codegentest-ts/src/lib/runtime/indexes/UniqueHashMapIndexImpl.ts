@@ -6,17 +6,17 @@ export abstract class UniqueHashMapIndexImpl<E, K> extends UniqueKeyedIndexImpl<
   E,
   K
 > {
-  entries = new Map<K, Entry<E, K>>()
+  entries = new Map<K, Entry<E>>()
 
   constructor(dependencyTracker: dt.DependencyTracker) {
     super(dependencyTracker)
   }
 
-  getEntry(key: K): Entry<E, K> | null {
+  getEntry(key: K): Entry<E> | null {
     return this.entries.get(key) || null
   }
 
-  setEntry(key: K, entry: Entry<E, K>): void {
+  setEntry(key: K, entry: Entry<E>): void {
     this.entries.set(key, entry)
   }
 

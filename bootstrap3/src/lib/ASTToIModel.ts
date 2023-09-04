@@ -788,8 +788,14 @@ export class ASTToIModel {
     entity: IM.Entity
   ) {
     if (src.subindexes != null) {
-      for (const subindex of src.subindexes) {
+      const subindexes = src.subindexes.map((subindex) =>
         this.addKeyedIndexSubindex(subindex, parentIndex, entity)
+      )
+      // Mark the representative subindex
+
+      // FIXME - for now, it's just the first one.  Eventually we may allow the user to specify one
+      if (subindexes.length > 0) {
+        subindexes[0].isRepresentative = true
       }
     }
   }
@@ -798,7 +804,7 @@ export class ASTToIModel {
     src: AST.EntityIndex,
     parentIndex: IM.NamedIndex,
     entity: IM.Entity
-  ) {
+  ): IM.SubIndex {
     const ix = parentIndex.index
     if (!(ix instanceof IM.KeyedIndex)) {
       throw new Error(`assertion failed - Index is not instanceof KeyedIndex`)
@@ -815,6 +821,7 @@ export class ASTToIModel {
     this.addIndexSubindexes(src, subindex, entity)
     ix.subindexes.push(subindex)
     ix.subindexesByName.set(subindex.name, subindex)
+    return subindex
   }
 
   getIndexTypeOptions(src: AST.EntityIndex) {

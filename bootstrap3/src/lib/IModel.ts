@@ -135,6 +135,11 @@ export class EntityIndex extends NamedIndex {
 
 // An index declared as a SubIndex of another Index
 export class SubIndex extends NamedIndex {
+  // "representative" means that its count is used as the count for
+  // all the subindexes, and its entries are used when iterating over
+  // the subindexes' entries
+  isRepresentative = false
+
   constructor(
     public name: string,
     public fullName: string,

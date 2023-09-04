@@ -24,8 +24,6 @@ export abstract class IndexImpl<E> {
       this.dependencyTracker
     )
   }
-
-  abstract shouldBeIndexed(entity: E): boolean
 }
 
 const countValueSupplierAccessors: dt.ValueSupplierAccessors<IndexImpl<any>> = {

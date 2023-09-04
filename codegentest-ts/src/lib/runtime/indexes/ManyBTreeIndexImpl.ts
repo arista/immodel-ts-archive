@@ -2,24 +2,24 @@ import {ManyKeyedIndexImpl, Entry} from "./ManyKeyedIndexImpl"
 import * as dt from "../DependencyTracker"
 
 // A BTree index in which a key can map to a set of subindexes
-export abstract class ManyBTreeIndexImpl<E, K, S> extends ManyKeyedIndexImpl<
+export abstract class ManyBTreeIndexImpl<E, K, IK, S> extends ManyKeyedIndexImpl<
   E,
-  K,
+K,IK,
   S
 > {
   constructor(dependencyTracker: dt.DependencyTracker) {
     super(dependencyTracker)
   }
 
-  getEntry(key: K): Entry<K, S> | null {
+  getEntry(key: IK): Entry<S> | null {
     throw new Error(`FIXME - implement this`)
   }
 
-  setEntry(key: K, entry: Entry<K, S>): void {
+  setEntry(key: IK, entry: Entry<S>): void {
     throw new Error(`FIXME - implement this`)
   }
 
-  removeEntry(key: K): void {
+  removeEntry(key: IK): void {
     throw new Error(`FIXME - implement this`)
   }
 }
