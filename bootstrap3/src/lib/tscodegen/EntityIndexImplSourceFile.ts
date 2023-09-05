@@ -25,8 +25,12 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `}`,
       () => {
         this.generateConstructor()
+        this.p()
+        this.generateShouldInclude(this.namedIndex.index)
         const index = this.namedIndex.index
         if (index instanceof IM.KeyedIndex) {
+          this.p()
+          this.generateToKey(index)
           if (!index.unique) {
             this.p()
             this.generateToIKey()
@@ -40,8 +44,6 @@ export class EntityIndexImplSourceFile extends SourceFile {
         }
       }
     )
-    this.p()
-    this.generateShouldInclude(this.namedIndex.index)
     this.p()
     if (this.namedIndex.index instanceof IM.KeyedIndex) {
       this.generateKey(this.namedIndex.index)
@@ -177,25 +179,19 @@ export class EntityIndexImplSourceFile extends SourceFile {
   }
 
   generateShouldInclude(index: IM.Index) {
-    this.b(
-      `export function shouldInclude(entity: ${this.entityName}): boolean {`,
-      `}`,
-      () => {
-        if (index instanceof IM.KeyedIndex) {
-          for (const p of index.keyProperties) {
-            const {property, includeNull} = p
-            if (property.requirement == "nullable" && !includeNull) {
-              this.p(
-                `if (${this.propertyValue(property)} == null) return false`
-              )
-            }
+    this.b(`shouldInclude(entity: ${this.entityName}): boolean {`, `}`, () => {
+      if (index instanceof IM.KeyedIndex) {
+        for (const p of index.keyProperties) {
+          const {property, includeNull} = p
+          if (property.requirement == "nullable" && !includeNull) {
+            this.p(`if (${this.propertyValue(property)} == null) return false`)
           }
-          this.generateShouldIncludeDefault(index)
-        } else {
-          this.generateShouldIncludeDefault(index)
         }
+        this.generateShouldIncludeDefault(index)
+      } else {
+        this.generateShouldIncludeDefault(index)
       }
-    )
+    })
   }
 
   generateShouldIncludeDefault(index: IM.Index) {
@@ -369,6 +365,27 @@ export class EntityIndexImplSourceFile extends SourceFile {
         )
         this.p(`${subindex.name}: ${subindexClassName}`)
       }
+    })
+  }
+
+  generateToKey(index: IM.KeyedIndex) {
+    this.b(`toKey(entity: ${this.entityName}): Key {`, `}`, () => {
+      this.p(`return toKey(entity)`)
+    })
+  }
+
+  generateUniqueToKey(index: IM.KeyedIndex) {
+    this.b(`toKey(entity: ${this.entityName}): Key {`, `}`, () => {
+      this.p(`return toIndexKey(entity)`)
+    })
+  }
+
+  generateManyToKey(index: IM.KeyedIndex) {
+    this.b(`toKey(entity: ${this.entityName}): Key {`, `}`, () => {
+      this.b(`return {`, `}`, () => {
+        this.p(`indexKey: toIndexKey(entity),`)
+        this.p(`subindexKeys: toSubindexKeys(entity),`)
+      })
     })
   }
 }

@@ -145,7 +145,7 @@ export class EntityImplSourceFile extends SourceFile {
           const indexes = property.indexesAccessibleBy(this.entity)
           if (indexes.length > 0) {
             this.p(`// Remove the entity from the appropriate indexes`)
-            for(const index of indexes) {
+            for (const index of indexes) {
               const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
               this.p(`${indexPath}.removeEntity(this)`)
             }
@@ -154,7 +154,7 @@ export class EntityImplSourceFile extends SourceFile {
             this.p(`this._${property.name} = value`)
             this.p()
             this.p(`// Re-add the entity to the appropriate indexes`)
-            for(const index of indexes) {
+            for (const index of indexes) {
               const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
               this.p(`${indexPath}.addEntity(this)`)
             }

@@ -8,33 +8,24 @@ export abstract class KeyedIndexImpl<E, K> extends IndexImpl<E> {
     super(dependencyTracker)
   }
 
-  addEntity(entity: E, key: K) {
-    const countChange = this.addEntityWithKey(entity, key)
-    this.adjustCount(countChange)
+  addEntity(entity: E) {
+    if (this.shouldInclude(entity)) {
+      const key = this.toKey(entity)
+      const countChange = this.addEntityWithKey(entity, key)
+      this.adjustCount(countChange)
+    }
   }
 
-  removeEntity(entity: E, key: K) {
-    const countChange = this.removeEntityWithKey(entity, key)
-    this.adjustCount(countChange)
-  }
-
-  updateEntityKey(
-    entity: E,
-    oldShouldBeIndexed: boolean,
-    oldKey: K,
-    newShouldBeIndexed: boolean,
-    newKey: K,
-  ): number {
-    let ret = 0
-    if (oldShouldBeIndexed) {
-      ret += this.removeEntityWithKey(entity, oldKey)
+  removeEntity(entity: E) {
+    if (this.shouldInclude(entity)) {
+      const key = this.toKey(entity)
+      const countChange = this.removeEntityWithKey(entity, key)
+      this.adjustCount(countChange)
     }
-    if (newShouldBeIndexed) {
-      ret += this.addEntityWithKey(entity, newKey)
-    }
-    return ret
   }
 
   abstract addEntityWithKey(entity: E, key: K): number
   abstract removeEntityWithKey(entity: E, key: K): number
+
+  abstract toKey(entity: E): K
 }

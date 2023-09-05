@@ -68,8 +68,8 @@ export class EntitiesImplSourceFile extends SourceFile {
       for (const index of this.entity.indexes) {
         const indexPath =
           this.entity === index.declaringEntity
-          ? `this.${index.name}`
-          : `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+            ? `this.${index.name}`
+            : `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
         this.p(`${indexPath}.addEntity(entity)`)
       }
       this.p(`return entity`)
