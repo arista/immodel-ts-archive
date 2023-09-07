@@ -47,6 +47,10 @@ export class EntityIndexImplSourceFile extends SourceFile {
             this.p()
             this.generateAreSubindexesEmpty(index)
           }
+          if (index instanceof IM.SortIndex) {
+            this.p()
+            this.generateCompareKeys(index)
+          }
         }
       }
     )
@@ -445,5 +449,69 @@ export class EntityIndexImplSourceFile extends SourceFile {
         this.p(`subindexKeys: toSubindexKeys(entity),`)
       })
     })
+  }
+
+  generateCompareKeys(index: IM.SortIndex) {
+    const irt = this.IRTImport
+    this.b(
+      `compareKeys(key1: IndexKey, key2: IndexKey): ${irt}.indexes.sorting.SortKeyOrdering {`,
+      `}`,
+      () => {
+        for (const property of index.properties) {
+          const isOnlyProperty = index.properties.length === 1
+          this.b(`{`, `}`, () => {
+            this.p(
+              `const result = ${this.generateCompareKeyProperty(
+                property,
+                isOnlyProperty
+              )}`
+            )
+            this.b(
+              `if (result !== ${irt}.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2) {`,
+              `}`,
+              () => {
+                this.p(`return result`)
+              }
+            )
+          })
+        }
+        this.p(`return ${irt}.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2`)
+      }
+    )
+  }
+
+  generateCompareKeyProperty(
+    property: IM.SortIndexProperty,
+    isOnlyProperty: boolean
+  ) {
+    const irt = this.IRTImport
+    const key1 = isOnlyProperty ? `key1` : `key1.${property.property.name}`
+    const key2 = isOnlyProperty ? `key2` : `key2.${property.property.name}`
+    const compareArgs =
+      property.sortDirection === "ascending"
+        ? `${key1}, ${key2}`
+        : `${key2}, ${key1}`
+    let compareNulls = ``
+    if (property.includeNull) {
+      if (property.nullSortOrder === "nullFirst") {
+        compareNulls = `NullFirst`
+      } else {
+        compareNulls = `NullLast`
+      }
+    }
+    let compareFnc = ``
+    if (property.property.type instanceof IM.NumberType) {
+      compareFnc = `compareNumbers`
+    } else if (property.property.type instanceof IM.StringType) {
+      compareFnc = `compareStrings`
+    } else if (property.property.type instanceof IM.BooleanType) {
+      compareFnc = `compareBooleans`
+    } else {
+      throw new Error(
+        `Property ${property.property.name} is not of a type that supports comparison`
+      )
+    }
+
+    return `${irt}.indexes.sorting.${compareFnc}${compareNulls}(${compareArgs})`
   }
 }

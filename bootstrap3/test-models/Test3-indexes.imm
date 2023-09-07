@@ -10,7 +10,7 @@ entity E1 {
   index i1: HashMap by(name) {
     set: HashSet
   }
-  index i2a: SortedList by(name) if(brave && brave && kind||!(wealthy||kind)) {
+  index i2a: SortedList by(name, kind) if(brave && brave && kind||!(wealthy||kind)) {
     set: HashSet
   }
   index i3: HashMap by(name, age, job) if(kind&& brave||wealthy && kind) {
