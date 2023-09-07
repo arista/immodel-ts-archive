@@ -17,6 +17,10 @@ export abstract class IndexImpl<E> {
     return this._count
   }
 
+  get isEmpty() {
+    return this.count == 0
+  }
+
   updateCountValueSupplier() {
     dt.updateValueSupplier(
       countValueSupplierAccessors,

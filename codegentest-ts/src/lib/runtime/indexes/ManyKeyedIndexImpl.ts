@@ -23,7 +23,11 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<E, 
     const ikey = this.toIKey(key)
     const entry = this.getOrCreateEntry(ikey)
     // FIXME - handle dependency tracker?
-    return this.removeEntityFromSubindexes(entity, key, entry.subindexes)
+    const ret = this.removeEntityFromSubindexes(entity, key, entry.subindexes)
+    if (this.areSubindexesEmpty(entry.subindexes)) {
+      this.removeEntry(ikey)
+    }
+    return ret
   }
 
   getOrCreateEntry(key: IK) {
@@ -45,6 +49,7 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<E, 
   abstract createSubindexes(): S
   abstract addEntityToSubindexes(entity: E, key: K, subindexes: S): number
   abstract removeEntityFromSubindexes(entity: E, key: K, subindexes: S): number
+  abstract areSubindexesEmpty(subindexes: S): boolean
 }
 
 export class Entry<S> {

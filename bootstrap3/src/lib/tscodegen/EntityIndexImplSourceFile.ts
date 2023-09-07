@@ -44,6 +44,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
             this.generateAddEntityToSubindexes(index)
             this.p()
             this.generateRemoveEntityFromSubindexes(index)
+            this.p()
+            this.generateAreSubindexesEmpty(index)
           }
         }
       }
@@ -147,6 +149,15 @@ export class EntityIndexImplSourceFile extends SourceFile {
         }
       }
     )
+  }
+
+  generateAreSubindexesEmpty(index: IM.KeyedIndex) {
+    this.b(`areSubindexesEmpty(subindexes: Subindexes): boolean {`, `}`, () => {
+      for (const subindex of index.subindexes) {
+        this.p(`if (!subindexes.${subindex.name}.isEmpty) return false`)
+      }
+      this.p(`return true`)
+    })
   }
 
   generateConstructor() {
