@@ -29,7 +29,7 @@ export abstract class IndexImpl<E> {
     )
   }
 
-  abstract shouldInclude(entity: E):boolean
+  abstract shouldInclude(entity: E): boolean
 }
 
 const countValueSupplierAccessors: dt.ValueSupplierAccessors<IndexImpl<any>> = {

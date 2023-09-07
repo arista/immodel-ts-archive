@@ -12,7 +12,7 @@ export abstract class UniqueKeyedIndexImpl<E, K> extends KeyedIndexImpl<E, K> {
     const entry = this.getEntry(key)
     // If there is no entry with that key, add a new one
     if (entry == null) {
-      const newEntry = new Entry(entity)
+      const newEntry = new Entry(key, entity)
       this.setEntry(key, newEntry)
       // FIXME - update dependency tracker?
       return 1
@@ -40,14 +40,14 @@ export abstract class UniqueKeyedIndexImpl<E, K> extends KeyedIndexImpl<E, K> {
     }
   }
 
-  abstract getEntry(key: K): Entry<E> | null
-  abstract setEntry(key: K, entry: Entry<E>): void
+  abstract getEntry(key: K): Entry<E, K> | null
+  abstract setEntry(key: K, entry: Entry<E, K>): void
   abstract removeEntry(key: K): void
 }
 
-export class Entry<E> {
+export class Entry<E, K> {
   // The entity might be null if the entry was created while searching
   // for an item while a ValueConsumer was active, in which case we'd
   // need a place to put the ValueSupplier.
-  constructor(public entity: E | null) {}
+  constructor(public key: K, public entity: E | null) {}
 }

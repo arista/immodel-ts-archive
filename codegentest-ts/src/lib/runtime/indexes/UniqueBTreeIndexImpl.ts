@@ -10,11 +10,11 @@ export abstract class UniqueBTreeIndexImpl<E, K> extends UniqueKeyedIndexImpl<
     super(dependencyTracker)
   }
 
-  getEntry(key: K): Entry<E> | null {
+  getEntry(key: K): Entry<E, K> | null {
     throw new Error(`FIXME - implement this`)
   }
 
-  setEntry(key: K, entry: Entry<E>): void {
+  setEntry(key: K, entry: Entry<E, K>): void {
     throw new Error(`FIXME - implement this`)
   }
 

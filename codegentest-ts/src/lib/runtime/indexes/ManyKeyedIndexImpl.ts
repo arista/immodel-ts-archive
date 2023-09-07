@@ -7,7 +7,10 @@ import * as dt from "../DependencyTracker"
 // K is the type of the key used when calling add/removeEntity, while
 // IK is the key used within the index.  K will typically both IK, and
 // the keys for the subindxes.
-export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<E, K> {
+export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
+  E,
+  K
+> {
   constructor(dependencyTracker: dt.DependencyTracker) {
     super(dependencyTracker)
   }
@@ -36,14 +39,14 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<E, 
       return entry
     }
     const subindexes = this.createSubindexes()
-    const newEntry = new Entry(subindexes)
+    const newEntry = new Entry(key, subindexes)
     this.setEntry(key, newEntry)
     return newEntry
   }
 
   abstract toIKey(key: K): IK
-  abstract getEntry(key: IK): Entry<S> | null
-  abstract setEntry(key: IK, entry: Entry<S>): void
+  abstract getEntry(key: IK): Entry<S, IK> | null
+  abstract setEntry(key: IK, entry: Entry<S, IK>): void
   abstract removeEntry(key: IK): void
 
   abstract createSubindexes(): S
@@ -52,6 +55,6 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<E, 
   abstract areSubindexesEmpty(subindexes: S): boolean
 }
 
-export class Entry<S> {
-  constructor(public subindexes: S) {}
+export class Entry<S, IK> {
+  constructor(public key: IK, public subindexes: S) {}
 }

@@ -36,6 +36,43 @@ export function insertionPoint<K>(
   return high
 }
 
+export interface FindOrInsertionPointResult {
+  found: boolean
+  insertionPoint: Integer
+}
+
+export function findOrInsertionPoint<K>(
+  key: K,
+  length: Integer,
+  getKey: (ix: Integer) => K,
+  compare: SortKeyCompare<K>
+): FindOrInsertionPointResult {
+  let low = -1
+  let high = length
+  while (low + 1 < high) {
+    const mid = Math.floor((low + high) / 2)
+    const midKey = getKey(mid)
+    const cmp = compare(key, getKey(mid))
+    switch (cmp) {
+      case SortKeyOrdering.KEY1_BEFORE_KEY2:
+        high = mid
+        break
+      case SortKeyOrdering.KEY1_AFTER_KEY2:
+        low = mid
+        break
+      case SortKeyOrdering.KEY1_EQUALS_KEY2:
+        return {
+          found: true,
+          insertionPoint: mid,
+        }
+    }
+  }
+  return {
+    found: false,
+    insertionPoint: high,
+  }
+}
+
 // Returns the index of the first element whose key is greater than
 // the given key.  Returns null if there are no such elements.
 export function indexOfGT<T, K>(
