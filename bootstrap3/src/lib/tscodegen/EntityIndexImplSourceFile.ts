@@ -31,6 +31,10 @@ export class EntityIndexImplSourceFile extends SourceFile {
         if (index instanceof IM.KeyedIndex) {
           this.p()
           this.generateToKey(index)
+          if (index instanceof IM.MapIndex) {
+            this.p()
+            this.generateToMapKey()
+          }
           if (!index.unique) {
             this.p()
             this.generateToIKey()
@@ -46,8 +50,18 @@ export class EntityIndexImplSourceFile extends SourceFile {
     )
     this.p()
     if (this.namedIndex.index instanceof IM.KeyedIndex) {
+      if (this.namedIndex.index instanceof IM.MapIndex) {
+        this.generateMapKey(this.namedIndex.index)
+        this.p()
+      }
       this.generateKey(this.namedIndex.index)
     }
+  }
+
+  generateToMapKey() {
+    this.b(`toMapKey(key: IndexKey): MapKey {`, `}`, () => {
+      this.p(`return toMapKey(key)`)
+    })
   }
 
   generateToIKey() {
@@ -153,10 +167,18 @@ export class EntityIndexImplSourceFile extends SourceFile {
     if (index instanceof IM.HashSetIndex) {
       return `${className}<${this.entity.name}Impl>`
     } else if (index instanceof IM.KeyedIndex) {
-      if (index.unique) {
-        return `${className}<${this.entity.name}Impl, Key>`
+      if (index instanceof IM.MapIndex) {
+        if (index.unique) {
+          return `${className}<${this.entity.name}Impl, Key, MapKey>`
+        } else {
+          return `${className}<${this.entity.name}Impl, Key, IndexKey, MapKey, Subindexes>`
+        }
       } else {
-        return `${className}<${this.entity.name}Impl, Key, IndexKey, Subindexes>`
+        if (index.unique) {
+          return `${className}<${this.entity.name}Impl, Key>`
+        } else {
+          return `${className}<${this.entity.name}Impl, Key, IndexKey, Subindexes>`
+        }
       }
     }
   }
@@ -217,6 +239,29 @@ export class EntityIndexImplSourceFile extends SourceFile {
       return this.propertyValue(filter.property)
     } else {
       throw new Error(`Unexpected IndexFilter type`)
+    }
+  }
+
+  generateMapKey(index: IM.MapIndex) {
+    const keyProperties = index.keyProperties
+    if (keyProperties.length === 1) {
+      const p = keyProperties[0]
+      this.p(`export type MapKey = ${this.keyPropertyType(p)}`)
+      this.p()
+      this.b(`function toMapKey(key: IndexKey): MapKey {`, `}`, () => {
+        this.p(`return key`)
+      })
+    } else {
+      this.p(`export type MapKey = string`)
+      this.p()
+      this.b(`function toMapKey(key: IndexKey): MapKey {`, `}`, () => {
+        this.b(`const keyVals = [`, `]`, () => {
+          for (const p of keyProperties) {
+            this.p(`key.${p.property.name},`)
+          }
+        })
+        this.p(`return JSON.stringify(keyVals)`)
+      })
     }
   }
 

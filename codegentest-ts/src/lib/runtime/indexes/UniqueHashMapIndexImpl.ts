@@ -1,26 +1,33 @@
 import {UniqueKeyedIndexImpl, Entry} from "./UniqueKeyedIndexImpl"
 import * as dt from "../DependencyTracker"
 
+export type AllowedMapKeys = string | number | boolean | null
+
 // A HashMap index in which a key can map to at most one Entity
-export abstract class UniqueHashMapIndexImpl<E, K> extends UniqueKeyedIndexImpl<
+export abstract class UniqueHashMapIndexImpl<E, K, MK extends AllowedMapKeys> extends UniqueKeyedIndexImpl<
   E,
   K
 > {
-  entries = new Map<K, Entry<E>>()
+  entries = new Map<MK, Entry<E>>()
 
   constructor(dependencyTracker: dt.DependencyTracker) {
     super(dependencyTracker)
   }
 
   getEntry(key: K): Entry<E> | null {
-    return this.entries.get(key) || null
+    const mapKey = this.toMapKey(key)
+    return this.entries.get(mapKey) || null
   }
 
   setEntry(key: K, entry: Entry<E>): void {
-    this.entries.set(key, entry)
+    const mapKey = this.toMapKey(key)
+    this.entries.set(mapKey, entry)
   }
 
   removeEntry(key: K): void {
-    this.entries.delete(key)
+    const mapKey = this.toMapKey(key)
+    this.entries.delete(mapKey)
   }
+
+  abstract toMapKey(key: K): MK
 }

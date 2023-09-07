@@ -1,27 +1,34 @@
 import {ManyKeyedIndexImpl, Entry} from "./ManyKeyedIndexImpl"
 import * as dt from "../DependencyTracker"
 
+export type AllowedMapKeys = string | number | boolean | null
+
 // A HashMap index in which a key can map to a set of subindexes
-export abstract class ManyHashMapIndexImpl<E, K, IK, S> extends ManyKeyedIndexImpl<
+export abstract class ManyHashMapIndexImpl<E, K, IK, MK extends AllowedMapKeys, S> extends ManyKeyedIndexImpl<
   E,
 K, IK,
   S
 > {
-  entries = new Map<IK, Entry<S>>()
+  entries = new Map<MK, Entry<S>>()
 
   constructor(dependencyTracker: dt.DependencyTracker) {
     super(dependencyTracker)
   }
 
   getEntry(key: IK): Entry<S> | null {
-    return this.entries.get(key) || null
+    const mapKey = this.toMapKey(key)
+    return this.entries.get(mapKey) || null
   }
 
   setEntry(key: IK, entry: Entry<S>): void {
-    this.entries.set(key, entry)
+    const mapKey = this.toMapKey(key)
+    this.entries.set(mapKey, entry)
   }
 
   removeEntry(key: IK): void {
-    this.entries.delete(key)
+    const mapKey = this.toMapKey(key)
+    this.entries.delete(mapKey)
   }
+
+  abstract toMapKey(key: IK): MK
 }
