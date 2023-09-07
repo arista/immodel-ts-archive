@@ -17,7 +17,7 @@ entity E1 {
     set: HashSet
   }
   index i4: BTree by(name(exclude-null), age(asc, null-first),job) {
-    set: HashSet
+    list: UnsortedList
   }
   index i5: HashMap by(name) {
     byAge: HashMap by(age) {

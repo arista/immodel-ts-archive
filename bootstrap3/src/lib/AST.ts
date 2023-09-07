@@ -52,7 +52,12 @@ export interface EntityIndex {
   subindexes: Array<EntityIndex> | null
 }
 
-export type IndexType = "HashSet" | "HashMap" | "SortedList" | "BTree"
+export type IndexType =
+  | "HashSet"
+  | "UnsortedList"
+  | "HashMap"
+  | "SortedList"
+  | "BTree"
 
 export type IndexTypeOption = "unique"
 

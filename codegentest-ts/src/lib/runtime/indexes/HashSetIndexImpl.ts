@@ -1,9 +1,9 @@
-import {IndexImpl} from "./IndexImpl"
+import {UnkeyedIndexImpl} from "./UnkeyedIndexImpl"
 import * as dt from "../DependencyTracker"
 
 // A HashSet index
-export abstract class HashSetIndexImpl<E> extends IndexImpl<E> {
-  entries = new Map<E, Entry<E>>()
+export abstract class HashSetIndexImpl<E> extends UnkeyedIndexImpl<E> {
+  entries = new Map<E, E>()
 
   constructor(dependencyTracker: dt.DependencyTracker) {
     super(dependencyTracker)
@@ -14,8 +14,7 @@ export abstract class HashSetIndexImpl<E> extends IndexImpl<E> {
       const entry = this.entries.get(entity)
       // If there is no entry with that key, add a new one
       if (entry == null) {
-        const newEntry = new Entry(entity)
-        this.entries.set(entity, newEntry)
+        this.entries.set(entity, entity)
         // FIXME - update dependency tracker?
         return 1
       }
@@ -44,8 +43,4 @@ export abstract class HashSetIndexImpl<E> extends IndexImpl<E> {
       return 0
     }
   }
-}
-
-export class Entry<E> {
-  constructor(public entity: E) {}
 }

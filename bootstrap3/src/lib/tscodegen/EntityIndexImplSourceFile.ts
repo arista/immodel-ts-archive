@@ -175,7 +175,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
     const irt = this.IRTImport
     const className = `${irt}.indexes.${this.indexBaseClassName}`
     const index = this.namedIndex.index
-    if (index instanceof IM.HashSetIndex) {
+    if (index instanceof IM.UnkeyedIndex) {
       return `${className}<${this.entity.name}Impl>`
     } else if (index instanceof IM.KeyedIndex) {
       if (index instanceof IM.MapIndex) {
@@ -198,6 +198,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
     const index = this.namedIndex.index
     if (index instanceof IM.HashSetIndex) {
       return "HashSetIndexImpl"
+    } else if (index instanceof IM.UnsortedListIndex) {
+      return "UnsortedListIndexImpl"
     } else if (index instanceof IM.HashMapIndex) {
       return index.unique ? "UniqueHashMapIndexImpl" : "ManyHashMapIndexImpl"
     } else if (index instanceof IM.SortedListIndex) {

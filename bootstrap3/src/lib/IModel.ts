@@ -159,8 +159,18 @@ export abstract class Index {
   filter: IndexFilter | null = null
 }
 
+// Indexes that can't access their elements by a key
+export abstract class UnkeyedIndex extends Index {}
+
 // Index that is just a Set of its Entities
-export class HashSetIndex extends Index {
+export class HashSetIndex extends UnkeyedIndex {
+  constructor() {
+    super()
+  }
+}
+
+// Index that is just a list of its Entities
+export class UnsortedListIndex extends UnkeyedIndex {
   constructor() {
     super()
   }
