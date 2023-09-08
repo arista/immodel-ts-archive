@@ -70,8 +70,11 @@ PropertyOptionSpaced = "," Space? option:PropertyOption
 PropertyOption = "computed"
 
 
-EntityIndex = "index" Space name:Identifier Space? ":" Space? indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? filter:IndexFilter? Space? subindexes:SubIndexes?
-  { return { type: "EntityIndex", name, indexType, indexTypeOptions, properties, filter, subindexes } }
+Index =  indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? filter:IndexFilter? Space? subindexes:SubIndexes?
+  { return { indexType, indexTypeOptions, properties, filter, subindexes } }
+
+EntityIndex = "index" Space name:Identifier Space? ":" Space? index:Index
+  { return { type: "EntityIndex", name, ...index } }
 
 IndexType = type:IndexTypeName Space? options:IndexTypeOptions?
   { return { type, options } }
@@ -115,8 +118,8 @@ SubIndexes = "{" Space? subindexes:InnerSubIndex* Space? "}"
 InnerSubIndex = Space? subIndex:SubIndex
   { return subIndex }
 
-SubIndex = name:Identifier Space? ":" Space? indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? filter:IndexFilter? Space? subindexes:SubIndexes?
-  { return { type: "EntityIndex", name, indexType, indexTypeOptions, properties, filter, subindexes } }
+SubIndex = name:Identifier Space? ":" Space? index:Index
+  { return { type: "EntityIndex", name, ...index } }
 
 IndexFilter = filterType:IndexFilterType Space? "(" Space? exp:IndexFilterExpression Space? ")"
   { return { filterType, exp } }

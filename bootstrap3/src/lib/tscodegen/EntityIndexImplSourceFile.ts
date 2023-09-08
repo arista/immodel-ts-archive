@@ -99,7 +99,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `}`,
       () => {
         for (const subindex of index.subindexes) {
-          if (!subindex.isRepresentative) {
+          if (!subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
               this.p(
                 `subindexes.${subindex.name}.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
@@ -110,7 +110,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
           }
         }
         for (const subindex of index.subindexes) {
-          if (subindex.isRepresentative) {
+          if (subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
               this.p(
                 `return subindexes.${subindex.name}.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
@@ -130,7 +130,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `}`,
       () => {
         for (const subindex of index.subindexes) {
-          if (!subindex.isRepresentative) {
+          if (!subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
               this.p(
                 `subindexes.${subindex.name}.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
@@ -141,7 +141,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
           }
         }
         for (const subindex of index.subindexes) {
-          if (subindex.isRepresentative) {
+          if (subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
               this.p(
                 `return subindexes.${subindex.name}.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`

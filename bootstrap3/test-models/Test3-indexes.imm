@@ -8,33 +8,43 @@ entity E1 {
   mut humble: boolean
   
   index i1: HashMap by(name) {
-    set: HashSet
+    default: HashSet
   }
   index i2a: SortedList by(name, kind) if(brave && brave && kind||!(wealthy||kind)) {
-    set: HashSet
+    default: HashSet
   }
   index i3: HashMap by(name, age, job) if(kind&& brave||wealthy && kind) {
-    set: HashSet
+    default: HashSet
   }
   index i4: BTree by(name(exclude-null), age(asc, null-first),job) {
-    list: UnsortedList
+    default: UnsortedList
   }
   index i5: HashMap by(name) {
+    default: HashSet
     byAge: HashMap by(age) {
-      byJob: HashMap (unique)   by(job) if(brave)
+      default: HashMap (unique)   by(job) if(brave)
       byAge: SortedList(unique) by(job)
     }
     byJob: HashMap by(job) {
-      set: HashSet
+      default: HashSet
     }
   }
   index i6: HashSet
+  index i7: HashMap by(name)
+  index i8: HashMap by(name) {
+    default: HashSet
+    byAge: SortedList by(age)
+    byJob: SortedList by(job) {
+      default: HashMap(unique) by(name)
+      byKind: HashMap by(kind)
+    }
+  }
 }
 
 entity E2 extends E1 {
   mut savvy: boolean
 
   index bySavvy: HashMap by(savvy, age) {
-    set: HashSet
+    default: HashSet
   }
 }

@@ -560,25 +560,22 @@ export class ASTToIModel {
     parentIndex: IM.NamedIndex,
     entity: IM.Entity
   ) {
-    // Add the subindexes
+    // Only non-unique KeyedIndexes can declare subindexes
     if (parentIndex.index instanceof IM.KeyedIndex) {
-      if (
-        parentIndex.index.unique &&
-        src.subindexes != null &&
-        src.subindexes.length > 0
-      ) {
-        throw new Error(
-          `Subindexes may not be specified for an index with the "unique" option`
-        )
-      } else if (
-        !parentIndex.index.unique &&
-        (src.subindexes == null || src.subindexes.length === 0)
-      ) {
-        throw new Error(
-          `Subindexes must be specified for an index without the "unique" option`
-        )
+      if (parentIndex.index.unique) {
+        if (src.subindexes != null && src.subindexes.length > 0) {
+          throw new Error(
+            `Subindexes may not be specified for an index with the "unique" option`
+          )
+        }
       } else {
-        this.addKeyedIndexSubindexes(src, parentIndex, entity)
+        // If a non-unique KeyedIndex doesn't declare any subindexes,
+        // then create a default one
+        if (src.subindexes != null && src.subindexes.length > 0) {
+          this.addKeyedIndexSubindexes(src.subindexes, parentIndex, entity)
+        } else {
+          this.addDefaultSubindex(parentIndex, entity)
+        }
       }
     } else {
       if (src.subindexes != null && src.subindexes.length > 0) {
@@ -783,20 +780,22 @@ export class ASTToIModel {
   }
 
   addKeyedIndexSubindexes(
-    src: AST.EntityIndex,
+    src: Array<AST.EntityIndex>,
     parentIndex: IM.NamedIndex,
     entity: IM.Entity
   ) {
-    if (src.subindexes != null) {
-      const subindexes = src.subindexes.map((subindex) =>
-        this.addKeyedIndexSubindex(subindex, parentIndex, entity)
-      )
-      // Mark the representative subindex
+    const ix = parentIndex.index
+    if (!(ix instanceof IM.KeyedIndex)) {
+      throw new Error(`assertion failed - Index is not instanceof KeyedIndex`)
+    }
 
-      // FIXME - for now, it's just the first one.  Eventually we may allow the user to specify one
-      if (subindexes.length > 0) {
-        subindexes[0].isRepresentative = true
-      }
+    for (const subindex of src) {
+      this.addKeyedIndexSubindex(subindex, parentIndex, entity)
+    }
+
+    // Make sure at least one subindex is marked as default
+    if (ix.subindexesByName.get("default") == null) {
+      throw new Error(`At least one subindex of ${parentIndex.fullName} must be named "default"`)
     }
   }
 
@@ -804,7 +803,7 @@ export class ASTToIModel {
     src: AST.EntityIndex,
     parentIndex: IM.NamedIndex,
     entity: IM.Entity
-  ): IM.SubIndex {
+  ) {
     const ix = parentIndex.index
     if (!(ix instanceof IM.KeyedIndex)) {
       throw new Error(`assertion failed - Index is not instanceof KeyedIndex`)
@@ -817,11 +816,39 @@ export class ASTToIModel {
     this.addIndexFilter(src, index, entity)
 
     const fullName = `${parentIndex.fullName}.${src.name}`
-    const subindex = new IM.SubIndex(src.name, fullName, index, parentIndex)
+    const isDefault = src.name === "default"
+    const subindex = new IM.SubIndex(
+      src.name,
+      fullName,
+      index,
+      parentIndex,
+      isDefault
+    )
     this.addIndexSubindexes(src, subindex, entity)
     ix.subindexes.push(subindex)
     ix.subindexesByName.set(subindex.name, subindex)
-    return subindex
+  }
+
+  addDefaultSubindex(parentIndex: IM.NamedIndex, entity: IM.Entity) {
+    const ix = parentIndex.index
+    if (!(ix instanceof IM.KeyedIndex)) {
+      throw new Error(`assertion failed - Index is not instanceof KeyedIndex`)
+    }
+
+    // By default, create a HashSetIndex
+    const index = new IM.HashSetIndex()
+    const name = "default"
+    const fullName = `${parentIndex.fullName}.${name}`
+    const isDefault = true
+    const subindex = new IM.SubIndex(
+      name,
+      fullName,
+      index,
+      parentIndex,
+      isDefault
+    )
+    ix.subindexes.push(subindex)
+    ix.subindexesByName.set(subindex.name, subindex)
   }
 
   getIndexTypeOptions(src: AST.EntityIndex) {
