@@ -795,7 +795,9 @@ export class ASTToIModel {
 
     // Make sure at least one subindex is marked as default
     if (ix.subindexesByName.get("default") == null) {
-      throw new Error(`At least one subindex of ${parentIndex.fullName} must be named "default"`)
+      throw new Error(
+        `At least one subindex of ${parentIndex.fullName} must be named "default"`
+      )
     }
   }
 

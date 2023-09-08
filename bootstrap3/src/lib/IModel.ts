@@ -115,14 +115,16 @@ export abstract class NamedIndex {
   ) {}
 
   abstract get indexPathName(): string
+  abstract get isDefaultSubindex(): boolean
+  abstract get siblingSubindexes(): Array<SubIndex>
 }
 
 // An index declared directly on an Entity
 export class EntityIndex extends NamedIndex {
   constructor(
-    public name: string,
-    public fullName: string,
-    public index: Index,
+    name: string,
+    fullName: string,
+    index: Index,
     public declaringEntity: Entity
   ) {
     super(name, fullName, index)
@@ -131,14 +133,22 @@ export class EntityIndex extends NamedIndex {
   get indexPathName() {
     return this.name
   }
+
+  get isDefaultSubindex(): boolean {
+    return false
+  }
+
+  get siblingSubindexes(): Array<SubIndex> {
+    return []
+  }
 }
 
 // An index declared as a SubIndex of another Index
 export class SubIndex extends NamedIndex {
   constructor(
-    public name: string,
-    public fullName: string,
-    public index: Index,
+    name: string,
+    fullName: string,
+    index: Index,
     public parentIndex: NamedIndex,
     public isDefault: boolean
   ) {
@@ -147,6 +157,19 @@ export class SubIndex extends NamedIndex {
 
   get indexPathName() {
     return `${this.parentIndex.indexPathName}.${this.name}`
+  }
+
+  get isDefaultSubindex(): boolean {
+    return this.isDefault
+  }
+
+  get siblingSubindexes(): Array<SubIndex> {
+    const parentIx = this.parentIndex.index
+    if (parentIx instanceof KeyedIndex) {
+      return parentIx.subindexes.filter((subIx) => subIx !== this)
+    } else {
+      return []
+    }
   }
 }
 
@@ -185,6 +208,17 @@ export abstract class KeyedIndex extends Index {
   }
 
   abstract get keyProperties(): Array<KeyProperty>
+
+  get defaultSubindex(): SubIndex {
+    for (const subindex of this.subindexes) {
+      if (subindex.isDefault) {
+        return subindex
+      }
+    }
+    throw new Error(
+      `Assertion failed: KeyedIndex is expected to have a subindex named "default"`
+    )
+  }
 }
 
 export interface KeyProperty {
