@@ -47,6 +47,11 @@ export class Entity {
   declaredIndexes: Array<EntityIndex> = []
   declaredIndexesByName = new Map<string, EntityIndex>()
 
+  relationships: Array<Relationship> = []
+  relationshipsByName = new Map<string, Relationship>()
+  declaredRelationships: Array<Relationship> = []
+  declaredRelationshipsByName = new Map<string, Relationship>()
+
   items: Array<EntityItem> = []
   itemsByName = new Map<string, EntityItem>()
   declaredItems: Array<EntityItem> = []
@@ -75,7 +80,7 @@ export class Entity {
   }
 }
 
-export type EntityItem = Property | EntityIndex
+export type EntityItem = Property | EntityIndex | Relationship
 
 export class Property {
   // The list of indexes affected by this property
@@ -316,6 +321,23 @@ export class PropertyIndexFilter extends IndexFilter {
   constructor(public property: Property) {
     super()
   }
+}
+
+export class Relationship {
+  constructor(
+    public name: string,
+    public fullName: string,
+    public declaringEntity: Entity,
+    public index: EntityIndex,
+    public relationshipKey: Array<RelationshipKeyProperty>
+  ) {}
+}
+
+export class RelationshipKeyProperty {
+  constructor(
+    public name: string,
+    public property: Property
+  ) {}
 }
 
 export class Type {}

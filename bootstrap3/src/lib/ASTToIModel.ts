@@ -24,6 +24,7 @@ export class ASTToIModel {
   model = new IM.Model()
   extendsReferences: Array<ExtendsReference> = []
   entityAstsByEntity = new Map<IM.Entity, AST.Entity>()
+  entityDomainsByEntity = new Map<IM.Entity, IM.Domain>()
 
   // The list of entities, arranged such that each Entity's ancestors
   // appear earlier in the list
@@ -36,6 +37,7 @@ export class ASTToIModel {
     this.createEntityHierarchy()
     this.addEntitiesProperties()
     this.addEntitiesIndexes()
+    this.addEntitiesRelationships()
     this.assignIndexesToProperties()
   }
 
@@ -89,6 +91,7 @@ export class ASTToIModel {
     const fullName = this.toFullName(domain, src.name)
     const newEntity = new IM.Entity(src.name, fullName)
     this.entityAstsByEntity.set(newEntity, src)
+    this.entityDomainsByEntity.set(newEntity, domain)
     this.addDomainNamespaceItem(newEntity, domain)
     domain.entities.push(newEntity)
     domain.entitiesByName.set(newEntity.name, newEntity)
@@ -386,6 +389,11 @@ export class ASTToIModel {
     } else if (item instanceof IM.EntityIndex) {
       entity.declaredIndexes.push(item)
       entity.declaredIndexesByName.set(item.name, item)
+    } else if (item instanceof IM.Relationship) {
+      entity.declaredRelationships.push(item)
+      entity.declaredRelationshipsByName.set(item.name, item)
+    } else {
+      throw new Error(`Unrecognized item type`)
     }
 
     // Add to the inherited items
@@ -988,11 +996,63 @@ export class ASTToIModel {
     }
   }
 
+  addEntitiesRelationships() {
+    for (const entity of this.entities) {
+      const src = notNull(this.entityAstsByEntity.get(entity))
+      this.addEntityRelationships(src, entity)
+    }
+  }
+
+  addEntityRelationships(src: AST.Entity, entity: IM.Entity) {
+    for (const item of src.items) {
+      if (item.type === "EntityRelationship") {
+        this.addEntityRelationship(item, entity)
+      }
+    }
+  }
+
+  addEntityRelationship(src: AST.EntityRelationship, entity: IM.Entity) {
+    const domain = notNull(this.entityDomainsByEntity.get(entity))
+    const fullName = `${entity.fullName}.${src.name}`
+    const index = this.createRelationshipIndex(src, entity, domain)
+
+    // Form the key mappings
+    const conditions = src.conditions
+    if (conditions == null) {
+      throw new Error(`FIXME - for now, conditions cannot be implicit`)
+    }
+    const otherProperties = this.getRelationshipProperties(index.declaringEntity, conditions.otherKey)
+    const ourProperties = this.getRelationshipProperties(entity, conditions.ourKey)
+    if (otherProperties.length !== ourProperties.length) {
+      throw new Error(`Relationship "whose" clause has different numbers of properties on both sides of the "=" sign`)
+    }
+    const relationshipKey: Array<IM.RelationshipKeyProperty> = []
+    for(let i = 0; i < otherProperties.length && i < ourProperties.length; i++) {
+      const otherProperty = otherProperties[i]
+      const ourProperty = ourProperties[i]
+      relationshipKey.push(new IM.RelationshipKeyProperty(otherProperty.name, ourProperty))
+    }
+    
+    const relationship = new IM.Relationship(src.name, fullName, entity, index, relationshipKey)
+    this.addEntityItem(relationship, entity)
+  }
+
+  getRelationshipProperties(entity: IM.Entity, relationshipKey: AST.RelationshipKey): Array<IM.Property> {
+    const propertyNames = this.getRelationshipPropertyNames(relationshipKey)
+    return propertyNames.map(n=>this.findProperty(entity, n))
+  }
+
+  getRelationshipPropertyNames(relationshipKey: AST.RelationshipKey): Array<string> {
+    return relationshipKey.type === "SingleRelationshipKey"
+      ? [relationshipKey.name]
+      : relationshipKey.names
+  }
+
   createRelationshipIndex(
     src: AST.EntityRelationship,
     entity: IM.Entity,
     domain: IM.Domain
-  ) {
+  ): IM.EntityIndex {
     const unique = this.getRelationshipIndexUnique(src.relationshipType)
     const index = new IM.HashMapIndex(unique)
 
@@ -1000,11 +1060,7 @@ export class ASTToIModel {
     if (conditions == null) {
       throw new Error(`FIXME - for now, conditions cannot be implicit`)
     }
-    const otherKey = conditions.otherKey
-    const otherPropertyNames: Array<string> =
-      otherKey.type === "SingleRelationshipKey"
-        ? [otherKey.name]
-        : otherKey.names
+    const otherPropertyNames = this.getRelationshipPropertyNames(conditions.otherKey)
 
     const otherEntity = this.resolveEntityName(conditions.otherEntity, domain)
     for (const otherPropertyName of otherPropertyNames) {
@@ -1036,7 +1092,7 @@ export class ASTToIModel {
           `Subindexes may not be specified for a has-one, owns-one, or belongs-to relationship`
         )
       }
-      // FIXME - add subindexes
+      this.addKeyedIndexSubindexes(src.subindexes, namedIndex, otherEntity)
     }
 
     return namedIndex
