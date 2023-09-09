@@ -987,4 +987,89 @@ export class ASTToIModel {
       property.indexes.push(entityIndex)
     }
   }
+
+  createRelationshipIndex(
+    src: AST.EntityRelationship,
+    entity: IM.Entity,
+    domain: IM.Domain
+  ) {
+    const unique = this.getRelationshipIndexUnique(src.relationshipType)
+    const index = new IM.HashMapIndex(unique)
+
+    const conditions = src.conditions
+    if (conditions == null) {
+      throw new Error(`FIXME - for now, conditions cannot be implicit`)
+    }
+    const otherKey = conditions.otherKey
+    const otherPropertyNames: Array<string> =
+      otherKey.type === "SingleRelationshipKey"
+        ? [otherKey.name]
+        : otherKey.names
+
+    const otherEntity = this.resolveEntityName(conditions.otherEntity, domain)
+    for (const otherPropertyName of otherPropertyNames) {
+      const otherProperty = this.findProperty(otherEntity, otherPropertyName)
+      // FIXME - should we ever set this to true?
+      const includeNull = false
+      const indexProperty = new IM.MapIndexProperty(otherProperty, includeNull)
+      index.properties.push(indexProperty)
+    }
+
+    const indexName = this.generateRelationshipIndexName(
+      src,
+      entity,
+      otherEntity
+    )
+    const fullIndexName = `${otherEntity.fullName}.${indexName}`
+    const namedIndex = new IM.EntityIndex(
+      indexName,
+      fullIndexName,
+      index,
+      otherEntity
+    )
+
+    // FIXME - add filters
+
+    if (src.subindexes != null && src.subindexes.length > 0) {
+      if (unique) {
+        throw new Error(
+          `Subindexes may not be specified for a has-one, owns-one, or belongs-to relationship`
+        )
+      }
+      // FIXME - add subindexes
+    }
+
+    return namedIndex
+  }
+
+  generateRelationshipIndexName(
+    src: AST.EntityRelationship,
+    entity: IM.Entity,
+    otherEntity: IM.Entity
+  ) {
+    // FIXME - come up with a better naming scheme
+    const baseName = `by${entity.name}${src.name}Key`
+    for (let ix = 0; true; ix++) {
+      const name = ix === 0 ? baseName : `${baseName}${ix}`
+      if (!otherEntity.itemsByName.has(name)) {
+        return name
+      }
+    }
+  }
+
+  getRelationshipIndexUnique(src: AST.RelationshipType): boolean {
+    switch (src) {
+      case "has-many":
+      case "owns-many":
+        return false
+      case "has-one":
+      case "owns-one":
+        return true
+      case "belongs-to":
+        return true
+      default:
+        const unexpected: never = src
+        throw new Error(`Unexpected RelationshipType`)
+    }
+  }
 }

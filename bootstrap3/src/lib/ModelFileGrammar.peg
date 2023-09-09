@@ -154,13 +154,13 @@ GroupIndexFilterExpression = "(" Space? exp:IndexFilterExpression Space? ")"
 PropertyIndexFilterExpression = property:Identifier
   { return { type: "PropertyIndexFilterExpression", property } }
 
-EntityRelationship = relationshipType:RelationshipType Space name:Identifier Space? optional:RelationshipOptional? Space? spec:RelationshipSpec?
-  { return { type: "EntityRelationship", relationshipType, name, optional, spec } }
+EntityRelationship = relationshipType:RelationshipType Space name:Identifier Space? optional:RelationshipOptional? Space? conditions:RelationshipConditions? Space? subindexes:SubIndexes?
+  { return { type: "EntityRelationship", relationshipType, name, optional, conditions, subindexes } }
 
-RelationshipSpec = ":" Space? otherEntity:Name Space "whose" Space otherKey:RelationshipKey Space? "=" Space? ourKey:RelationshipKey
+RelationshipConditions = ":" Space? otherEntity:Name Space "whose" Space otherKey:RelationshipKey Space? "=" Space? ourKey:RelationshipKey
   { return { otherEntity, otherKey, ourKey } }
 
-RelationshipType = "has-many" / "has-one" / "belongs-to"
+RelationshipType = "has-many" / "has-one" / "owns-many" / "owns-one" / "belongs-to"
 
 RelationshipOptional = "?"
   { return true }

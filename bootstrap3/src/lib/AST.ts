@@ -132,17 +132,23 @@ export interface EntityRelationship {
   type: "EntityRelationship"
   relationshipType: RelationshipType
   name: string
-  optional: boolean
-  spec?: RelationshipSpec
+  optional?: boolean
+  conditions?: RelationshipConditions
+  subindexes: Array<EntityIndex> | null
 }
 
-export interface RelationshipSpec {
+export interface RelationshipConditions {
   otherEntity: Name
   otherKey: RelationshipKey
   ourKey: RelationshipKey
 }
 
-export type RelationshipType = "has-many" | "has-one" | "belongs-to"
+export type RelationshipType =
+  | "has-many"
+  | "has-one"
+  | "owns-many"
+  | "owns-one"
+  | "belongs-to"
 
 export type RelationshipKey = SingleRelationshipKey | MultiRelationshipKey
 
