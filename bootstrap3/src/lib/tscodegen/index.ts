@@ -7,6 +7,7 @@ export {EntitySourceFile} from "./EntitySourceFile"
 export {EntitiesSourceFile} from "./EntitiesSourceFile"
 export {DomainIndexSourceFile} from "./DomainIndexSourceFile"
 export {DomainSourceFile} from "./DomainSourceFile"
+export {EntityIndexSourceFile} from "./EntityIndexSourceFile"
 
 export {ModelImplSourceFile} from "./ModelImplSourceFile"
 export {EntityImplSourceFile} from "./EntityImplSourceFile"

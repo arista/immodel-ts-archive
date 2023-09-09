@@ -9,8 +9,20 @@ export class EntitiesSourceFile extends SourceFile {
 
   doGenerate() {
     this.b(`export interface ${this.entity.name}Entities {`, `}`, () => {
+      this.generateIndexFields()
+      this.p()
       this.generateAdd()
     })
+  }
+
+  generateIndexFields() {
+    for (const index of this.entity.declaredIndexes) {
+      const indexClassName = this.importFrom(
+        Filenames.entityIndex(this.entity, index),
+        `${index.name}Index`
+      )
+      this.p(`${index.name}: ${indexClassName}`)
+    }
   }
 
   generateAdd() {

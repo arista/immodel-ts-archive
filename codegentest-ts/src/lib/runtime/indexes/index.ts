@@ -13,3 +13,5 @@ export {ManyBTreeIndexImpl} from "./ManyBTreeIndexImpl"
 export {HashSetIndexImpl} from "./HashSetIndexImpl"
 export {UnsortedListIndexImpl} from "./UnsortedListIndexImpl"
 export * as sorting from "./Sorting"
+
+export * from "./IndexTypes"

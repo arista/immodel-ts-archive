@@ -32,7 +32,7 @@ EntityExtends = Space "extends" Space name:Name
 EntityItemSpaced = item:EntityItem Space?
 { return item }
 
-EntityItem = EntityIndex / EntityProperty
+EntityItem = EntityIndex / EntityProperty /*/ EntityRelationship*/
 
 EntityProperty = preOptions:PropertyPreOptions? name:Identifier Space? requirement:PropertyRequirement? Space? ":" Space? propertyType:Type Space? options:PropertyOptions?
   { return { type: "EntityProperty", name, requirement, propertyType, preOptions, options } }
@@ -153,6 +153,28 @@ GroupIndexFilterExpression = "(" Space? exp:IndexFilterExpression Space? ")"
 
 PropertyIndexFilterExpression = property:Identifier
   { return { type: "PropertyIndexFilterExpression", property } }
+
+EntityRelationship = relationshipType:RelationshipType Space name:Identifier Space? optional:RelationshipOptional? Space? spec:RelationshipSpec?
+  { return { type: "EntityRelationship", relationshipType, name, optional, spec } }
+
+RelationshipSpec = ":" Space? otherEntity:Name Space "whose" Space otherKey:RelationshipKey Space? "=" Space? ourKey:RelationshipKey
+  { return { otherEntity, otherKey, ourKey } }
+
+RelationshipType = "has-many" / "has-one" / "belongs-to"
+
+RelationshipOptional = "?"
+  { return true }
+
+RelationshipKey = SingleRelationshipKey / MultiRelationshipKey
+
+SingleRelationshipKey = name:Identifier
+  { return { type: "SingleRelationshipKey", name } }
+
+MultiRelationshipKey = "(" Space? first:Identifier Space? rest:MultiRelationshipKeyRest* Space? ")"
+  { return { type: "MultiRelationshipKey", names: [first, ...rest] } }
+
+MultiRelationshipKeyRest = "," Space? name:Identifier
+  { return name }
 
 
 

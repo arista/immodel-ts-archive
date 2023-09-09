@@ -25,7 +25,7 @@ export interface Entity {
   items: Array<EntityItem>
 }
 
-export type EntityItem = EntityIndex | EntityProperty
+export type EntityItem = EntityIndex | EntityProperty | EntityRelationship
 
 export interface EntityProperty {
   type: "EntityProperty"
@@ -126,4 +126,32 @@ export interface NotIndexFilterExpression {
 export interface PropertyIndexFilterExpression {
   type: "PropertyIndexFilterExpression"
   property: string
+}
+
+export interface EntityRelationship {
+  type: "EntityRelationship"
+  relationshipType: RelationshipType
+  name: string
+  optional: boolean
+  spec?: RelationshipSpec
+}
+
+export interface RelationshipSpec {
+  otherEntity: Name
+  otherKey: RelationshipKey
+  ourKey: RelationshipKey
+}
+
+export type RelationshipType = "has-many" | "has-one" | "belongs-to"
+
+export type RelationshipKey = SingleRelationshipKey | MultiRelationshipKey
+
+export interface SingleRelationshipKey {
+  type: "SingleRelationshipKey"
+  name: string
+}
+
+export interface MultiRelationshipKey {
+  type: "MultiRelationshipKey"
+  names: Array<string>
 }

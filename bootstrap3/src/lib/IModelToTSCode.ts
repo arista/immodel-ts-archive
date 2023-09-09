@@ -37,6 +37,7 @@ export class IModelToTSCode {
     for (const entity of this.model.entities) {
       this.sourceFiles.push(new cg.EntitySourceFile(entity))
       this.sourceFiles.push(new cg.EntitiesSourceFile(entity))
+      this.createEntityIndexSourceFiles(entity)
     }
     for (const domain of this.model.domains) {
       this.sourceFiles.push(new cg.DomainIndexSourceFile(domain))
@@ -53,6 +54,21 @@ export class IModelToTSCode {
     }
     for (const domain of this.model.domains) {
       this.sourceFiles.push(new cg.DomainImplSourceFile(domain))
+    }
+  }
+
+  createEntityIndexSourceFiles(entity: IM.Entity) {
+    for (const index of entity.indexes) {
+      this.createEntityIndexSourceFile(entity, index)
+    }
+  }
+
+  createEntityIndexSourceFile(entity: IM.Entity, index: IM.NamedIndex) {
+    this.sourceFiles.push(new cg.EntityIndexSourceFile(entity, index))
+    if (index.index instanceof IM.KeyedIndex) {
+      for (const subindex of index.index.subindexes) {
+        this.createEntityIndexSourceFile(entity, subindex)
+      }
     }
   }
 

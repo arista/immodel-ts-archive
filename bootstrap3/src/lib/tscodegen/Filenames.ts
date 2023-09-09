@@ -77,6 +77,12 @@ export class Filenames {
     }
   }
 
+  static entityIndex(entity: IM.Entity, index: IM.NamedIndex) {
+    const entityPrefix = this.entityPrefix(entity)
+    const indexPath = index.indexPathName.split(".").join("/")
+    return `types/entities/${entityPrefix}/indexes/${indexPath}Index.ts`
+  }
+
   static entityIndexImpl(entity: IM.Entity, index: IM.NamedIndex) {
     const entityPrefix = this.entityPrefix(entity)
     const indexPath = index.indexPathName.split(".").join("/")

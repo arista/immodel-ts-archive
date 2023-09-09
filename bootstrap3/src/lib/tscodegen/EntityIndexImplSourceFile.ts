@@ -17,11 +17,15 @@ export class EntityIndexImplSourceFile extends SourceFile {
   }
 
   doGenerate() {
+    this.reserveName(`${this.namedIndex.name}Impl`)
     const irt = this.IRTImport
     const baseClass = this.indexBaseClass
-    this.reserveName(`${this.namedIndex.name}Impl`)
+    const iface = this.importFrom(
+      Filenames.entityIndex(this.entity, this.namedIndex),
+      `${this.namedIndex.name}Index`
+    )
     this.b(
-      `export class ${this.namedIndex.name}Impl extends ${baseClass} {`,
+      `export class ${this.namedIndex.name}Impl extends ${baseClass} implements ${iface} {`,
       `}`,
       () => {
         if (this.namedIndex.isDefaultSubindex) {
