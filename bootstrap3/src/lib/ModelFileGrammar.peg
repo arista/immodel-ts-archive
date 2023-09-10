@@ -32,7 +32,7 @@ EntityExtends = Space "extends" Space name:Name
 EntityItemSpaced = item:EntityItem Space?
 { return item }
 
-EntityItem = EntityIndex / EntityProperty /*/ EntityRelationship*/
+EntityItem = EntityIndex / EntityProperty / EntityRelationship
 
 EntityProperty = preOptions:PropertyPreOptions? name:Identifier Space? requirement:PropertyRequirement? Space? ":" Space? propertyType:Type Space? options:PropertyOptions?
   { return { type: "EntityProperty", name, requirement, propertyType, preOptions, options } }

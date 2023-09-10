@@ -1016,6 +1016,10 @@ export class ASTToIModel {
     const fullName = `${entity.fullName}.${src.name}`
     const index = this.createRelationshipIndex(src, entity, domain)
 
+    // FIXME - check to see if another index exists that could satisfy
+
+    this.addEntityItem(index, index.declaringEntity)
+
     // Form the key mappings
     const conditions = src.conditions
     if (conditions == null) {
@@ -1086,13 +1090,20 @@ export class ASTToIModel {
 
     // FIXME - add filters
 
-    if (src.subindexes != null && src.subindexes.length > 0) {
-      if (unique) {
+    if (!unique) {
+      if (src.subindexes != null && src.subindexes.length > 0) {
+        this.addKeyedIndexSubindexes(src.subindexes, namedIndex, otherEntity)
+      }
+      else {
+        this.addDefaultSubindex(namedIndex, otherEntity)
+      }
+    }
+    else {
+      if (src.subindexes != null && src.subindexes.length > 0) {
         throw new Error(
           `Subindexes may not be specified for a has-one, owns-one, or belongs-to relationship`
         )
       }
-      this.addKeyedIndexSubindexes(src.subindexes, namedIndex, otherEntity)
     }
 
     return namedIndex

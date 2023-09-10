@@ -1,0 +1,9 @@
+entity E1 {
+  mut id:number
+
+  has-many e2s: E2 whose e1Id = id
+}
+
+entity E2 {
+  e1Id: number
+}
