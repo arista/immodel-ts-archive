@@ -19,6 +19,14 @@ export class EntitySourceFile extends SourceFile {
           const readonlyStr = property.mutable ? "" : "readonly "
           this.p(`${readonlyStr}${property.name}: ${typeStr}${nullableClause}`)
         }
+        for (const relationship of this.entity.declaredRelationships) {
+          const typeStr = this.generateRelationshipTypeStr(relationship)
+          if (relationship.isSettable) {
+            this.p(`${relationship.name}: ${typeStr}`)
+          } else {
+            this.p(`readonly ${relationship.name}: ${typeStr}`)
+          }
+        }
       }
     )
     this.p()

@@ -328,17 +328,72 @@ export class Relationship {
     public name: string,
     public fullName: string,
     public declaringEntity: Entity,
+    public relationshipType: RelationshipType,
+    public optional: boolean,
     public index: EntityIndex,
     public relationshipKey: Array<RelationshipKeyProperty>
   ) {}
+
+  get otherEntity() {
+    return this.index.declaringEntity
+  }
+
+  get isManyType(): boolean {
+    switch (this.relationshipType) {
+      case "has-many":
+      case "owns-many":
+        return true
+      case "has-one":
+      case "owns-one":
+      case "belongs-to":
+        return false
+      default:
+        const unexpected: never = this.relationshipType
+        throw new Error(`Unexpected relationshipType`)
+    }
+  }
+
+  get isOwning(): boolean {
+    switch (this.relationshipType) {
+      case "owns-many":
+      case "owns-one":
+        return true
+      case "has-many":
+      case "has-one":
+      case "belongs-to":
+        return false
+      default:
+        const unexpected: never = this.relationshipType
+        throw new Error(`Unexpected relationshipType`)
+    }
+  }
+
+  // True if the relationship's implementation on an Entity should
+  // have a setter as well as a getter.  This is only true for
+  // non-many relationships where all the key's properties are mutable
+  get isSettable(): boolean {
+    if (this.isManyType) {
+      return false
+    }
+    for (const prop of this.relationshipKey) {
+      if (!prop.otherProperty.mutable) {
+        return false
+      }
+    }
+    return true
+  }
 }
 
 export class RelationshipKeyProperty {
-  constructor(
-    public name: string,
-    public property: Property
-  ) {}
+  constructor(public otherProperty: Property, public ourProperty: Property) {}
 }
+
+export type RelationshipType =
+  | "has-many"
+  | "has-one"
+  | "owns-many"
+  | "owns-one"
+  | "belongs-to"
 
 export class Type {}
 

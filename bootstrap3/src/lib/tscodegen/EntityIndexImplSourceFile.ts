@@ -202,6 +202,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
               subindexFile,
               `${subindex.name}Impl`
             )
+            // FIXME - turn these subindexes into "create on first use"
             this.p(
               `this.${subindex.name} = new ${subindexClassName}(dependencyTracker)`
             )

@@ -53,6 +53,20 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
   abstract addEntityToSubindexes(entity: E, key: K, subindexes: S): number
   abstract removeEntityFromSubindexes(entity: E, key: K, subindexes: S): number
   abstract areSubindexesEmpty(subindexes: S): boolean
+
+  // Application-facing methods
+
+  get(key: IK): S {
+    const ret = this.tryGet(key)
+    if (ret == null) {
+      throw new Error(`Assertion failed - value is not expected to be null`)
+    }
+    return ret
+  }
+
+  tryGet(key: IK): S | null{
+    return this.get(key)
+  }
 }
 
 export class Entry<S, IK> {

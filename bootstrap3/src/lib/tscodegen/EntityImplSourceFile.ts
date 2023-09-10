@@ -22,6 +22,7 @@ export class EntityImplSourceFile extends SourceFile {
         this.generateCheckRemoved()
         this.generateRemove()
         this.generateProperties()
+        this.generateRelationships()
       }
     )
   }
@@ -146,7 +147,7 @@ export class EntityImplSourceFile extends SourceFile {
           if (indexes.length > 0) {
             this.p(`// Remove the entity from the appropriate indexes`)
             for (const index of indexes) {
-              const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+              const indexPath = this.entityIndexPath(index)
               this.p(`${indexPath}.removeEntity(this)`)
             }
             this.p()
@@ -155,7 +156,7 @@ export class EntityImplSourceFile extends SourceFile {
             this.p()
             this.p(`// Re-add the entity to the appropriate indexes`)
             for (const index of indexes) {
-              const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+              const indexPath = this.entityIndexPath(index)
               this.p(`${indexPath}.addEntity(this)`)
             }
           } else {
@@ -165,5 +166,87 @@ export class EntityImplSourceFile extends SourceFile {
         })
       }
     )
+  }
+
+  generateRelationships() {
+    for (const relationship of this.entity.declaredRelationships) {
+      this.p()
+      this.generateRelationship(relationship)
+    }
+  }
+
+  generateRelationship(relationship: IM.Relationship) {
+    this.generateRelationshipGetter(relationship)
+    if (relationship.isSettable) {
+      this.p()
+      this.generateRelationshipSetter(relationship)
+    }
+  }
+
+  generateRelationshipGetter(relationship: IM.Relationship) {
+    const typeStr = this.generateRelationshipTypeStr(relationship)
+    this.b(`get ${relationship.name}(): ${typeStr} {`, `}`, () => {
+      this.generateRelationshipIndexAndKey(relationship)
+
+      if (relationship.isManyType) {
+        this.p(`return index.get(key)`)
+      } else if (relationship.optional) {
+        this.p(`const ret = index.get(key)`)
+        this.b(`if (ret == null) {`, `}`, () => {
+          // FIXME - better error message?
+          this.p(
+            `throw new Error("Assertion failed - value is not expected to be null")`
+          )
+        })
+        this.p(`return ret`)
+      } else {
+        this.p(`return index.get(key)`)
+      }
+    })
+  }
+
+  generateRelationshipIndexAndKey(relationship: IM.Relationship) {
+    const index = relationship.index
+    const indexPath = this.entityIndexPath(index)
+    this.p(`const index = ${indexPath}`)
+    const keyType = this.importFrom(
+      Filenames.entityIndexImpl(index.declaringEntity, index),
+      `IndexKey`
+    )
+    const keyProps = relationship.relationshipKey
+    if (keyProps.length === 1) {
+      const keyProp = keyProps[0]
+      this.p(`const key: ${keyType} = this.${keyProp.ourProperty.name}`)
+    } else {
+      this.b(`const key: ${keyType} = {`, `}`, () => {
+        for (const keyProp of keyProps) {
+          this.p(
+            `${keyProp.otherProperty.name}: this.${keyProp.ourProperty.name},`
+          )
+        }
+      })
+    }
+  }
+
+  generateRelationshipSetter(relationship: IM.Relationship) {
+    const typeStr = this.generateRelationshipTypeStr(relationship)
+    this.b(`set ${relationship.name}(entity: ${typeStr}) {`, `}`, () => {
+      // If this is an owned relationship, remove the existing value
+      if (relationship.isOwning) {
+        this.p(`// This is an owned relationship, so remove any existing value`)
+        this.generateRelationshipIndexAndKey(relationship)
+        this.p(`const existing = index.tryGet(key)`)
+        this.b(`if (existing != null && existing !== entity) {`, `}`, () => {
+          this.p(`existing.remove()`)
+        })
+        this.p()
+      }
+      const keyProps = relationship.relationshipKey
+      for (const keyProp of keyProps) {
+        this.p(
+          `entity.${keyProp.otherProperty.name} = this.${keyProp.ourProperty.name}`
+        )
+      }
+    })
   }
 }

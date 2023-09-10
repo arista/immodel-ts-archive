@@ -43,6 +43,21 @@ export abstract class UniqueKeyedIndexImpl<E, K> extends KeyedIndexImpl<E, K> {
   abstract getEntry(key: K): Entry<E, K> | null
   abstract setEntry(key: K, entry: Entry<E, K>): void
   abstract removeEntry(key: K): void
+
+  // Application-facing methods
+
+  get(key: K): E {
+    const ret = this.tryGet(key)
+    if (ret == null) {
+      throw new Error(`Assertion failed - value is not expected to be null`)
+    }
+    return ret
+  }
+
+  tryGet(key: K): E | null {
+    const entry = this.getEntry(key)
+    return (entry == null) ? null : entry.entity
+  }
 }
 
 export class Entry<E, K> {

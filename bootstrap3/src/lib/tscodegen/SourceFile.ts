@@ -1,5 +1,6 @@
 import {CodeFiles, Codegen} from "minicodegen"
 import {SourceFileImports} from "./SourceFileImports"
+import {Filenames} from "./Filenames"
 import {relativizeFilename} from "./Utils"
 import {removeExtension} from "./Utils"
 import * as IM from "../IModel"
@@ -88,5 +89,40 @@ export abstract class SourceFile {
     } else {
       throw new Error(`Unexpected Type`)
     }
+  }
+
+  generateRelationshipTypeStr(relationship: IM.Relationship) {
+    if (relationship.isManyType) {
+      const keyedIndex = relationship.index.index
+      const entity = relationship.index.declaringEntity
+      if (!(keyedIndex instanceof IM.KeyedIndex)) {
+        throw new Error(`Assertion failed - index is not a KeyedIndex`)
+      }
+      const index = keyedIndex.defaultSubindex
+
+      // Choose a "friendly" name, otherwise the relationship's type
+      // will just show up as "defaultIndex" which might be
+      // off-putting to developers
+      const friendlyName = `${entity.name}CollectionFor${relationship.name}`
+
+      return this.importFrom(
+        Filenames.entityIndex(entity, index),
+        `${index.name}Index`,
+        friendlyName
+      )
+    } else {
+      const entity = relationship.otherEntity
+      const entityClassName = this.importFrom(
+        Filenames.entity(entity),
+        entity.name
+      )
+      return relationship.optional
+        ? `${entityClassName} | null`
+        : entityClassName
+    }
+  }
+
+  entityIndexPath(index: IM.EntityIndex) {
+    return `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
   }
 }

@@ -1025,28 +1025,67 @@ export class ASTToIModel {
     if (conditions == null) {
       throw new Error(`FIXME - for now, conditions cannot be implicit`)
     }
-    const otherProperties = this.getRelationshipProperties(index.declaringEntity, conditions.otherKey)
-    const ourProperties = this.getRelationshipProperties(entity, conditions.ourKey)
+    const otherProperties = this.getRelationshipProperties(
+      index.declaringEntity,
+      conditions.otherKey
+    )
+    const ourProperties = this.getRelationshipProperties(
+      entity,
+      conditions.ourKey
+    )
     if (otherProperties.length !== ourProperties.length) {
-      throw new Error(`Relationship "whose" clause has different numbers of properties on both sides of the "=" sign`)
+      throw new Error(
+        `Relationship "whose" clause has different numbers of properties on both sides of the "=" sign`
+      )
     }
     const relationshipKey: Array<IM.RelationshipKeyProperty> = []
-    for(let i = 0; i < otherProperties.length && i < ourProperties.length; i++) {
+    for (
+      let i = 0;
+      i < otherProperties.length && i < ourProperties.length;
+      i++
+    ) {
       const otherProperty = otherProperties[i]
       const ourProperty = ourProperties[i]
-      relationshipKey.push(new IM.RelationshipKeyProperty(otherProperty.name, ourProperty))
+      relationshipKey.push(
+        new IM.RelationshipKeyProperty(otherProperty, ourProperty)
+      )
     }
-    
-    const relationship = new IM.Relationship(src.name, fullName, entity, index, relationshipKey)
+
+    const relationshipType = src.relationshipType
+    const optional = src.optional === true
+
+    if (
+      optional &&
+      (relationshipType === "has-many" || relationshipType === "owns-many")
+    ) {
+      throw new Error(
+        `A relationship can only be optional ("?") if it is a has-one, owns-one, or belongs-to relationship`
+      )
+    }
+
+    const relationship = new IM.Relationship(
+      src.name,
+      fullName,
+      entity,
+      relationshipType,
+      optional,
+      index,
+      relationshipKey
+    )
     this.addEntityItem(relationship, entity)
   }
 
-  getRelationshipProperties(entity: IM.Entity, relationshipKey: AST.RelationshipKey): Array<IM.Property> {
+  getRelationshipProperties(
+    entity: IM.Entity,
+    relationshipKey: AST.RelationshipKey
+  ): Array<IM.Property> {
     const propertyNames = this.getRelationshipPropertyNames(relationshipKey)
-    return propertyNames.map(n=>this.findProperty(entity, n))
+    return propertyNames.map((n) => this.findProperty(entity, n))
   }
 
-  getRelationshipPropertyNames(relationshipKey: AST.RelationshipKey): Array<string> {
+  getRelationshipPropertyNames(
+    relationshipKey: AST.RelationshipKey
+  ): Array<string> {
     return relationshipKey.type === "SingleRelationshipKey"
       ? [relationshipKey.name]
       : relationshipKey.names
@@ -1064,7 +1103,9 @@ export class ASTToIModel {
     if (conditions == null) {
       throw new Error(`FIXME - for now, conditions cannot be implicit`)
     }
-    const otherPropertyNames = this.getRelationshipPropertyNames(conditions.otherKey)
+    const otherPropertyNames = this.getRelationshipPropertyNames(
+      conditions.otherKey
+    )
 
     const otherEntity = this.resolveEntityName(conditions.otherEntity, domain)
     for (const otherPropertyName of otherPropertyNames) {
@@ -1093,12 +1134,10 @@ export class ASTToIModel {
     if (!unique) {
       if (src.subindexes != null && src.subindexes.length > 0) {
         this.addKeyedIndexSubindexes(src.subindexes, namedIndex, otherEntity)
-      }
-      else {
+      } else {
         this.addDefaultSubindex(namedIndex, otherEntity)
       }
-    }
-    else {
+    } else {
       if (src.subindexes != null && src.subindexes.length > 0) {
         throw new Error(
           `Subindexes may not be specified for a has-one, owns-one, or belongs-to relationship`

@@ -1,9 +1,16 @@
 entity E1 {
   mut id:number
+  mut id2:string
 
   has-many e2s: E2 whose e1Id = id
+  owns-one e2: E2 whose e1Id = id
+  has-one e2b: E2 whose e1Id = id
 }
 
 entity E2 {
-  e1Id: number
+  mut e1Id: number
+  e1Id2: string        
+
+  belongs-to e1: E1 whose id = e1Id
+  belongs-to e12: E1 whose (id, id2) = (e1Id, e1Id2)
 }
