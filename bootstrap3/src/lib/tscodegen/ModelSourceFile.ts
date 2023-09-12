@@ -8,6 +8,10 @@ export class ModelSourceFile extends SourceFile {
   }
 
   doGenerate() {
+    const modelConfigName = this.importFrom(
+      Filenames.modelConfig,
+      "ModelConfig"
+    )
     this.b(`export interface Model {`, `}`, () => {
       this.p(
         `entities: ${this.importFrom(
@@ -17,8 +21,6 @@ export class ModelSourceFile extends SourceFile {
       )
     })
     this.p()
-    this.b(`export interface ModelConstructProps {`, `}`, () => {})
-    this.p()
-    this.p(`export type createModel = (props: ModelConstructProps) => Model`)
+    this.p(`export type createModel = (props: ${modelConfigName}) => Model`)
   }
 }

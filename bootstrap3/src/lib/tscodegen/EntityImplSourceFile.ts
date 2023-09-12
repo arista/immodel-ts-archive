@@ -52,7 +52,9 @@ export class EntityImplSourceFile extends SourceFile {
           this.p(`super(__model, props)`)
         }
         for (const property of this.entity.declaredProperties) {
-          this.generateConstructorProperty(property)
+          if (!property.computed) {
+            this.generateConstructorProperty(property)
+          }
         }
       }
     )
@@ -96,13 +98,21 @@ export class EntityImplSourceFile extends SourceFile {
 
   generateProperties() {
     for (const property of this.entity.declaredProperties) {
-      this.generatePropertyField(property)
+      if (property.computed) {
+        // FIXME - implement this
+      } else {
+        this.generatePropertyField(property)
+      }
     }
     for (const property of this.entity.properties) {
       this.p()
-      this.generatePropertyGetter(property)
-      if (property.mutable) {
-        this.generatePropertySetter(property)
+      if (property.computed) {
+        this.generateComputedPropertyGetter(property)
+      } else {
+        this.generatePropertyGetter(property)
+        if (property.mutable) {
+          this.generatePropertySetter(property)
+        }
       }
     }
   }
@@ -166,6 +176,15 @@ export class EntityImplSourceFile extends SourceFile {
         })
       }
     )
+  }
+
+  generateComputedPropertyGetter(property: IM.Property) {
+    const nullableClause = property.requirement == "nullable" ? " | null" : ""
+    const typeStr = this.generateType(property.type)
+    this.b(`get ${property.name}(): ${typeStr}${nullableClause} {`, `}`, () => {
+      this.p(`this.__checkRemoved()`)
+      this.p(`throw new Error("FIXME - computed properties not implemented")`)
+    })
   }
 
   generateRelationships() {

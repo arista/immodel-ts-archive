@@ -3,6 +3,7 @@ export {SourceFileImports} from "./SourceFileImports"
 
 export {IndexSourceFile} from "./IndexSourceFile"
 export {ModelSourceFile} from "./ModelSourceFile"
+export {ModelConfigSourceFile} from "./ModelConfigSourceFile"
 export {EntitySourceFile} from "./EntitySourceFile"
 export {EntitiesSourceFile} from "./EntitiesSourceFile"
 export {DomainIndexSourceFile} from "./DomainIndexSourceFile"

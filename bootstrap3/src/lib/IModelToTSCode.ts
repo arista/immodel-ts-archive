@@ -34,6 +34,7 @@ export class IModelToTSCode {
   createTypesSourceFiles() {
     this.sourceFiles.push(new cg.IndexSourceFile(this.model))
     this.sourceFiles.push(new cg.ModelSourceFile(this.model))
+    this.sourceFiles.push(new cg.ModelConfigSourceFile(this.model))
     for (const entity of this.model.entities) {
       this.sourceFiles.push(new cg.EntitySourceFile(entity))
       this.sourceFiles.push(new cg.EntitiesSourceFile(entity))

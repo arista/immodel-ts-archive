@@ -4,10 +4,15 @@ entity E1 {
   mut graduated: boolean
   mut school?: string
   mut shoeSize!: number
+
+  c1: number(computed)
+  c2: number(computed)
 }
 
 entity E2 extends E4 {
   p2: string
+
+  c3: number(computed)
 }
 
 entity E4 {

@@ -10,9 +10,9 @@ export class ModelImplSourceFile extends SourceFile {
   doGenerate() {
     const irt = this.IRTImport
     const modelName = this.importFrom(Filenames.model, "Model")
-    const modelPropsName = this.importFrom(
-      Filenames.model,
-      "ModelConstructProps"
+    const modelConfigName = this.importFrom(
+      Filenames.modelConfig,
+      "ModelConfig"
     )
     const modelEntitiesImplName = this.importFrom(
       Filenames.domainImpl(this.model.topLevelDomain),
@@ -23,16 +23,16 @@ export class ModelImplSourceFile extends SourceFile {
       this.p(`entities: ${modelEntitiesImplName}`)
       this.p(`dependencyTracker = new ${irt}.DependencyTracker()`)
       this.p()
-      this.b(`constructor(public props: ${modelPropsName}) {`, `}`, () => {
+      this.b(`constructor(public config: ${modelConfigName}) {`, `}`, () => {
         this.p(`this.entities = new ${modelEntitiesImplName}(this)`)
       })
     })
     this.p()
     this.b(
-      `export function createModel(props: ${modelPropsName}): ${modelName} {`,
+      `export function createModel(config: ${modelConfigName}): ${modelName} {`,
       `}`,
       () => {
-        this.p(`return new ModelImpl(props)`)
+        this.p(`return new ModelImpl(config)`)
       }
     )
   }

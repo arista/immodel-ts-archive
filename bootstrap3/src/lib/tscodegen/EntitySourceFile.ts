@@ -12,13 +12,15 @@ export class EntitySourceFile extends SourceFile {
       `export interface ${this.entity.name}${this.extendsDecl} {`,
       `}`,
       () => {
+        // Generate declarations for the properties
         for (const property of this.entity.declaredProperties) {
           const nullableClause =
             property.requirement == "nullable" ? " | null" : ""
           const typeStr = this.generateType(property.type)
-          const readonlyStr = property.mutable ? "" : "readonly "
+          const readonlyStr = property.readonly ? "readonly " : ""
           this.p(`${readonlyStr}${property.name}: ${typeStr}${nullableClause}`)
         }
+        // Generate declarations for the relationships
         for (const relationship of this.entity.declaredRelationships) {
           const typeStr = this.generateRelationshipTypeStr(relationship)
           if (relationship.isSettable) {
@@ -35,18 +37,22 @@ export class EntitySourceFile extends SourceFile {
       `}`,
       () => {
         for (const property of this.entity.declaredProperties) {
-          const requirement =
-            property.requirement == "nullable" ||
-            property.requirement == "nonNullAssertion"
-              ? "?"
-              : ""
-          const nullableClause =
-            property.requirement == "nullable" ||
-            property.requirement == "nonNullAssertion"
-              ? " | null"
-              : ""
-          const typeStr = this.generateType(property.type)
-          this.p(`${property.name}${requirement}: ${typeStr}${nullableClause}`)
+          if (!property.computed) {
+            const requirement =
+              property.requirement == "nullable" ||
+              property.requirement == "nonNullAssertion"
+                ? "?"
+                : ""
+            const nullableClause =
+              property.requirement == "nullable" ||
+              property.requirement == "nonNullAssertion"
+                ? " | null"
+                : ""
+            const typeStr = this.generateType(property.type)
+            this.p(
+              `${property.name}${requirement}: ${typeStr}${nullableClause}`
+            )
+          }
         }
       }
     )

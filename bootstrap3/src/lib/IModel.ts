@@ -18,6 +18,20 @@ export class Domain {
   entitiesByName = new Map<string, Entity>()
   domains = new Array<NamedDomain>()
   namespaceItemsByName = new Map<string, ModelNamespaceItem>()
+
+  get requiresConfiguration() {
+    for (const entity of this.entities) {
+      if (entity.requiresConfiguration) {
+        return true
+      }
+    }
+    for (const domain of this.domains) {
+      if (domain.requiresConfiguration) {
+        return true
+      }
+    }
+    return false
+  }
 }
 
 export class TopLevelDomain extends Domain {}
@@ -78,6 +92,24 @@ export class Entity {
   isOrIsDescendantOf(entity: Entity) {
     return entity === this || this.isDescendantOf(entity)
   }
+
+  get requiresConfiguration() {
+    for (const property of this.declaredProperties) {
+      if (property.requiresConfiguration) {
+        return true
+      }
+    }
+    return false
+  }
+
+  get hasComputedProperties() {
+    for (const property of this.declaredProperties) {
+      if (property.computed) {
+        return true
+      }
+    }
+    return false
+  }
 }
 
 export type EntityItem = Property | EntityIndex | Relationship
@@ -105,6 +137,14 @@ export class Property {
     return this.indexes.filter((index) =>
       index.declaringEntity.isOrIsAncestorOf(entity)
     )
+  }
+
+  get readonly() {
+    return !this.mutable || this.computed
+  }
+
+  get requiresConfiguration() {
+    return this.computed
   }
 }
 
