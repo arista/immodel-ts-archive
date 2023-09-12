@@ -130,13 +130,21 @@ export class Property {
   ) {}
 
   // Returns the set of indexes affected by the given property, but
-  // only those declared in the given entity or its ancestors.  This
-  // prevents Entity setters from trying to update indexes that depend
-  // on properties in subclasses.
+  // only those declared in the given entity.
   indexesAccessibleBy(entity: Entity) {
-    return this.indexes.filter((index) =>
-      index.declaringEntity.isOrIsAncestorOf(entity)
-    )
+    return this.indexes.filter((index) => index.declaringEntity === entity)
+  }
+
+  // Returns true if there are any indexes dependent on this property.
+  // Note that those indexes might be declared on descendants
+  get hasDependentIndexes() {
+    return this.indexes.length > 0
+  }
+
+  // Returns true if there are any indexes declared by the given
+  // Entity that depend on this property
+  hasDependentIndexesForEntity(entity: Entity) {
+    return this.indexesAccessibleBy(entity).length > 0
   }
 
   get readonly() {

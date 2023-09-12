@@ -97,6 +97,7 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generateProperties() {
+    // Generate the value fields
     for (const property of this.entity.declaredProperties) {
       if (property.computed) {
         // FIXME - implement this
@@ -104,7 +105,9 @@ export class EntityImplSourceFile extends SourceFile {
         this.generatePropertyField(property)
       }
     }
-    for (const property of this.entity.properties) {
+
+    // Generate the getters and setters
+    for (const property of this.entity.declaredProperties) {
       this.p()
       if (property.computed) {
         this.generateComputedPropertyGetter(property)
@@ -113,6 +116,22 @@ export class EntityImplSourceFile extends SourceFile {
         if (property.mutable) {
           this.generatePropertySetter(property)
         }
+      }
+    }
+
+    // Generate the "removeFrom/addTo...Indexes" methods, which will
+    // be called by the setters
+    for (const property of this.entity.properties) {
+      if (
+        (property.mutable || property.computed) &&
+        ((property.hasDependentIndexes &&
+          property.declaringEntity === this.entity) ||
+          property.hasDependentIndexesForEntity(this.entity))
+      ) {
+        this.p()
+        this.generateRemoveFromPropertyIndexes(property)
+        this.p()
+        this.generateAddToPropertyIndexes(property)
       }
     }
   }
@@ -153,29 +172,45 @@ export class EntityImplSourceFile extends SourceFile {
       () => {
         this.p(`this.__checkRemoved()`)
         this.b(`if (value !== this._${property.name}) {`, `}`, () => {
-          const indexes = property.indexesAccessibleBy(this.entity)
-          if (indexes.length > 0) {
-            this.p(`// Remove the entity from the appropriate indexes`)
-            for (const index of indexes) {
-              const indexPath = this.entityIndexPath(index)
-              this.p(`${indexPath}.removeEntity(this)`)
-            }
-            this.p()
-            this.p(`// Change the property's value`)
+          // Only call removeFrom/addTo...Indexes if there are indexes
+          // that actually depend on this property
+          if (property.hasDependentIndexes) {
+            this.p(`this._removeFrom${property.name}Indexes()`)
             this.p(`this._${property.name} = value`)
-            this.p()
-            this.p(`// Re-add the entity to the appropriate indexes`)
-            for (const index of indexes) {
-              const indexPath = this.entityIndexPath(index)
-              this.p(`${indexPath}.addEntity(this)`)
-            }
+            this.p(`this._addTo${property.name}Indexes()`)
           } else {
             this.p(`this._${property.name} = value`)
           }
-          // FIXME - handle dependency tracker
+          // FIXME - handle dependency tracking
         })
       }
     )
+  }
+
+  generateRemoveFromPropertyIndexes(property: IM.Property) {
+    this.b(`_removeFrom${property.name}Indexes() {`, `}`, () => {
+      if (property.declaringEntity !== this.entity) {
+        this.p(`super._removeFrom${property.name}Indexes()`)
+      }
+      const indexes = property.indexesAccessibleBy(this.entity)
+      for (const index of indexes) {
+        const indexPath = this.entityIndexPath(index)
+        this.p(`${indexPath}.removeEntity(this)`)
+      }
+    })
+  }
+
+  generateAddToPropertyIndexes(property: IM.Property) {
+    this.b(`_addTo${property.name}Indexes() {`, `}`, () => {
+      if (property.declaringEntity !== this.entity) {
+        this.p(`super._addTo${property.name}Indexes()`)
+      }
+      const indexes = property.indexesAccessibleBy(this.entity)
+      for (const index of indexes) {
+        const indexPath = this.entityIndexPath(index)
+        this.p(`${indexPath}.addEntity(this)`)
+      }
+    })
   }
 
   generateComputedPropertyGetter(property: IM.Property) {
@@ -183,7 +218,10 @@ export class EntityImplSourceFile extends SourceFile {
     const typeStr = this.generateType(property.type)
     this.b(`get ${property.name}(): ${typeStr}${nullableClause} {`, `}`, () => {
       this.p(`this.__checkRemoved()`)
-      this.p(`throw new Error("FIXME - computed properties not implemented")`)
+      this.p(
+        `const computeFnc = this.__model.config.entities.${this.entity.fullName}.computed.${property.name}`
+      )
+      this.p(`return computeFnc(this)`)
     })
   }
 

@@ -6,6 +6,7 @@ entity E1 {
   mut kind: boolean
   mut brave: boolean
   mut humble: boolean
+  mut nimble: boolean
   
   index i1: HashMap by(name) {
     default: HashSet
@@ -44,7 +45,5 @@ entity E1 {
 entity E2 extends E1 {
   mut savvy: boolean
 
-  index bySavvy: HashMap by(savvy, age) {
-    default: HashSet
-  }
+  index bySavvy: HashMap by(savvy, age, nimble)
 }
