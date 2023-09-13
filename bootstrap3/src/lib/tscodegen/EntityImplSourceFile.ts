@@ -16,11 +16,12 @@ export class EntityImplSourceFile extends SourceFile {
       `export class ${this.entity.name}Impl${this.extendsDecl} implements ${iname} {`,
       `}`,
       () => {
-        this.p(`__removed = false`)
-        this.p()
         this.generateConstructor()
-        this.generateCheckRemoved()
-        this.generateRemove()
+        this.p()
+        this.generateRemoveFromIndexes()
+        this.p()
+        this.generateAddToIndexes()
+        this.p()
         this.generateProperties()
         this.generateRelationships()
       }
@@ -28,12 +29,13 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   get extendsDecl() {
+    const irt = this.IRTImport
     const e = this.entity.extendsEntity
     if (e != null) {
       const name = this.importFrom(Filenames.entityImpl(e), `${e.name}Impl`)
       return ` extends ${name}`
     } else {
-      return ``
+      return ` extends ${irt}.EntityBase`
     }
   }
 
@@ -50,6 +52,8 @@ export class EntityImplSourceFile extends SourceFile {
       () => {
         if (this.entity.extendsEntity) {
           this.p(`super(__model, props)`)
+        } else {
+          this.p(`super(__model)`)
         }
         for (const property of this.entity.declaredProperties) {
           if (!property.computed) {
@@ -77,21 +81,22 @@ export class EntityImplSourceFile extends SourceFile {
     }
   }
 
-  generateCheckRemoved() {
-    this.b(`__checkRemoved() {`, `}`, () => {
-      this.b(`if (this.__removed) {`, `}`, () => {
-        this.p(`throw new Error("Entity has been removed")`)
-      })
+  generateRemoveFromIndexes() {
+    this.b(`__removeFromIndexes() {`, `}`, () => {
+      this.p(`super.__removeFromIndexes()`)
+      for (const index of this.entity.declaredIndexes) {
+        const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+        this.p(`${indexPath}.removeEntity(this)`)
+      }
     })
   }
 
-  generateRemove() {
-    this.b(`remove() {`, `}`, () => {
-      this.p(`this.__checkRemoved()`)
-      this.p(`this.__removed = true`)
-      for (const index of this.entity.indexes) {
+  generateAddToIndexes() {
+    this.b(`__addToIndexes() {`, `}`, () => {
+      this.p(`super.__addToIndexes()`)
+      for (const index of this.entity.declaredIndexes) {
         const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
-        this.p(`${indexPath}.removeEntity(this)`)
+        this.p(`${indexPath}.addEntity(this)`)
       }
     })
   }
@@ -119,7 +124,7 @@ export class EntityImplSourceFile extends SourceFile {
       }
     }
 
-    // Generate the "removeFrom/addTo...Indexes" methods, which will
+    // Generate the "" methods, which will
     // be called by the setters
     for (const property of this.entity.properties) {
       if (
@@ -175,9 +180,11 @@ export class EntityImplSourceFile extends SourceFile {
           // Only call removeFrom/addTo...Indexes if there are indexes
           // that actually depend on this property
           if (property.hasDependentIndexes) {
-            this.p(`this._removeFrom${property.name}Indexes()`)
-            this.p(`this._${property.name} = value`)
-            this.p(`this._addTo${property.name}Indexes()`)
+            this.b(`this.__model.withTransaction(t => {`, `})`, () => {
+              this.p(`this._removeFrom${property.name}Indexes()`)
+              this.p(`this._${property.name} = value`)
+              this.p(`this._addTo${property.name}Indexes()`)
+            })
           } else {
             this.p(`this._${property.name} = value`)
           }

@@ -65,13 +65,9 @@ export class EntitiesImplSourceFile extends SourceFile {
     )
     this.b(`add(props: ${constructPropsName}): ${entityName} {`, `}`, () => {
       this.p(`const entity = new ${entityImplName}(this.__model, props)`)
-      for (const index of this.entity.indexes) {
-        const indexPath =
-          this.entity === index.declaringEntity
-            ? `this.${index.name}`
-            : `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
-        this.p(`${indexPath}.addEntity(entity)`)
-      }
+      this.b(`this.__model.withTransaction(t => {`, `})`, () => {
+        this.p(`entity.__addToIndexes()`)
+      })
       this.p(`return entity`)
     })
   }
