@@ -102,21 +102,19 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generateProperties() {
-    // Generate the value fields
-    for (const property of this.entity.declaredProperties) {
-      if (property.computed) {
-        // FIXME - implement this
-      } else {
-        this.generatePropertyField(property)
-      }
-    }
-
-    // Generate the getters and setters
+    // Generate the fields, getters and setters
     for (const property of this.entity.declaredProperties) {
       this.p()
+      this.p(`//--------------------------------------------------`)
+      this.p(`// Property ${property.name}`)
+      this.p()
       if (property.computed) {
+        this.generateComputedPropertyField(property)
+        this.p()
         this.generateComputedPropertyGetter(property)
       } else {
+        this.generatePropertyField(property)
+        this.p()
         this.generatePropertyGetter(property)
         if (property.mutable) {
           this.generatePropertySetter(property)
@@ -142,13 +140,8 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generatePropertyField(property: IM.Property) {
-    const nullableClause =
-      property.requirement == "nullable" ||
-      property.requirement == "nonNullAssertion"
-        ? " | null"
-        : ""
-    const typeStr = this.generateType(property.type)
-    this.p(`_${property.name}: ${typeStr}${nullableClause}`)
+    const fullTypeStr = this.generatePropertyFullType(property)
+    this.p(`_${property.name}: ${fullTypeStr}`)
   }
 
   generatePropertyGetter(property: IM.Property) {
@@ -220,15 +213,36 @@ export class EntityImplSourceFile extends SourceFile {
     })
   }
 
+  generateComputedPropertyField(property: IM.Property) {
+    const fullTypeStr = this.generatePropertyFullType(property)
+    const irt = this.IRTImport
+    this.p(
+      `_${property.name}: ${irt}.ComputedValue<${fullTypeStr}> | null = null`
+    )
+    this.p()
+    this.b(
+      `_getOrCreate${property.name}(): ${irt}.ComputedValue<${fullTypeStr}> {`,
+      `}`,
+      () => {
+        this.b(`if (this._${property.name} == null) {`, `}`, () => {
+          this.p(
+            `const computeFnc = ()=>this.__model.config.entities.${this.entity.fullName}.computed.${property.name}(this)`
+          )
+          this.p(
+            `this._${property.name} = new ${irt}.ComputedValue(this.__model.dependencyTracker, computeFnc)`
+          )
+        })
+        this.p(`return this._${property.name}`)
+      }
+    )
+  }
+
   generateComputedPropertyGetter(property: IM.Property) {
     const nullableClause = property.requirement == "nullable" ? " | null" : ""
     const typeStr = this.generateType(property.type)
     this.b(`get ${property.name}(): ${typeStr}${nullableClause} {`, `}`, () => {
       this.p(`this.__checkRemoved()`)
-      this.p(
-        `const computeFnc = this.__model.config.entities.${this.entity.fullName}.computed.${property.name}`
-      )
-      this.p(`return computeFnc(this)`)
+      this.p(`return this._getOrCreate${property.name}().get()`)
     })
   }
 

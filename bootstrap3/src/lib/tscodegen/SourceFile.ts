@@ -122,6 +122,16 @@ export abstract class SourceFile {
     }
   }
 
+  generatePropertyFullType(property: IM.Property): string {
+    const nullableClause =
+      property.requirement == "nullable" ||
+      property.requirement == "nonNullAssertion"
+        ? " | null"
+        : ""
+    const typeStr = this.generateType(property.type)
+    return `${typeStr}${nullableClause}`
+  }
+
   entityIndexPath(index: IM.EntityIndex) {
     return `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
   }
