@@ -7,6 +7,8 @@ entity E1 {
   mut brave: boolean
   mut humble: boolean
   mut nimble: boolean
+  c1: number(computed)
+  c2: number(computed)
   
   index i1: HashMap by(name) {
     default: HashSet
@@ -40,6 +42,7 @@ entity E1 {
       byKind: HashMap by(kind)
     }
   }
+  index i9: SortedList by(c1, c2)
 }
 
 entity E2 extends E1 {
