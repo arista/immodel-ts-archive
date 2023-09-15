@@ -106,24 +106,33 @@ export class EntityImplSourceFile extends SourceFile {
     for (const property of this.entity.declaredProperties) {
       this.p()
       this.p(`//--------------------------------------------------`)
-      this.p(`// Property ${property.name}`)
-      this.p()
       if (property.computed) {
+        this.p(`// Computed property ${property.name}`)
+        this.p()
         this.generateComputedPropertyField(property)
         this.p()
         this.generateComputedPropertyGetter(property)
-      } else {
+        this.p()
+        this.generateComputedPropertySetter(property)
+      } else if (property.mutable) {
+        this.p(`// Property ${property.name}`)
+        this.p()
         this.generatePropertyField(property)
         this.p()
         this.generatePropertyGetter(property)
-        if (property.mutable) {
-          this.generatePropertySetter(property)
-        }
+        this.p()
+        this.generatePropertySetter(property)
+      } else {
+        this.p(`// Immutable property ${property.name}`)
+        this.p()
+        this.generatePropertyField(property)
+        this.p()
+        this.generatePropertyGetter(property)
       }
     }
 
-    // Generate the "" methods, which will
-    // be called by the setters
+    // Generate the index updating methods, which will be called by
+    // the setters
     for (const property of this.entity.properties) {
       if (
         (property.mutable || property.computed) &&
@@ -215,34 +224,58 @@ export class EntityImplSourceFile extends SourceFile {
 
   generateComputedPropertyField(property: IM.Property) {
     const fullTypeStr = this.generatePropertyFullType(property)
-    const irt = this.IRTImport
-    this.p(
-      `_${property.name}: ${irt}.ComputedValue<${fullTypeStr}> | null = null`
-    )
-    this.p()
-    this.b(
-      `_getOrCreate${property.name}(): ${irt}.ComputedValue<${fullTypeStr}> {`,
-      `}`,
-      () => {
-        this.b(`if (this._${property.name} == null) {`, `}`, () => {
-          this.p(
-            `const computeFnc = ()=>this.__model.config.entities.${this.entity.fullName}.computed.${property.name}(this)`
-          )
-          this.p(
-            `this._${property.name} = new ${irt}.ComputedValue(this.__model.dependencyTracker, computeFnc)`
-          )
-        })
-        this.p(`return this._${property.name}`)
-      }
-    )
+    this.p(`_${property.name}!: ${fullTypeStr}`)
+    this.p(`_${property.name}Valid = false`)
+    this.p(`_${property.name}Computing = false`)
   }
 
   generateComputedPropertyGetter(property: IM.Property) {
-    const nullableClause = property.requirement == "nullable" ? " | null" : ""
-    const typeStr = this.generateType(property.type)
-    this.b(`get ${property.name}(): ${typeStr}${nullableClause} {`, `}`, () => {
-      this.p(`this.__checkRemoved()`)
-      this.p(`return this._getOrCreate${property.name}().get()`)
+    const fullTypeStr = this.generatePropertyFullType(property)
+    const name = property.name
+    this.b(`get ${name}(): ${fullTypeStr} {`, `}`, () => {
+      this.b(`if (!this._${name}Valid) {`, `}`, () => {
+        this.p(`this._compute${name}()`)
+      })
+      this.p(`return this._${name}`)
+    })
+    this.p()
+    this.b(`_compute${name}() {`, `}`, () => {
+      this.b(`if (this._${name}Computing) {`, `}`, () => {
+        this.p(
+          `throw new Error("Circular dependency detected for computed property ${property.fullName}")`
+        )
+      })
+      this.p(`this._${name}Computing = true`)
+      this.p(
+        `const newValue = this.__model.config.entities.${this.entity.fullName}.computed.${name}(this)`
+      )
+      this.p(`this._${name}Computing = false`)
+      this.p(`this._${name}Valid = true`)
+      this.p(`this._set${name}(newValue)`)
+      this.p(`return this._${name}`)
+    })
+  }
+
+  generateComputedPropertySetter(property: IM.Property) {
+    const fullTypeStr = this.generatePropertyFullType(property)
+    this.b(`_set${property.name}(value: ${fullTypeStr}) {`, `}`, () => {
+      this.b(
+        `if (!this.__removed && value !== this._${property.name}) {`,
+        `}`,
+        () => {
+          // Only call removeFrom/addTo...Indexes if there are indexes
+          // that actually depend on this property
+          if (property.hasDependentIndexes) {
+            this.b(`this.__model.withTransaction(t => {`, `})`, () => {
+              this.p(`this._removeFrom${property.name}Indexes()`)
+              this.p(`this._${property.name} = value`)
+              this.p(`this._addTo${property.name}Indexes()`)
+            })
+          } else {
+            this.p(`this._${property.name} = value`)
+          }
+        }
+      )
     })
   }
 
