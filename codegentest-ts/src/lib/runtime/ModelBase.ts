@@ -6,8 +6,8 @@ export class ModelBase {
   dependencyTracker = new DependencyTracker()
   currentTransaction: Transaction | null = null
 
-  get currentlyComputingValue() {
-    return this.dependencyTracker.currentlyComputingValue
+  get currentValueConsumer() {
+    return this.dependencyTracker.currentConsumer
   }
 
   withTransaction<T>(f:(transaction:Transaction)=>T):T {

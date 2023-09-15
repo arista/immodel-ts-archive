@@ -1,15 +1,16 @@
-import * as dt from "../DependencyTracker"
+import {DependencyTracker} from "../DependencyTracker"
+import {ValueSupplier} from "../ValueSupplier"
 
 // A HashMap index in which a key can map to at most one Entity
 export abstract class IndexImpl<E> {
   _count = 0
-  countValueSupplier: dt.ValueSupplier | null = null
+  countValueSupplier: ValueSupplier | null = null
 
-  constructor(public dependencyTracker: dt.DependencyTracker) {}
+  constructor(public dependencyTracker: DependencyTracker) {}
 
   adjustCount(amount: number) {
     this._count += amount
-    dt.notifyValueSupplier(countValueSupplierAccessors, this)
+    this.notifyCountValueSupplier()
   }
 
   get count() {
@@ -17,26 +18,25 @@ export abstract class IndexImpl<E> {
     return this._count
   }
 
+  updateCountValueSupplier() {
+    const currentConsumer = this.dependencyTracker.currentConsumer
+    if (currentConsumer != null) {
+      if (this.countValueSupplier == null) {
+        this.countValueSupplier = new ValueSupplier()
+      }
+      this.countValueSupplier.addConsumer(currentConsumer)
+    }
+  }
+
+  notifyCountValueSupplier() {
+    if (this.countValueSupplier != null) {
+      this.countValueSupplier.notifyValueChanged()
+    }
+  }
+
   get isEmpty() {
     return this.count == 0
   }
 
-  updateCountValueSupplier() {
-    dt.updateValueSupplier(
-      countValueSupplierAccessors,
-      this,
-      this.dependencyTracker
-    )
-  }
-
   abstract shouldInclude(entity: E): boolean
-}
-
-const countValueSupplierAccessors: dt.ValueSupplierAccessors<IndexImpl<any>> = {
-  getter: (e) => {
-    return e.countValueSupplier
-  },
-  setter: (e, v) => {
-    e.countValueSupplier = v
-  },
 }
