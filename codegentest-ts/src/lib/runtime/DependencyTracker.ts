@@ -7,13 +7,13 @@ export class DependencyTracker {
     return this.currentConsumer != null
   }
 
-  withConsumer<V>(value: ValueConsumer, f: () => V): V {
-    const prevValue = this.currentConsumer
-    this.currentConsumer = value
+  withConsumer<V>(consumer: ValueConsumer, f: () => V): V {
+    const prevConsumer = this.currentConsumer
+    this.currentConsumer = consumer
     try {
       return f()
     } finally {
-      this.currentConsumer = prevValue
+      this.currentConsumer = prevConsumer
     }
   }
 }

@@ -1,4 +1,5 @@
 import {DependencyTracker} from "./DependencyTracker"
+import {ValueConsumer} from "./ValueConsumer"
 import {Transaction} from "./Transaction"
 import {assertNonNull} from "./assertNonNull"
 
@@ -8,6 +9,10 @@ export class ModelBase {
 
   get currentValueConsumer() {
     return this.dependencyTracker.currentConsumer
+  }
+
+  withValueConsumer<V>(consumer: ValueConsumer, f:()=>V):V {
+    return this.dependencyTracker.withConsumer(consumer, f)
   }
 
   withTransaction<T>(f:(transaction:Transaction)=>T):T {
