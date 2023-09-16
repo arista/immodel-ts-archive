@@ -50,3 +50,11 @@ entity E2 extends E1 {
 
   index bySavvy: HashMap by(savvy, age, nimble)
 }
+
+entity E3 extends E2 {
+}
+
+entity E4 extends E3 {
+  index byAge: SortedList by(age)
+}
+

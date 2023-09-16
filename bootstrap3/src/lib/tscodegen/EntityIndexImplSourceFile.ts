@@ -63,6 +63,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
       }
     )
     this.p()
+    this.generateShouldIncludeFunction(this.namedIndex.index)
+    this.p()
     if (this.namedIndex.index instanceof IM.KeyedIndex) {
       if (this.namedIndex.index instanceof IM.MapIndex) {
         this.generateMapKey(this.namedIndex.index)
@@ -256,18 +258,30 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   generateShouldInclude(index: IM.Index) {
     this.b(`shouldInclude(entity: ${this.entityName}): boolean {`, `}`, () => {
-      if (index instanceof IM.KeyedIndex) {
-        for (const p of index.keyProperties) {
-          const {property, includeNull} = p
-          if (property.requirement == "nullable" && !includeNull) {
-            this.p(`if (${this.propertyValue(property)} == null) return false`)
-          }
-        }
-        this.generateShouldIncludeDefault(index)
-      } else {
-        this.generateShouldIncludeDefault(index)
-      }
+      this.p(`return shouldInclude(entity)`)
     })
+  }
+
+  generateShouldIncludeFunction(index: IM.Index) {
+    this.b(
+      `export function shouldInclude(entity: ${this.entityName}): boolean {`,
+      `}`,
+      () => {
+        if (index instanceof IM.KeyedIndex) {
+          for (const p of index.keyProperties) {
+            const {property, includeNull} = p
+            if (property.requirement == "nullable" && !includeNull) {
+              this.p(
+                `if (${this.propertyValue(property)} == null) return false`
+              )
+            }
+          }
+          this.generateShouldIncludeDefault(index)
+        } else {
+          this.generateShouldIncludeDefault(index)
+        }
+      }
+    )
   }
 
   generateShouldIncludeDefault(index: IM.Index) {
@@ -405,7 +419,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       this.p(`export type IndexKey = ${this.keyPropertyType(p)}`)
       this.p()
       this.b(
-        `function toIndexKey(entity: ${this.entityName}): IndexKey {`,
+        `export function toIndexKey(entity: ${this.entityName}): IndexKey {`,
         `}`,
         () => {
           this.p(`return ${this.keyPropertyValue(p)}`)
@@ -419,7 +433,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       })
       this.p()
       this.b(
-        `function toIndexKey(entity: ${this.entityName}): IndexKey {`,
+        `export function toIndexKey(entity: ${this.entityName}): IndexKey {`,
         `}`,
         () => {
           this.b(`return {`, `}`, () => {

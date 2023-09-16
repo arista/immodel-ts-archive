@@ -132,7 +132,7 @@ export abstract class SourceFile {
     return `${typeStr}${nullableClause}`
   }
 
-  entityIndexPath(index: IM.EntityIndex) {
-    return `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+  entityIndexPath(index: IM.EntityIndex, srcEntity: string = "this") {
+    return `${srcEntity}.__model.entities.${index.declaringEntity.fullName}.${index.name}`
   }
 }

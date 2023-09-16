@@ -28,4 +28,19 @@ export abstract class KeyedIndexImpl<E, K> extends IndexImpl<E> {
   abstract removeEntityWithKey(entity: E, key: K): number
 
   abstract toKey(entity: E): K
+
+  updateEntity(entity: E, oldKey: K, oldShouldInclude: boolean, newKey: K, newShouldInclude: boolean) {
+    if (oldShouldInclude && !newShouldInclude) {
+      this.removeEntity(entity)
+    }
+    else if (!oldShouldInclude && newShouldInclude) {
+      this.addEntity(entity)
+    }
+    else if (!oldShouldInclude && !newShouldInclude) {
+      // no need to do anything
+    }
+    else {
+      throw new Error(`FIXME - implement this`)
+    }
+  }
 }

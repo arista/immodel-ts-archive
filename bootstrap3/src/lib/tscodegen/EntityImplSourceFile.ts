@@ -176,9 +176,13 @@ export class EntityImplSourceFile extends SourceFile {
         // that actually depend on this property
         if (property.hasDependentIndexes) {
           this.b(`this.__model.withTransaction(t => {`, `})`, () => {
-            this.p(`this._removeFrom${name}Indexes()`)
-            this.p(`this._${name} = value`)
-            this.p(`this._addTo${name}Indexes()`)
+            this.b(
+              `this._whileUpdating${property.name}Indexes(()=>{`,
+              `})`,
+              () => {
+                this.p(`this._${name} = value`)
+              }
+            )
           })
         } else {
           this.p(`this._${name} = value`)
@@ -207,6 +211,8 @@ export class EntityImplSourceFile extends SourceFile {
         this.generateRemoveFromPropertyIndexes(property)
         this.p()
         this.generateAddToPropertyIndexes(property)
+        this.p()
+        this.generateWhileUpdatingPropertyIndexes(property)
       }
     }
   }
@@ -235,6 +241,54 @@ export class EntityImplSourceFile extends SourceFile {
       for (const index of indexes) {
         const indexPath = this.entityIndexPath(index)
         this.p(`${indexPath}.addEntity(this)`)
+      }
+    })
+  }
+
+  generateWhileUpdatingPropertyIndexes(property: IM.Property) {
+    const declEntity = property.declaringEntity
+    const declEntityName =
+      declEntity === this.entity
+        ? `${declEntity.name}Impl`
+        : this.importFrom(
+            Filenames.entityImpl(declEntity),
+            `${declEntity.name}Impl`
+          )
+
+    this.b(`_whileUpdating${property.name}Indexes(f:()=>void) {`, `}`, () => {
+      // Just do the indexes declared in this entity
+      const indexes = property.indexesAccessibleBy(this.entity)
+      for (let i = 0; i < indexes.length; i++) {
+        const index = indexes[i]
+        const indexName = index.name
+        const indexPrefix = this.importAllFrom(
+          Filenames.entityIndexImpl(index.declaringEntity, index),
+          indexName
+        )
+        this.p(`const oldKey${i} = ${indexPrefix}.toKey(this)`)
+        this.p(`const oldInclude${i} = ${indexPrefix}.shouldInclude(this)`)
+      }
+      if (property.declaringEntity !== this.entity) {
+        this.p(`super._whileUpdating${property.name}Indexes(f)`)
+      } else {
+        this.p(`f()`)
+      }
+      for (let i = 0; i < indexes.length; i++) {
+        const index = indexes[i]
+        const indexName = index.name
+        const indexPrefix = this.importAllFrom(
+          Filenames.entityIndexImpl(index.declaringEntity, index),
+          indexName
+        )
+        this.p(`const newKey${i} = ${indexPrefix}.toKey(this)`)
+        this.p(`const newInclude${i} = ${indexPrefix}.shouldInclude(this)`)
+      }
+      for (let i = 0; i < indexes.length; i++) {
+        const index = indexes[i]
+        const indexPath = this.entityIndexPath(index)
+        this.p(
+          `${indexPath}.updateEntity(this, oldKey${i}, oldInclude${i}, newKey${i}, newInclude${i})`
+        )
       }
     })
   }
