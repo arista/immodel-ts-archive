@@ -15,7 +15,7 @@ export abstract class HashSetIndexImpl<E> extends UnkeyedIndexImpl<E> {
       // If there is no entry with that key, add a new one
       if (entry == null) {
         this.entries.set(entity, entity)
-        // FIXME - update dependency tracker?
+        this.notifyEntriesDependents()
         return 1
       }
       // If there is already an entry for that entity, that is unexpected
@@ -32,7 +32,7 @@ export abstract class HashSetIndexImpl<E> extends UnkeyedIndexImpl<E> {
       const entry = this.entries.get(entity)
       if (entry != null) {
         this.entries.delete(entity)
-        // FIXME - update dependency tracker
+        this.notifyEntriesDependents()
         return -1
       } else {
         throw new Error(`Assertion failed: entity has not been added`)

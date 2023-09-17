@@ -15,7 +15,7 @@ export abstract class UnsortedListIndexImpl<E> extends UnkeyedIndexImpl<E> {
       // If there is no entry with that key, add a new one
       if (ix < 0) {
         this.entries.push(entity)
-        // FIXME - update dependency tracker?
+        this.notifyEntriesDependents()
         return 1
       }
       // If there is already an entry for that entity, that is unexpected
@@ -32,7 +32,7 @@ export abstract class UnsortedListIndexImpl<E> extends UnkeyedIndexImpl<E> {
       const ix = this.entries.indexOf(entity)
       if (ix >= 0) {
         this.entries.splice(ix, 1)
-        // FIXME - update dependency tracker
+        this.notifyEntriesDependents()
         return -1
       } else {
         throw new Error(`Assertion failed: entity has not been added`)

@@ -1,4 +1,5 @@
 import {KeyedIndexImpl} from "./KeyedIndexImpl"
+import {ValueSupplier} from "../ValueSupplier"
 import * as dt from "../DependencyTracker"
 
 // Base class for keyed indexes in which a key maps to a set of
@@ -17,28 +18,50 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
 
   addEntityWithKey(entity: E, key: K): number {
     const ikey = this.toIKey(key)
-    const entry = this.getOrCreateEntry(ikey)
-    // FIXME - handle dependency tracker?
-    return this.addEntityToSubindexes(entity, key, entry.subindexes)
+    const entry = this.getEntry(ikey)
+    // If there is no entry with that key, add a new one
+    if (entry == null) {
+      const subindexes = this.createSubindexes()
+      const newEntry = this.createEntryWithKey(subindexes, ikey)
+      this.notifyEntriesDependents()
+      return this.addEntityToSubindexes(entity, key, subindexes)
+    }
+    // If there is an entry, but it's empty, then it was created as a
+    // placeholder for when a value does get set.  From the
+    // application's point of view, act as if a new entry were
+    // created.
+    else if (entry.subindexes == null) {
+      const subindexes = this.createSubindexes()
+      entry.subindexes = subindexes
+      this.notifyEntriesDependents()
+      return this.addEntityToSubindexes(entity, key, subindexes)
+    }
+    // Otherwise, descend into the subindexes
+    else {
+      return this.addEntityToSubindexes(entity, key, entry.subindexes)
+    }
   }
 
   removeEntityWithKey(entity: E, key: K): number {
     const ikey = this.toIKey(key)
-    const entry = this.getOrCreateEntry(ikey)
-    // FIXME - handle dependency tracker?
-    const ret = this.removeEntityFromSubindexes(entity, key, entry.subindexes)
-    if (this.areSubindexesEmpty(entry.subindexes)) {
-      this.removeEntry(ikey)
+    const entry = this.getEntry(ikey)
+    if (entry == null) {
+      throw new Error(`Assertion failed - entry is expected to be added`)
     }
-    return ret
+    else if (entry.subindexes == null) {
+      throw new Error(`Assertion failed - entry is expected to have subindexes set`)
+    }
+    else {
+      const ret = this.removeEntityFromSubindexes(entity, key, entry.subindexes)
+      if (this.areSubindexesEmpty(entry.subindexes)) {
+        this.removeEntry(ikey)
+        this.notifyEntriesDependents()
+      }
+      return ret
+    }
   }
 
-  getOrCreateEntry(key: IK) {
-    const entry = this.getEntry(key)
-    if (entry != null) {
-      return entry
-    }
-    const subindexes = this.createSubindexes()
+  createEntryWithKey(subindexes: S | null, key: IK) {
     const newEntry = new Entry(key, subindexes)
     this.setEntry(key, newEntry)
     return newEntry
@@ -65,10 +88,52 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
   }
 
   tryGet(key: IK): S | null{
-    return this.get(key)
+    const entry = this.getEntry(key)
+    if (entry == null) {
+      if (this.dependencyTracker.currentConsumer != null) {
+        // IF there is no entry, but there is a dependent value, then
+        // we need to create a blank entry just to record the fact
+        // that someone is depending on knowing when a value gets set,
+        // but DON'T send out a notification that the list of entries
+        // has changed.
+        const newEntry = this.createEntryWithKey(null, key)
+        this.addToEntryDependents(newEntry)
+      }
+      return null
+    }
+    else {
+      this.addToEntryDependents(entry)
+      return entry.subindexes
+    }
+  }
+
+  //--------------------------------------------------
+  // Dependents to be notified if the content of an entry changes.
+  //
+  // Note that it is possible for there to be dependents even if the
+  // entry has no value.  This would be the case, for example, if the
+  // application tried to get the value of an entry that didn't yet
+  // exist, but then needs to be notified later if it does get set.
+
+  addToEntryDependents(entry: Entry<S, IK>) {
+    const currentConsumer = this.dependencyTracker.currentConsumer
+    if (currentConsumer != null) {
+      if (entry.entryDependents == null) {
+        entry.entryDependents = new ValueSupplier()
+      }
+      entry.entryDependents.addConsumer(currentConsumer)
+    }
+  }
+
+  notifyEntryDependents(entry: Entry<S, IK>) {
+    if (entry.entryDependents != null) {
+      entry.entryDependents.notifyValueChanged()
+    }
   }
 }
 
 export class Entry<S, IK> {
-  constructor(public key: IK, public subindexes: S) {}
+  entryDependents: ValueSupplier | null = null
+
+  constructor(public key: IK, public subindexes: S|null) {}
 }
