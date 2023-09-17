@@ -47,6 +47,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
             this.p()
             this.generateToIKey()
             this.p()
+            this.generateIkeysEqual(index)
+            this.p()
             this.generateCreateSubindexes(index)
             this.p()
             this.generateAddEntityToSubindexes(index)
@@ -83,6 +85,25 @@ export class EntityIndexImplSourceFile extends SourceFile {
   generateToIKey() {
     this.b(`toIKey(key: Key): IndexKey {`, `}`, () => {
       this.p(`return key.indexKey`)
+    })
+  }
+
+  generateIkeysEqual(index: IM.KeyedIndex) {
+    const irt = this.IRTImport
+    this.b(`ikeysEqual(key1: IndexKey, key2: IndexKey): boolean {`, `}`, () => {
+      if (index.keyProperties.length === 1) {
+        this.b(`if (key1 !== key2) {`, `}`, () => {
+          this.p(`return false`)
+        })
+      } else {
+        for (const property of index.keyProperties) {
+          const name = property.property.name
+          this.b(`if (key1.${name} !== key2.${name}) {`, `}`, () => {
+            this.p(`return false`)
+          })
+        }
+      }
+      this.p(`return true`)
     })
   }
 

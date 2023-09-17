@@ -24,11 +24,6 @@ export abstract class KeyedIndexImpl<E, K> extends IndexImpl<E> {
     }
   }
 
-  abstract addEntityWithKey(entity: E, key: K): number
-  abstract removeEntityWithKey(entity: E, key: K): number
-
-  abstract toKey(entity: E): K
-
   updateEntity(entity: E, oldKey: K, oldShouldInclude: boolean, newKey: K, newShouldInclude: boolean) {
     if (oldShouldInclude && !newShouldInclude) {
       const countChange = this.removeEntityWithKey(entity, oldKey)
@@ -42,7 +37,13 @@ export abstract class KeyedIndexImpl<E, K> extends IndexImpl<E> {
       // no need to do anything
     }
     else {
-      throw new Error(`FIXME - implement this`)
+      this.entityKeyChanged(entity, oldKey, newKey)
     }
   }
+
+  abstract addEntityWithKey(entity: E, key: K): number
+  abstract removeEntityWithKey(entity: E, key: K): number
+  abstract entityKeyChanged(entity: E, oldKey: K, newKey: K): number
+
+  abstract toKey(entity: E): K
 }

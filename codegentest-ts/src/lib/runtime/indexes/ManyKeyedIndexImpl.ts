@@ -61,6 +61,18 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
     }
   }
 
+  entityKeyChanged(entity: E, oldKey: K, newKey: K): number {
+    const oldIkey = this.toIKey(oldKey)
+    const newIkey = this.toIKey(newKey)
+    if (this.ikeysEqual(oldIkey, newIkey)) {
+      // This index won't be changing, so pass it on to the subindexes
+      throw new Error(`FIXME - implement this`)
+    }
+    else {
+      throw new Error(`FIXME - implement this`)
+    }
+  }
+
   createEntryWithKey(subindexes: S | null, key: IK) {
     const newEntry = new Entry(key, subindexes)
     this.setEntry(key, newEntry)
@@ -68,6 +80,7 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
   }
 
   abstract toIKey(key: K): IK
+  abstract ikeysEqual(key1: IK, key2: IK): boolean
   abstract getEntry(key: IK): Entry<S, IK> | null
   abstract setEntry(key: IK, entry: Entry<S, IK>): void
   abstract removeEntry(key: IK): void
