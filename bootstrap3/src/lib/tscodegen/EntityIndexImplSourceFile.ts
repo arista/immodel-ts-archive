@@ -55,6 +55,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
             this.p()
             this.generateRemoveEntityFromSubindexes(index)
             this.p()
+            this.generateEntityKeyChangedInSubindexes(index)
+            this.p()
             this.generateAreSubindexesEmpty(index)
           }
           if (index instanceof IM.SortIndex) {
@@ -170,6 +172,35 @@ export class EntityIndexImplSourceFile extends SourceFile {
               )
             } else {
               this.p(`return subindexes.removeEntity(entity)`)
+            }
+          }
+        }
+      }
+    )
+  }
+
+  generateEntityKeyChangedInSubindexes(index: IM.KeyedIndex) {
+    this.b(
+      `entityKeyChangedInSubindexes(entity: ${this.entity.name}Impl, oldKey: Key, newKey: Key, subindexes: ${this.defaultSubindexesClass}): number {`,
+      `}`,
+      () => {
+        for (const subindex of index.subindexes) {
+          if (!subindex.isDefault) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              this.p(
+                `subindexes.${subindex.name}.entityKeyChanged(entity, oldKey.subindexKeys.${subindex.name}, newKey.subindexKeys.${subindex.name})`
+              )
+            }
+          }
+        }
+        for (const subindex of index.subindexes) {
+          if (subindex.isDefault) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              this.p(
+                `return subindexes.entityKeyChanged(entity, oldKey.subindexKeys.${subindex.name}, newKey.subindexKeys.${subindex.name})`
+              )
+            } else {
+              this.p(`return 0`)
             }
           }
         }

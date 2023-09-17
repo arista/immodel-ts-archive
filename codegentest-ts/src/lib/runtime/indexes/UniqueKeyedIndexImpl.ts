@@ -50,7 +50,9 @@ export abstract class UniqueKeyedIndexImpl<E, K> extends KeyedIndexImpl<E, K> {
   }
 
   entityKeyChanged(entity: E, oldKey: K, newKey: K): number {
-    throw new Error(`FIXME - implement this`)
+    const removeResult = this.removeEntityWithKey(entity, oldKey)
+    const addResult = this.addEntityWithKey(entity, newKey)
+    return removeResult + addResult
   }
   
   abstract getEntry(key: K): Entry<E, K> | null

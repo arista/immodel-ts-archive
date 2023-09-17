@@ -37,7 +37,8 @@ export abstract class KeyedIndexImpl<E, K> extends IndexImpl<E> {
       // no need to do anything
     }
     else {
-      this.entityKeyChanged(entity, oldKey, newKey)
+      const countChange = this.entityKeyChanged(entity, oldKey, newKey)
+      this.adjustCount(countChange)
     }
   }
 

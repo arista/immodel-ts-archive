@@ -64,12 +64,27 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
   entityKeyChanged(entity: E, oldKey: K, newKey: K): number {
     const oldIkey = this.toIKey(oldKey)
     const newIkey = this.toIKey(newKey)
-    if (this.ikeysEqual(oldIkey, newIkey)) {
-      // This index won't be changing, so pass it on to the subindexes
-      throw new Error(`FIXME - implement this`)
+
+    // See if the entity will be moving to a new Entry
+    if (!this.ikeysEqual(oldIkey, newIkey)) {
+      const removeResult = this.removeEntityWithKey(entity, oldKey)
+      const addResult = this.addEntityWithKey(entity, newKey)
+      return removeResult + addResult
     }
+
+    // The entity will be staying in one Entry, so have that Entry's
+    // subindexes process the change
     else {
-      throw new Error(`FIXME - implement this`)
+      const entry = this.getEntry(oldIkey)
+      if (entry == null) {
+        throw new Error(`Assertion failed - entry is expected to be added`)
+      }
+      else if (entry.subindexes == null) {
+        throw new Error(`Assertion failed - entry is expected to have subindexes set`)
+      }
+      else {
+        return this.entityKeyChangedInSubindexes(entity, oldKey, newKey, entry.subindexes)
+      }
     }
   }
 
@@ -88,6 +103,7 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
   abstract createSubindexes(): S
   abstract addEntityToSubindexes(entity: E, key: K, subindexes: S): number
   abstract removeEntityFromSubindexes(entity: E, key: K, subindexes: S): number
+  abstract entityKeyChangedInSubindexes(entity: E, oldKey: K, newKey: K, subindexes: S): number
   abstract areSubindexesEmpty(subindexes: S): boolean
 
   // Application-facing methods
