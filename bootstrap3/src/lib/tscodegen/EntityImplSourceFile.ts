@@ -160,7 +160,6 @@ export class EntityImplSourceFile extends SourceFile {
           )
         })
       }
-      // FIXME - handle dependency tracker
       this.p(`return this._${property.name}`)
     })
   }
@@ -347,8 +346,13 @@ export class EntityImplSourceFile extends SourceFile {
     })
     this.p()
     this.b(`_on${name}DependencyChanged() {`, `}`, () => {
-      this.p(`this._${name}Valid = false`)
-      this.p(`this._${name} = undefined`)
+      this.b(`if (this._${name}Valid) {`, `}`, () => {
+        this.p(`this._${name}Valid = false`)
+        this.p(`this._${name} = undefined`)
+
+        // FIXME - if there are any indexes depending on this
+        // property, add a post-transaction step to call _computeXXX
+      })
     })
   }
 
