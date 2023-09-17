@@ -1,6 +1,7 @@
 import {DependencyTracker} from "./DependencyTracker"
 import {ValueConsumer} from "./ValueConsumer"
 import {Transaction} from "./Transaction"
+import {PostTransactionStep} from "./Transaction"
 import {assertNonNull} from "./assertNonNull"
 
 export class ModelBase {
@@ -42,6 +43,13 @@ export class ModelBase {
   }
 
   endTransaction(transaction:Transaction) {
-    // FIXME - implement this
+    transaction.executePostTransactionSteps()
+  }
+
+  addPostTransactionStep(step: PostTransactionStep) {
+    if (this.currentTransaction == null) {
+      throw new Error(`Assertion failed - a Transaction is expected to be in place`)
+    }
+    this.currentTransaction.addPostTransactionStep(step)
   }
 }

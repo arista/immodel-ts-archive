@@ -350,8 +350,15 @@ export class EntityImplSourceFile extends SourceFile {
         this.p(`this._${name}Valid = false`)
         this.p(`this._${name} = undefined`)
 
-        // FIXME - if there are any indexes depending on this
-        // property, add a post-transaction step to call _computeXXX
+        // If there are any indexes depending on this property, then
+        // queue up a post-transaction step to recompute the value
+        if (property.indexes.length > 0) {
+          this.p(`// There are indexes that depend on this comoputed value, so`)
+          this.p(`// recompute it at the end of the current action`)
+          this.p(
+            `this.__model.addPostTransactionStep(()=>this._compute${name}())`
+          )
+        }
       })
     })
   }
