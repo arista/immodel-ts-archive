@@ -69,7 +69,7 @@ describe("Basic Model Operations", () => {
       expect(e1c.p4).not.toBe(undefined)
     })
 
-    it("should handle properties in subclasses", () => {
+    it("should handle properties in subclasses and across domains", () => {
       const e1 = E1Entities.add({
         p1: 12,
         p2: "abc",

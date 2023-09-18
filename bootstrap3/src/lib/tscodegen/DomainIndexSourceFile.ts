@@ -24,6 +24,11 @@ export class DomainIndexSourceFile extends SourceFile {
       )}"`
     )
     this.p(
+      `export type {${entity.name}ConstructProps} from "${this.toImportName(
+        Filenames.entity(entity)
+      )}"`
+    )
+    this.p(
       `export type {${entity.name}Entities} from "${this.toImportName(
         Filenames.entities(entity)
       )}"`

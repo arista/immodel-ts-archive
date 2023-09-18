@@ -1,0 +1,10 @@
+entity E1 {
+  name: string
+  age: number
+
+  index allSet: HashSet
+  index allList: UnsortedList
+  index byName: HashMap(unique) by(name)
+  index byAge: SortedList(unique) by(age)
+  index byAgeDesc: SortedList(unique) by(age(desc))
+}
