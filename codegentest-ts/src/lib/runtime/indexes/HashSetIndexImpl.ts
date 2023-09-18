@@ -15,6 +15,7 @@ export abstract class HashSetIndexImpl<E> extends UnkeyedIndexImpl<E> {
       // If there is no entry with that key, add a new one
       if (entry == null) {
         this.entries.set(entity, entity)
+        this.adjustCount(1)
         this.notifyEntriesDependents()
         return 1
       }
@@ -32,6 +33,7 @@ export abstract class HashSetIndexImpl<E> extends UnkeyedIndexImpl<E> {
       const entry = this.entries.get(entity)
       if (entry != null) {
         this.entries.delete(entity)
+        this.adjustCount(-1)
         this.notifyEntriesDependents()
         return -1
       } else {

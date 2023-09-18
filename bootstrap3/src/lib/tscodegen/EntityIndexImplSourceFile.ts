@@ -465,6 +465,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
   }
 
   generateIndexKey(index: IM.KeyedIndex) {
+    // FIXME - the IndexKey declaration is duplicated in
+    // EntityIndexSourceFile - any way to share the same declaration?
     const keyProperties = index.keyProperties
     if (keyProperties.length === 1) {
       const p = keyProperties[0]
@@ -496,12 +498,6 @@ export class EntityIndexImplSourceFile extends SourceFile {
         }
       )
     }
-  }
-
-  keyPropertyType(keyProperty: IM.KeyProperty) {
-    const {property, includeNull} = keyProperty
-    const nullable = property.requirement == "nullable" && includeNull
-    return `${this.generateType(property.type)}${nullable ? ` | null` : ``}`
   }
 
   keyPropertyValue(keyProperty: IM.KeyProperty) {

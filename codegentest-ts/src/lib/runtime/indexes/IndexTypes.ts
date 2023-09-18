@@ -1,15 +1,27 @@
-export interface HashSetIndex<E> {}
+export interface IndexBase<E> {
+  count: number
+}
 
-export interface UnsortedListIndex<E> {}
+export interface UnkeyedIndex<E> extends IndexBase<E> {}
 
-export interface UniqueHashMapIndex<E> {}
+export interface HashSetIndex<E> extends UnkeyedIndex<E> {}
 
-export interface ManyHashMapIndex<E> {}
+export interface UnsortedListIndex<E> extends UnkeyedIndex<E> {}
 
-export interface UniqueSortedListIndex<E> {}
+export interface KeyedIndex<E, K> extends IndexBase<E> {}
 
-export interface ManySortedListIndex<E> {}
+export interface UniqueKeyedIndex<E, K> extends KeyedIndex<E, K> {}
 
-export interface UniqueBTreeIndex<E> {}
+export interface UniqueHashMapIndex<E, K> extends UniqueKeyedIndex<E, K> {}
 
-export interface ManyBTreeIndex<E> {}
+export interface UniqueSortedListIndex<E, K> extends UniqueKeyedIndex<E, K> {}
+
+export interface UniqueBTreeIndex<E, K> extends UniqueKeyedIndex<E, K> {}
+
+export interface ManyKeyedIndex<E, K, V> extends KeyedIndex<E, K> {}
+
+export interface ManyHashMapIndex<E, K, V> extends ManyKeyedIndex<E, K, V> {}
+
+export interface ManySortedListIndex<E, K, V> extends ManyKeyedIndex<E, K, V> {}
+
+export interface ManyBTreeIndex<E, K, V> extends ManyKeyedIndex<E, K, V> {}

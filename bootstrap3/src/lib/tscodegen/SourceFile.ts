@@ -135,4 +135,10 @@ export abstract class SourceFile {
   entityIndexPath(index: IM.EntityIndex, srcEntity: string = "this") {
     return `${srcEntity}.__model.entities.${index.declaringEntity.fullName}.${index.name}`
   }
+
+  keyPropertyType(keyProperty: IM.KeyProperty) {
+    const {property, includeNull} = keyProperty
+    const nullable = property.requirement == "nullable" && includeNull
+    return `${this.generateType(property.type)}${nullable ? ` | null` : ``}`
+  }
 }

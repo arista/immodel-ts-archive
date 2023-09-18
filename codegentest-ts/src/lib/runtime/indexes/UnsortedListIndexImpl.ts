@@ -15,6 +15,7 @@ export abstract class UnsortedListIndexImpl<E> extends UnkeyedIndexImpl<E> {
       // If there is no entry with that key, add a new one
       if (ix < 0) {
         this.entries.push(entity)
+        this.adjustCount(1)
         this.notifyEntriesDependents()
         return 1
       }
@@ -32,6 +33,7 @@ export abstract class UnsortedListIndexImpl<E> extends UnkeyedIndexImpl<E> {
       const ix = this.entries.indexOf(entity)
       if (ix >= 0) {
         this.entries.splice(ix, 1)
+        this.adjustCount(-1)
         this.notifyEntriesDependents()
         return -1
       } else {

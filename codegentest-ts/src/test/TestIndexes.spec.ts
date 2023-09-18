@@ -23,6 +23,14 @@ describe("Basic Index Operations", () => {
       }
     })
 
+    it("have the expected counts", () => {
+      expect(E1Entities.allSet.count).toBe(4)
+      expect(E1Entities.allList.count).toBe(4)
+      expect(E1Entities.byName.count).toBe(4)
+      expect(E1Entities.byAge.count).toBe(4)
+      expect(E1Entities.byAgeDesc.count).toBe(4)
+    })
+
     it("should place the items in the HashMap", () => {
       // FIXME - implement this
       /*
