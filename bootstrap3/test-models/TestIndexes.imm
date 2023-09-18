@@ -6,5 +6,4 @@ entity E1 {
   index allList: UnsortedList
   index byName: HashMap(unique) by(name)
   index byAge: SortedList(unique) by(age)
-  index byAgeDesc: SortedList(unique) by(age(desc))
 }

@@ -145,6 +145,10 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
     }
   }
 
+  hasKey(key: IK): boolean {
+    return this.tryGet(key) != null
+  }
+
   //--------------------------------------------------
   // Dependents to be notified if the content of an entry changes.
   //

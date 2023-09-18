@@ -9,6 +9,7 @@ export interface HashSetIndex<E> extends UnkeyedIndex<E> {}
 export interface UnsortedListIndex<E> extends UnkeyedIndex<E> {}
 
 export interface KeyedIndex<E, K, V> extends IndexBase<E> {
+  hasKey(key: K): boolean
   tryGet(key: K): V | null
   get(key: K): V
 }

@@ -94,6 +94,10 @@ export abstract class UniqueKeyedIndexImpl<E, K> extends KeyedIndexImpl<E, K> {
     }
   }
 
+  hasKey(key: K): boolean {
+    return this.tryGet(key) != null
+  }
+
   //--------------------------------------------------
   // Dependents to be notified if the content of an entry changes.
   //
