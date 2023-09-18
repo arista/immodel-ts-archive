@@ -32,13 +32,10 @@ describe("Basic Index Operations", () => {
     })
 
     it("should place the items in the HashMap", () => {
-      // FIXME - implement this
-      /*
       expect(E1Entities.byName.get("a")).toBe(e[0])
       expect(E1Entities.byName.get("c")).toBe(e[1])
       expect(E1Entities.byName.get("f")).toBe(e[2])
       expect(E1Entities.byName.get("g")).toBe(e[3])
-      */
     })
   })
 })
