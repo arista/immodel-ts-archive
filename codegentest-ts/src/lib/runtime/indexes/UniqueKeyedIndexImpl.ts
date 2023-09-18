@@ -54,7 +54,7 @@ export abstract class UniqueKeyedIndexImpl<E, K> extends KeyedIndexImpl<E, K> {
     const addResult = this.addEntityWithKey(entity, newKey)
     return removeResult + addResult
   }
-  
+
   abstract getEntry(key: K): Entry<E, K> | null
   abstract setEntry(key: K, entry: Entry<E, K>): void
   abstract removeEntry(key: K): void
@@ -88,8 +88,7 @@ export abstract class UniqueKeyedIndexImpl<E, K> extends KeyedIndexImpl<E, K> {
         this.addToEntryDependents(newEntry)
       }
       return null
-    }
-    else {
+    } else {
       this.addToEntryDependents(entry)
       return entry.entity
     }

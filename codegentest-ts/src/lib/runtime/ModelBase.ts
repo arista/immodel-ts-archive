@@ -12,11 +12,11 @@ export class ModelBase {
     return this.dependencyTracker.currentConsumer
   }
 
-  withValueConsumer<V>(consumer: ValueConsumer, f:()=>V):V {
+  withValueConsumer<V>(consumer: ValueConsumer, f: () => V): V {
     return this.dependencyTracker.withConsumer(consumer, f)
   }
 
-  withTransaction<T>(f:(transaction:Transaction)=>T):T {
+  withTransaction<T>(f: (transaction: Transaction) => T): T {
     // Get the current transaction, creating it if there isn't one
     const oldTransaction = this.currentTransaction
     if (oldTransaction == null) {
@@ -24,8 +24,7 @@ export class ModelBase {
     }
     try {
       return f(assertNonNull(this.currentTransaction))
-    }
-    finally {
+    } finally {
       // If there was no old transaction, then this is the end of the
       // operation and we need to start winding down the transaction
       // and executing its deferred actions.  This could invoke
@@ -42,13 +41,15 @@ export class ModelBase {
     }
   }
 
-  endTransaction(transaction:Transaction) {
+  endTransaction(transaction: Transaction) {
     transaction.executePostTransactionSteps()
   }
 
   addPostTransactionStep(step: PostTransactionStep) {
     if (this.currentTransaction == null) {
-      throw new Error(`Assertion failed - a Transaction is expected to be in place`)
+      throw new Error(
+        `Assertion failed - a Transaction is expected to be in place`
+      )
     }
     this.currentTransaction.addPostTransactionStep(step)
   }

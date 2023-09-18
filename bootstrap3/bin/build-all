@@ -9,4 +9,4 @@ npm run build
 bin/parse-to-ast
 bin/generate-models
 (cd ../codegentest-ts && npm run build)
-
+(cd ../codegentest-ts && npm run test)

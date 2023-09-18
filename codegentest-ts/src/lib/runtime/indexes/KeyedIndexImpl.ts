@@ -24,19 +24,22 @@ export abstract class KeyedIndexImpl<E, K> extends IndexImpl<E> {
     }
   }
 
-  updateEntity(entity: E, oldKey: K, oldShouldInclude: boolean, newKey: K, newShouldInclude: boolean) {
+  updateEntity(
+    entity: E,
+    oldKey: K,
+    oldShouldInclude: boolean,
+    newKey: K,
+    newShouldInclude: boolean
+  ) {
     if (oldShouldInclude && !newShouldInclude) {
       const countChange = this.removeEntityWithKey(entity, oldKey)
       this.adjustCount(countChange)
-    }
-    else if (!oldShouldInclude && newShouldInclude) {
+    } else if (!oldShouldInclude && newShouldInclude) {
       const countChange = this.addEntityWithKey(entity, newKey)
       this.adjustCount(countChange)
-    }
-    else if (!oldShouldInclude && !newShouldInclude) {
+    } else if (!oldShouldInclude && !newShouldInclude) {
       // no need to do anything
-    }
-    else {
+    } else {
       const countChange = this.entityKeyChanged(entity, oldKey, newKey)
       this.adjustCount(countChange)
     }

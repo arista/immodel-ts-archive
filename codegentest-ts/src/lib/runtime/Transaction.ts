@@ -2,11 +2,10 @@
 export class Transaction {
   postTransactionSteps: Array<PostTransactionStep> | null = null
 
-  addPostTransactionStep(step:PostTransactionStep) {
+  addPostTransactionStep(step: PostTransactionStep) {
     if (this.postTransactionSteps == null) {
       this.postTransactionSteps = [step]
-    }
-    else {
+    } else {
       this.postTransactionSteps.push(step)
     }
   }
@@ -18,7 +17,7 @@ export class Transaction {
       // running them until there are no more.  Keep in mind that
       // running a task (which usually is recomputing a property)
       // could set off a chain that ends up adding more tasks
-      while(steps.length > 0) {
+      while (steps.length > 0) {
         const step = steps.pop()
         if (step != null) {
           step()
@@ -28,4 +27,4 @@ export class Transaction {
   }
 }
 
-export type PostTransactionStep = ()=>void
+export type PostTransactionStep = () => void

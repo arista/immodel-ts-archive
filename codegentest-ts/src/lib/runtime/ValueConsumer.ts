@@ -1,4 +1,3 @@
 export class ValueConsumer {
-  constructor(public onValueChanged: ()=>void) {
-  }
+  constructor(public onValueChanged: () => void) {}
 }

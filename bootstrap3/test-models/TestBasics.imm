@@ -1,0 +1,27 @@
+entity E1 {
+  p1: number
+  p2: string
+  mut p3: boolean
+  mut p4?: number
+  mut p5!: number
+}
+
+entity E2 extends E1 {
+  mut p6: string
+}
+
+domain d1 {
+  entity E3 extends E2 {
+    mut p7: string
+  }
+}
+
+domain d2 {
+  entity E4 extends d1.E3 {
+    mut p8: string
+  }
+
+  entity E5 extends E4 {
+    mut p9: string
+  }
+}

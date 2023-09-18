@@ -47,11 +47,11 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
     const entry = this.getEntry(ikey)
     if (entry == null) {
       throw new Error(`Assertion failed - entry is expected to be added`)
-    }
-    else if (entry.subindexes == null) {
-      throw new Error(`Assertion failed - entry is expected to have subindexes set`)
-    }
-    else {
+    } else if (entry.subindexes == null) {
+      throw new Error(
+        `Assertion failed - entry is expected to have subindexes set`
+      )
+    } else {
       const ret = this.removeEntityFromSubindexes(entity, key, entry.subindexes)
       if (this.areSubindexesEmpty(entry.subindexes)) {
         this.removeEntry(ikey)
@@ -78,12 +78,17 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
       const entry = this.getEntry(oldIkey)
       if (entry == null) {
         throw new Error(`Assertion failed - entry is expected to be added`)
-      }
-      else if (entry.subindexes == null) {
-        throw new Error(`Assertion failed - entry is expected to have subindexes set`)
-      }
-      else {
-        return this.entityKeyChangedInSubindexes(entity, oldKey, newKey, entry.subindexes)
+      } else if (entry.subindexes == null) {
+        throw new Error(
+          `Assertion failed - entry is expected to have subindexes set`
+        )
+      } else {
+        return this.entityKeyChangedInSubindexes(
+          entity,
+          oldKey,
+          newKey,
+          entry.subindexes
+        )
       }
     }
   }
@@ -103,7 +108,12 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
   abstract createSubindexes(): S
   abstract addEntityToSubindexes(entity: E, key: K, subindexes: S): number
   abstract removeEntityFromSubindexes(entity: E, key: K, subindexes: S): number
-  abstract entityKeyChangedInSubindexes(entity: E, oldKey: K, newKey: K, subindexes: S): number
+  abstract entityKeyChangedInSubindexes(
+    entity: E,
+    oldKey: K,
+    newKey: K,
+    subindexes: S
+  ): number
   abstract areSubindexesEmpty(subindexes: S): boolean
 
   // Application-facing methods
@@ -116,7 +126,7 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
     return ret
   }
 
-  tryGet(key: IK): S | null{
+  tryGet(key: IK): S | null {
     const entry = this.getEntry(key)
     if (entry == null) {
       if (this.dependencyTracker.currentConsumer != null) {
@@ -129,8 +139,7 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
         this.addToEntryDependents(newEntry)
       }
       return null
-    }
-    else {
+    } else {
       this.addToEntryDependents(entry)
       return entry.subindexes
     }
@@ -164,5 +173,5 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
 export class Entry<S, IK> {
   entryDependents: ValueSupplier | null = null
 
-  constructor(public key: IK, public subindexes: S|null) {}
+  constructor(public key: IK, public subindexes: S | null) {}
 }

@@ -6,8 +6,7 @@ import {assertNonNull} from "./assertNonNull"
 export class EntityBase {
   __removed = false
 
-  constructor(public __modelBase: ModelBase) {
-  }
+  constructor(public __modelBase: ModelBase) {}
 
   __checkRemoved() {
     if (this.__removed) {
@@ -15,15 +14,13 @@ export class EntityBase {
     }
   }
 
-  __addToIndexes() {
-  }
+  __addToIndexes() {}
 
-  __removeFromIndexes() {
-  }
+  __removeFromIndexes() {}
 
   remove() {
     this.__checkRemoved()
-    this.__modelBase.withTransaction(t => {
+    this.__modelBase.withTransaction((t) => {
       this.__removed = true
       this.__removeFromIndexes()
     })
