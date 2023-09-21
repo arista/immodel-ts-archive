@@ -35,7 +35,7 @@ export class EntityIndexSourceFile extends SourceFile {
 
   get indexBaseClass() {
     const irt = this.IRTImport
-    return `${irt}.indexes2.${this.indexBaseClassName}<${this.indexTypeParams}>`
+    return `${irt}.indexes.${this.indexBaseClassName}<${this.indexTypeParams}>`
   }
 
   get indexBaseClassName() {

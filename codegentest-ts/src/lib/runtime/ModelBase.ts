@@ -3,7 +3,7 @@ import {ValueConsumer} from "./ValueConsumer"
 import {Transaction} from "./Transaction"
 import {PostTransactionStep} from "./Transaction"
 import {assertNonNull} from "./assertNonNull"
-import {IndexImplContext} from "./indexes2"
+import {IndexImplContext} from "./indexes"
 
 export class ModelBase {
   dependencyTracker = new DependencyTracker()
