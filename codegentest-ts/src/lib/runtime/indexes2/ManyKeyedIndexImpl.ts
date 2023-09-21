@@ -8,12 +8,13 @@
 import {KeyedIndexImpl} from "./KeyedIndexImpl"
 import {KeyedIndexImplConfig} from "./KeyedIndexImpl"
 import {ValueSupplier} from "../ValueSupplier"
+import {IndexImplContext} from "./IndexImpl"
 
 export interface ManyKeyedIndexImplConfig<E, K, IK, S>
   extends KeyedIndexImplConfig<E, K> {
   toIKey(key: K): IK
   ikeysEqual(key1: IK, key2: IK): boolean
-  createSubindexes(): S
+  createSubindexes(context: IndexImplContext): S
   addEntityToSubindexes(entity: E, key: K, subindexes: S): number
   removeEntityFromSubindexes(entity: E, key: K, subindexes: S): number
   entityKeyChangedInSubindexes(
@@ -46,7 +47,7 @@ export abstract class ManyKeyedIndexImpl<
   }
 
   createSubindexes(): S {
-    return this.config.createSubindexes()
+    return this.config.createSubindexes(this.config.context)
   }
 
   addEntityToSubindexes(entity: E, key: K, subindexes: S): number {

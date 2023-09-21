@@ -1,8 +1,13 @@
 import {DependencyTracker} from "../DependencyTracker"
 import {ValueSupplier} from "../ValueSupplier"
 
-export interface IndexImplConfig<E> {
+// Runtime context information
+export interface IndexImplContext {
   dependencyTracker: DependencyTracker
+}
+
+export interface IndexImplConfig<E> {
+  context: IndexImplContext
   shouldInclude(entity: E): boolean
 }
 
@@ -26,7 +31,7 @@ export abstract class IndexImpl<E, C extends IndexImplConfig<E>> {
   }
 
   get dependencyTracker() {
-    return this.config.dependencyTracker
+    return this.config.context.dependencyTracker
   }
 
   shouldInclude(entity: E): boolean {

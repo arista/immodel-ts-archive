@@ -39,12 +39,12 @@ export class EntitiesImplSourceFile extends SourceFile {
     const modelName = this.importFrom(Filenames.modelImpl, "ModelImpl")
     this.b(`constructor(public __model: ${modelName}) {`, `}`, () => {
       for (const index of this.entity.declaredIndexes) {
-        const indexClassName = this.importFrom(
+        const createIndexName = this.importFrom(
           Filenames.entityIndexImpl(this.entity, index),
-          `${index.name}Impl`
+          `create${index.name}Impl`
         )
         this.p(
-          `this.${index.name} = new ${indexClassName}(this.__model.dependencyTracker)`
+          `this.${index.name} = ${createIndexName}(this.__model.indexImplContext)`
         )
       }
     })

@@ -1,4 +1,5 @@
 export {IndexImpl} from "./IndexImpl"
+export type {IndexImplContext} from "./IndexImpl"
 export type {IndexImplConfig} from "./IndexImpl"
 export {UnkeyedIndexImpl} from "./UnkeyedIndexImpl"
 export type {UnkeyedIndexImplConfig} from "./UnkeyedIndexImpl"

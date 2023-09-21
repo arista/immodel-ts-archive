@@ -9,8 +9,8 @@ export interface ManyHashMapIndexImplConfig<
   E,
   K,
   IK,
-  S,
-  MK extends AllowedMapKeys
+  MK extends AllowedMapKeys,
+  S
 > extends ManyKeyedIndexImplConfig<E, K, IK, S> {
   toMapKey(key: IK): MK
 }
@@ -26,11 +26,11 @@ export class ManyHashMapIndexImpl<
   K,
   IK,
   S,
-  ManyHashMapIndexImplConfig<E, K, IK, S, MK>
+  ManyHashMapIndexImplConfig<E, K, IK, MK, S>
 > {
   entries = new Map<MK, Entry<S, IK>>()
 
-  constructor(config: ManyHashMapIndexImplConfig<E, K, IK, S, MK>) {
+  constructor(config: ManyHashMapIndexImplConfig<E, K, IK, MK, S>) {
     super(config)
   }
 

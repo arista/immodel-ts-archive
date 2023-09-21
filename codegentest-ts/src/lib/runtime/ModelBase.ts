@@ -3,10 +3,18 @@ import {ValueConsumer} from "./ValueConsumer"
 import {Transaction} from "./Transaction"
 import {PostTransactionStep} from "./Transaction"
 import {assertNonNull} from "./assertNonNull"
+import {IndexImplContext} from "./indexes2"
 
 export class ModelBase {
   dependencyTracker = new DependencyTracker()
   currentTransaction: Transaction | null = null
+  indexImplContext: IndexImplContext
+
+  constructor() {
+    this.indexImplContext = {
+      dependencyTracker: this.dependencyTracker,
+    }
+  }
 
   get currentValueConsumer() {
     return this.dependencyTracker.currentConsumer

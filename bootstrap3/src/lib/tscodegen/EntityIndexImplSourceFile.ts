@@ -18,6 +18,14 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   doGenerate() {
     this.reserveName(`${this.namedIndex.name}Impl`)
+    this.reserveName(`${this.namedIndex.name}ImplConfig`)
+
+    this.generateCreate()
+    this.p()
+    this.generateConfig()
+    this.p()
+
+    const index = this.namedIndex.index
     const irt = this.IRTImport
     const baseClass = this.indexBaseClass
     const iface = this.importFrom(
@@ -33,66 +41,124 @@ export class EntityIndexImplSourceFile extends SourceFile {
           this.p()
         }
         this.generateConstructor()
+      }
+    )
+    this.p()
+    this.generateShouldIncludeFunction(index)
+    this.p()
+    if (index instanceof IM.KeyedIndex) {
+      if (index instanceof IM.MapIndex) {
+        this.generateMapKey(index)
         this.p()
-        this.generateShouldInclude(this.namedIndex.index)
-        const index = this.namedIndex.index
+      }
+      this.generateKey(index)
+    }
+  }
+
+  generateCreate() {
+    const irt = this.IRTImport
+    this.b(
+      `export function create${this.namedIndex.name}Impl(context: ${irt}.indexes2.IndexImplContext) {`,
+      `}`,
+      () => {
+        this.p(`const config = new ${this.namedIndex.name}ImplConfig(context)`)
+        this.p(`return new ${this.namedIndex.name}Impl(config)`)
+      }
+    )
+  }
+
+  generateConfig() {
+    const index = this.namedIndex.index
+    const irt = this.IRTImport
+    const baseClass = this.indexConfigBaseClass
+    this.b(
+      `class ${this.namedIndex.name}ImplConfig implements ${baseClass} {`,
+      `}`,
+      () => {
+        this.b(
+          `constructor(public context: ${irt}.indexes2.IndexImplContext) {`,
+          `}`,
+          () => {}
+        )
+        this.p()
+        this.generateConfigShouldInclude(index)
         if (index instanceof IM.KeyedIndex) {
           this.p()
-          this.generateToKey(index)
+          this.generateConfigToKey(index)
           if (index instanceof IM.MapIndex) {
             this.p()
-            this.generateToMapKey()
-          }
-          if (!index.unique) {
-            this.p()
-            this.generateToIKey()
-            this.p()
-            this.generateIkeysEqual(index)
-            this.p()
-            this.generateCreateSubindexes(index)
-            this.p()
-            this.generateAddEntityToSubindexes(index)
-            this.p()
-            this.generateRemoveEntityFromSubindexes(index)
-            this.p()
-            this.generateEntityKeyChangedInSubindexes(index)
-            this.p()
-            this.generateAreSubindexesEmpty(index)
-            this.p()
-            this.generateGetSubindexesEntities(index)
+            this.generateConfigToMapKey(index)
           }
           if (index instanceof IM.SortIndex) {
             this.p()
-            this.generateCompareKeys(index)
+            this.generateConfigCompareKeys(index)
+          }
+          if (!index.unique) {
+            this.p()
+            this.generateConfigToIKey()
+            this.p()
+            this.generateConfigIkeysEqual(index)
+            this.p()
+            this.generateConfigCreateSubindexes(index)
+            this.p()
+            this.generateConfigAddEntityToSubindexes(index)
+            this.p()
+            this.generateConfigRemoveEntityFromSubindexes(index)
+            this.p()
+            this.generateConfigEntityKeyChangedInSubindexes(index)
+            this.p()
+            this.generateConfigAreSubindexesEmpty(index)
+            this.p()
+            this.generateConfigGetSubindexesEntities(index)
           }
         }
       }
     )
-    this.p()
-    this.generateShouldIncludeFunction(this.namedIndex.index)
-    this.p()
-    if (this.namedIndex.index instanceof IM.KeyedIndex) {
-      if (this.namedIndex.index instanceof IM.MapIndex) {
-        this.generateMapKey(this.namedIndex.index)
-        this.p()
+  }
+
+  generateConfigShouldInclude(index: IM.Index) {
+    this.b(`shouldInclude(entity: ${this.entityName}): boolean {`, `}`, () => {
+      if (index instanceof IM.KeyedIndex) {
+        for (const p of index.keyProperties) {
+          const {property, includeNull} = p
+          if (property.requirement == "nullable" && !includeNull) {
+            this.p(`if (${this.propertyValue(property)} == null) return false`)
+          }
+        }
+        this.generateShouldIncludeDefault(index)
+      } else {
+        this.generateShouldIncludeDefault(index)
       }
-      this.generateKey(this.namedIndex.index)
+    })
+  }
+
+  generateShouldIncludeDefault(index: IM.Index) {
+    if (index.filter == null) {
+      this.p(`return true`)
+    } else {
+      this.p(`return ${this.filterExpression(index.filter)}`)
     }
   }
 
-  generateToMapKey() {
+  generateConfigToKey(index: IM.KeyedIndex) {
+    this.b(`toKey(entity: ${this.entityName}): Key {`, `}`, () => {
+      this.p(`return toKey(entity)`)
+    })
+  }
+
+  generateConfigToMapKey(index: IM.MapIndex) {
     this.b(`toMapKey(key: IndexKey): MapKey {`, `}`, () => {
       this.p(`return toMapKey(key)`)
     })
   }
 
-  generateToIKey() {
+  generateConfigToIKey() {
     this.b(`toIKey(key: Key): IndexKey {`, `}`, () => {
       this.p(`return key.indexKey`)
     })
   }
 
-  generateIkeysEqual(index: IM.KeyedIndex) {
+  generateConfigIkeysEqual(index: IM.KeyedIndex) {
     const irt = this.IRTImport
     this.b(`ikeysEqual(key1: IndexKey, key2: IndexKey): boolean {`, `}`, () => {
       if (index.keyProperties.length === 1) {
@@ -111,15 +177,24 @@ export class EntityIndexImplSourceFile extends SourceFile {
     })
   }
 
-  generateCreateSubindexes(index: IM.KeyedIndex) {
-    this.b(`createSubindexes(): ${this.defaultSubindexesClass} {`, `}`, () => {
-      this.p(
-        `return new ${this.defaultSubindexesClass}(this.dependencyTracker)`
-      )
-    })
+  generateConfigCreateSubindexes(index: IM.KeyedIndex) {
+    const irt = this.IRTImport
+    const subindex = index.defaultSubindex
+    const subindexFile = Filenames.entityIndexImpl(this.entity, subindex)
+    const createIndexName = this.importFrom(
+      subindexFile,
+      `create${subindex.name}Impl`
+    )
+    this.b(
+      `createSubindexes(context: ${irt}.indexes2.IndexImplContext): ${this.defaultSubindexesClass} {`,
+      `}`,
+      () => {
+        this.p(`return ${createIndexName}(this.context)`)
+      }
+    )
   }
 
-  generateAddEntityToSubindexes(index: IM.KeyedIndex) {
+  generateConfigAddEntityToSubindexes(index: IM.KeyedIndex) {
     this.b(
       `addEntityToSubindexes(entity: ${this.entity.name}Impl, key: Key, subindexes: ${this.defaultSubindexesClass}): number {`,
       `}`,
@@ -150,7 +225,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
     )
   }
 
-  generateRemoveEntityFromSubindexes(index: IM.KeyedIndex) {
+  generateConfigRemoveEntityFromSubindexes(index: IM.KeyedIndex) {
     this.b(
       `removeEntityFromSubindexes(entity: ${this.entity.name}Impl, key: Key, subindexes: ${this.defaultSubindexesClass}): number {`,
       `}`,
@@ -181,7 +256,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
     )
   }
 
-  generateEntityKeyChangedInSubindexes(index: IM.KeyedIndex) {
+  generateConfigEntityKeyChangedInSubindexes(index: IM.KeyedIndex) {
     this.b(
       `entityKeyChangedInSubindexes(entity: ${this.entity.name}Impl, oldKey: Key, newKey: Key, subindexes: ${this.defaultSubindexesClass}): number {`,
       `}`,
@@ -210,7 +285,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
     )
   }
 
-  generateAreSubindexesEmpty(index: IM.KeyedIndex) {
+  generateConfigAreSubindexesEmpty(index: IM.KeyedIndex) {
     this.b(
       `areSubindexesEmpty(subindexes: ${this.defaultSubindexesClass}): boolean {`,
       `}`,
@@ -227,12 +302,41 @@ export class EntityIndexImplSourceFile extends SourceFile {
     )
   }
 
-  generateGetSubindexesEntities(index: IM.KeyedIndex) {
+  generateConfigGetSubindexesEntities(index: IM.KeyedIndex) {
     this.b(
       `getSubindexesEntities(subindexes: ${this.defaultSubindexesClass}): IterableIterator<${this.entity.name}Impl> {`,
       `}`,
       () => {
         this.p(`return subindexes.entities`)
+      }
+    )
+  }
+
+  generateConfigCompareKeys(index: IM.SortIndex) {
+    const irt = this.IRTImport
+    this.b(
+      `compareKeys(key1: IndexKey, key2: IndexKey): ${irt}.indexes.sorting.SortKeyOrdering {`,
+      `}`,
+      () => {
+        for (const property of index.properties) {
+          const isOnlyProperty = index.properties.length === 1
+          this.b(`{`, `}`, () => {
+            this.p(
+              `const result = ${this.generateCompareKeyProperty(
+                property,
+                isOnlyProperty
+              )}`
+            )
+            this.b(
+              `if (result !== ${irt}.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2) {`,
+              `}`,
+              () => {
+                this.p(`return result`)
+              }
+            )
+          })
+        }
+        this.p(`return ${irt}.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2`)
       }
     )
   }
@@ -252,10 +356,10 @@ export class EntityIndexImplSourceFile extends SourceFile {
   generateConstructor() {
     const irt = this.IRTImport
     this.b(
-      `constructor(dependencyTracker: ${irt}.DependencyTracker) {`,
+      `constructor(config: ${this.namedIndex.name}ImplConfig) {`,
       `}`,
       () => {
-        this.p(`super(dependencyTracker)`)
+        this.p(`super(config)`)
         if (this.namedIndex.isDefaultSubindex) {
           this.p()
           this.p(`// Other subindexes accessed through this default subindex`)
@@ -264,13 +368,12 @@ export class EntityIndexImplSourceFile extends SourceFile {
               this.entity,
               subindex
             )
-            const subindexClassName = this.importFrom(
+            const createIndexName = this.importFrom(
               subindexFile,
-              `${subindex.name}Impl`
+              `create${subindex.name}Impl`
             )
-            // FIXME - turn these subindexes into "create on first use"
             this.p(
-              `this.${subindex.name} = new ${subindexClassName}(dependencyTracker)`
+              `this.${subindex.name} = ${createIndexName}(this.config.context)`
             )
           }
         }
@@ -280,25 +383,41 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   get indexBaseClass() {
     const irt = this.IRTImport
-    const className = `${irt}.indexes.${this.indexBaseClassName}`
+    const className = `${irt}.indexes2.${this.indexBaseClassName}`
+    const params = this.indexBaseClassParameters
+    return `${className}<${params}>`
+  }
+
+  get indexBaseClassParameters() {
     const index = this.namedIndex.index
     if (index instanceof IM.UnkeyedIndex) {
-      return `${className}<${this.entity.name}Impl>`
+      return `${this.entity.name}Impl`
     } else if (index instanceof IM.KeyedIndex) {
       if (index instanceof IM.MapIndex) {
         if (index.unique) {
-          return `${className}<${this.entity.name}Impl, Key, MapKey>`
+          return `${this.entity.name}Impl, Key, MapKey`
         } else {
-          return `${className}<${this.entity.name}Impl, Key, IndexKey, MapKey, ${this.defaultSubindexesClass}>`
+          return `${this.entity.name}Impl, Key, IndexKey, MapKey, ${this.defaultSubindexesClass}`
         }
       } else {
         if (index.unique) {
-          return `${className}<${this.entity.name}Impl, Key>`
+          return `${this.entity.name}Impl, Key`
         } else {
-          return `${className}<${this.entity.name}Impl, Key, IndexKey, ${this.defaultSubindexesClass}>`
+          return `${this.entity.name}Impl, Key, IndexKey, ${this.defaultSubindexesClass}`
         }
       }
     }
+  }
+
+  get indexConfigBaseClass() {
+    const irt = this.IRTImport
+    const className = `${irt}.indexes2.${this.indexBaseClassName}Config`
+    const params = this.indexBaseClassParameters
+    return `${className}<${params}>`
+  }
+
+  get indexConfigBaseClassParameters() {
+    return this.indexBaseClassParameters
   }
 
   get indexBaseClassName() {
@@ -318,12 +437,6 @@ export class EntityIndexImplSourceFile extends SourceFile {
     } else {
       throw new Error(`Unknown index class`)
     }
-  }
-
-  generateShouldInclude(index: IM.Index) {
-    this.b(`shouldInclude(entity: ${this.entityName}): boolean {`, `}`, () => {
-      this.p(`return shouldInclude(entity)`)
-    })
   }
 
   generateShouldIncludeFunction(index: IM.Index) {
@@ -346,14 +459,6 @@ export class EntityIndexImplSourceFile extends SourceFile {
         }
       }
     )
-  }
-
-  generateShouldIncludeDefault(index: IM.Index) {
-    if (index.filter == null) {
-      this.p(`return true`)
-    } else {
-      this.p(`return ${this.filterExpression(index.filter)}`)
-    }
   }
 
   filterExpression(filter: IM.IndexFilter): string {
@@ -524,27 +629,6 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   propertyValue(property: IM.Property) {
     return `entity.${property.name}`
-  }
-
-  generateToKey(index: IM.KeyedIndex) {
-    this.b(`toKey(entity: ${this.entityName}): Key {`, `}`, () => {
-      this.p(`return toKey(entity)`)
-    })
-  }
-
-  generateUniqueToKey(index: IM.KeyedIndex) {
-    this.b(`toKey(entity: ${this.entityName}): Key {`, `}`, () => {
-      this.p(`return toIndexKey(entity)`)
-    })
-  }
-
-  generateManyToKey(index: IM.KeyedIndex) {
-    this.b(`toKey(entity: ${this.entityName}): Key {`, `}`, () => {
-      this.b(`return {`, `}`, () => {
-        this.p(`indexKey: toIndexKey(entity),`)
-        this.p(`subindexKeys: toSubindexKeys(entity),`)
-      })
-    })
   }
 
   generateCompareKeys(index: IM.SortIndex) {
