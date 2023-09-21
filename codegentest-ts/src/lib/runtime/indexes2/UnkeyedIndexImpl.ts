@@ -2,12 +2,14 @@
 
 import {IndexImpl} from "./IndexImpl"
 import {IndexImplConfig} from "./IndexImpl"
-import * as dt from "../DependencyTracker"
 
 export interface UnkeyedIndexImplConfig<E> extends IndexImplConfig<E> {}
 
-export abstract class UnkeyedIndexImpl<E> extends IndexImpl<E> {
-  constructor(config: UnkeyedIndexImplConfig<E>) {
+export abstract class UnkeyedIndexImpl<
+  E,
+  C extends UnkeyedIndexImplConfig<E>
+> extends IndexImpl<E, C> {
+  constructor(config: C) {
     super(config)
   }
 }

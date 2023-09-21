@@ -2,12 +2,14 @@
 
 import {UnkeyedIndexImpl} from "./UnkeyedIndexImpl"
 import {UnkeyedIndexImplConfig} from "./UnkeyedIndexImpl"
-import * as dt from "../DependencyTracker"
 
 export interface UnsortedListIndexImplConfig<E>
   extends UnkeyedIndexImplConfig<E> {}
 
-export class UnsortedListIndexImpl<E> extends UnkeyedIndexImpl<E> {
+export class UnsortedListIndexImpl<E> extends UnkeyedIndexImpl<
+  E,
+  UnsortedListIndexImplConfig<E>
+> {
   entries: Array<E> = []
 
   constructor(config: UnsortedListIndexImplConfig<E>) {

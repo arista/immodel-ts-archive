@@ -2,11 +2,13 @@
 
 import {UnkeyedIndexImpl} from "./UnkeyedIndexImpl"
 import {UnkeyedIndexImplConfig} from "./UnkeyedIndexImpl"
-import * as dt from "../DependencyTracker"
 
 export interface HashSetIndexImplConfig<E> extends UnkeyedIndexImplConfig<E> {}
 
-export class HashSetIndexImpl<E> extends UnkeyedIndexImpl<E> {
+export class HashSetIndexImpl<E> extends UnkeyedIndexImpl<
+  E,
+  HashSetIndexImplConfig<E>
+> {
   entries = new Map<E, E>()
 
   constructor(config: HashSetIndexImplConfig<E>) {

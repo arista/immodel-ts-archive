@@ -6,10 +6,10 @@ export interface IndexImplConfig<E> {
   shouldInclude(entity: E): boolean
 }
 
-export abstract class IndexImpl<E> {
+export abstract class IndexImpl<E, C extends IndexImplConfig<E>> {
   _count = 0
 
-  constructor(public config: IndexImplConfig<E>) {}
+  constructor(public config: C) {}
 
   adjustCount(amount: number) {
     this._count += amount
