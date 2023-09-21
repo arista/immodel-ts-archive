@@ -43,4 +43,8 @@ export abstract class UnsortedListIndexImpl<E> extends UnkeyedIndexImpl<E> {
       return 0
     }
   }
+
+  getEntitiesGenerator(): IterableIterator<E> {
+    return this.entries[Symbol.iterator]()
+  }
 }

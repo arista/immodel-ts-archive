@@ -58,6 +58,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
             this.generateEntityKeyChangedInSubindexes(index)
             this.p()
             this.generateAreSubindexesEmpty(index)
+            this.p()
+            this.generateGetSubindexesEntities(index)
           }
           if (index instanceof IM.SortIndex) {
             this.p()
@@ -221,6 +223,16 @@ export class EntityIndexImplSourceFile extends SourceFile {
           }
         }
         this.p(`return true`)
+      }
+    )
+  }
+
+  generateGetSubindexesEntities(index: IM.KeyedIndex) {
+    this.b(
+      `getSubindexesEntities(subindexes: ${this.defaultSubindexesClass}): IterableIterator<${this.entity.name}Impl> {`,
+      `}`,
+      () => {
+        this.p(`return subindexes.entities`)
       }
     )
   }

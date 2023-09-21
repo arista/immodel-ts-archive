@@ -41,5 +41,9 @@ export abstract class UniqueSortedListIndexImpl<
     )
   }
 
+  getEntriesGenerator(): IterableIterator<Entry<E, K>> {
+    return this.entries[Symbol.iterator]()
+  }
+
   abstract compareKeys(key1: K, key2: K): sorting.SortKeyOrdering
 }

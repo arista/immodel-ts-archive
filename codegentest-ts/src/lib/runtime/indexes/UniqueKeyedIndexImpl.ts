@@ -65,6 +65,17 @@ export abstract class UniqueKeyedIndexImpl<E, K> extends KeyedIndexImpl<E, K> {
     return newEntry
   }
 
+  *getEntitiesGenerator(): Generator<E> {
+    for (const entry of this.getEntriesGenerator()) {
+      const entity = entry.entity
+      if (entity != null) {
+        yield entity
+      }
+    }
+  }
+
+  abstract getEntriesGenerator(): IterableIterator<Entry<E, K>>
+
   // Application-facing methods
 
   get(key: K): E {

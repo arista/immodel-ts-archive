@@ -43,5 +43,9 @@ export abstract class ManySortedListIndexImpl<
     )
   }
 
+  getEntriesGenerator(): IterableIterator<Entry<S, IK>> {
+    return this.entries[Symbol.iterator]()
+  }
+
   abstract compareKeys(key1: IK, key2: IK): sorting.SortKeyOrdering
 }

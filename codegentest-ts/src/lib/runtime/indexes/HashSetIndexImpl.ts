@@ -43,4 +43,8 @@ export abstract class HashSetIndexImpl<E> extends UnkeyedIndexImpl<E> {
       return 0
     }
   }
+
+  getEntitiesGenerator(): IterableIterator<E> {
+    return this.entries.values()
+  }
 }

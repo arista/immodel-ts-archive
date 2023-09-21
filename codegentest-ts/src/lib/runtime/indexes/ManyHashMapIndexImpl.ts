@@ -32,5 +32,9 @@ export abstract class ManyHashMapIndexImpl<
     this.entries.delete(mapKey)
   }
 
+  getEntriesGenerator(): IterableIterator<Entry<S, IK>> {
+    return this.entries.values()
+  }
+
   abstract toMapKey(key: IK): MK
 }

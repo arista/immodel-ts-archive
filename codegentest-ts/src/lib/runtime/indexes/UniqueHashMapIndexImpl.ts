@@ -30,5 +30,9 @@ export abstract class UniqueHashMapIndexImpl<
     this.entries.delete(mapKey)
   }
 
+  getEntriesGenerator(): IterableIterator<Entry<E, K>> {
+    return this.entries.values()
+  }
+
   abstract toMapKey(key: K): MK
 }

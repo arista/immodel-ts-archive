@@ -1,5 +1,6 @@
 export interface IndexBase<E> {
   count: number
+  entities: IterableIterator<E>
 }
 
 export interface UnkeyedIndex<E> extends IndexBase<E> {}

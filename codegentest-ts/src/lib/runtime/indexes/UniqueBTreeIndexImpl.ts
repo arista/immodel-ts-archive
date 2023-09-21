@@ -21,4 +21,8 @@ export abstract class UniqueBTreeIndexImpl<E, K> extends UniqueKeyedIndexImpl<
   removeEntry(key: K): void {
     throw new Error(`FIXME - implement this`)
   }
+
+  getEntriesGenerator(): IterableIterator<Entry<E, K>> {
+    throw new Error(`FIXME - implement this`)
+  }
 }

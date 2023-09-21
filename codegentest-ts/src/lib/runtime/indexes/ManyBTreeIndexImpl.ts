@@ -23,4 +23,8 @@ export abstract class ManyBTreeIndexImpl<
   removeEntry(key: IK): void {
     throw new Error(`FIXME - implement this`)
   }
+
+  getEntriesGenerator(): IterableIterator<Entry<S, IK>> {
+    throw new Error(`FIXME - implement this`)
+  }
 }

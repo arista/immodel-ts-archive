@@ -99,6 +99,20 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
     return newEntry
   }
 
+  *getEntitiesGenerator(): Generator<E> {
+    for (const entry of this.getEntriesGenerator()) {
+      const subindexes = entry.subindexes
+      if (subindexes != null) {
+        const subindexesEntities = this.getSubindexesEntities(subindexes)
+        for (const entity of subindexesEntities) {
+          yield entity
+        }
+      }
+    }
+  }
+
+  abstract getEntriesGenerator(): IterableIterator<Entry<S, IK>>
+
   abstract toIKey(key: K): IK
   abstract ikeysEqual(key1: IK, key2: IK): boolean
   abstract getEntry(key: IK): Entry<S, IK> | null
@@ -115,6 +129,7 @@ export abstract class ManyKeyedIndexImpl<E, K, IK, S> extends KeyedIndexImpl<
     subindexes: S
   ): number
   abstract areSubindexesEmpty(subindexes: S): boolean
+  abstract getSubindexesEntities(subindexes: S): IterableIterator<E>
 
   // Application-facing methods
 

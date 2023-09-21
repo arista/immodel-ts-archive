@@ -23,6 +23,13 @@ export abstract class IndexImpl<E> {
 
   abstract shouldInclude(entity: E): boolean
 
+  get entities(): IterableIterator<E> {
+    this.addToEntriesDependents()
+    return this.getEntitiesGenerator()
+  }
+
+  abstract getEntitiesGenerator(): IterableIterator<E>
+
   //--------------------------------------------------
   // Dependents to be notified if the count changes
 
