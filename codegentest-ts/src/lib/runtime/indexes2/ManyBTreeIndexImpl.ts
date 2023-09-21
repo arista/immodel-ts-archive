@@ -2,7 +2,7 @@
 
 import {ManyKeyedIndexImpl, Entry} from "./ManyKeyedIndexImpl"
 import {ManyKeyedIndexImplConfig} from "./ManyKeyedIndexImpl"
-import * as sorting from "../indexes/Sorting"
+import * as sorting from "./Sorting"
 
 export interface ManyBTreeIndexImplConfig<E, K, IK, S>
   extends ManyKeyedIndexImplConfig<E, K, IK, S> {

@@ -1,8 +1,8 @@
 import {UniqueKeyedIndexImpl, Entry} from "./UniqueKeyedIndexImpl"
 import {UniqueKeyedIndexImplConfig} from "./UniqueKeyedIndexImpl"
-import * as sorting from "../indexes/Sorting"
+import * as sorting from "./Sorting"
 import {assertNonNull} from "../assertNonNull"
-import type {Integer} from "../indexes/Integer"
+import type {Integer} from "./Integer"
 
 export interface UniqueSortedListIndexImplConfig<E, K>
   extends UniqueKeyedIndexImplConfig<E, K> {

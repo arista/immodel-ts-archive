@@ -2,9 +2,9 @@
 
 import {ManyKeyedIndexImpl, Entry} from "./ManyKeyedIndexImpl"
 import {ManyKeyedIndexImplConfig} from "./ManyKeyedIndexImpl"
-import * as sorting from "../indexes/Sorting"
+import * as sorting from "./Sorting"
 import {assertNonNull} from "../assertNonNull"
-import type {Integer} from "../indexes/Integer"
+import type {Integer} from "./Integer"
 
 export interface ManySortedListIndexImplConfig<E, K, IK, S>
   extends ManyKeyedIndexImplConfig<E, K, IK, S> {

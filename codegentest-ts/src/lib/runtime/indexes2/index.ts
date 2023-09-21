@@ -1,3 +1,8 @@
+import type {Integer} from "./Integer"
+export type {Integer}
+export * as sorting from "./Sorting"
+export * from "./IndexTypes"
+
 export {IndexImpl} from "./IndexImpl"
 export type {IndexImplContext} from "./IndexImpl"
 export type {IndexImplConfig} from "./IndexImpl"

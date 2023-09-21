@@ -1,6 +1,6 @@
 import {UniqueKeyedIndexImpl, Entry} from "./UniqueKeyedIndexImpl"
 import {UniqueKeyedIndexImplConfig} from "./UniqueKeyedIndexImpl"
-import * as sorting from "../indexes/Sorting"
+import * as sorting from "./Sorting"
 
 export interface UniqueBTreeIndexImplConfig<E, K>
   extends UniqueKeyedIndexImplConfig<E, K> {

@@ -315,7 +315,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
   generateConfigCompareKeys(index: IM.SortIndex) {
     const irt = this.IRTImport
     this.b(
-      `compareKeys(key1: IndexKey, key2: IndexKey): ${irt}.indexes.sorting.SortKeyOrdering {`,
+      `compareKeys(key1: IndexKey, key2: IndexKey): ${irt}.indexes2.sorting.SortKeyOrdering {`,
       `}`,
       () => {
         for (const property of index.properties) {
@@ -328,7 +328,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
               )}`
             )
             this.b(
-              `if (result !== ${irt}.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2) {`,
+              `if (result !== ${irt}.indexes2.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2) {`,
               `}`,
               () => {
                 this.p(`return result`)
@@ -336,7 +336,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
             )
           })
         }
-        this.p(`return ${irt}.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2`)
+        this.p(`return ${irt}.indexes2.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2`)
       }
     )
   }
@@ -634,7 +634,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
   generateCompareKeys(index: IM.SortIndex) {
     const irt = this.IRTImport
     this.b(
-      `compareKeys(key1: IndexKey, key2: IndexKey): ${irt}.indexes.sorting.SortKeyOrdering {`,
+      `compareKeys(key1: IndexKey, key2: IndexKey): ${irt}.indexes2.sorting.SortKeyOrdering {`,
       `}`,
       () => {
         for (const property of index.properties) {
@@ -647,7 +647,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
               )}`
             )
             this.b(
-              `if (result !== ${irt}.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2) {`,
+              `if (result !== ${irt}.indexes2.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2) {`,
               `}`,
               () => {
                 this.p(`return result`)
@@ -655,7 +655,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
             )
           })
         }
-        this.p(`return ${irt}.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2`)
+        this.p(`return ${irt}.indexes2.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2`)
       }
     )
   }
@@ -692,7 +692,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       )
     }
 
-    return `${irt}.indexes.sorting.${compareFnc}${compareNulls}(${compareArgs})`
+    return `${irt}.indexes2.sorting.${compareFnc}${compareNulls}(${compareArgs})`
   }
 
   get defaultSubindexesClass() {
