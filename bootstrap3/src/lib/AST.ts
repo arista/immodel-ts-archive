@@ -54,7 +54,7 @@ export interface EntityIndex {
 
 export type IndexType =
   | "HashSet"
-  | "UnsortedList"
+  | "ListSet"
   | "HashMap"
   | "SortedList"
   | "BTree"

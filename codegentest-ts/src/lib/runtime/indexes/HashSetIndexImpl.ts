@@ -1,11 +1,11 @@
 // A HashSet index
 
-import {UnkeyedIndexImpl} from "./UnkeyedIndexImpl"
-import {UnkeyedIndexImplConfig} from "./UnkeyedIndexImpl"
+import {SetIndexImpl} from "./SetIndexImpl"
+import {SetIndexImplConfig} from "./SetIndexImpl"
 
-export interface HashSetIndexImplConfig<E> extends UnkeyedIndexImplConfig<E> {}
+export interface HashSetIndexImplConfig<E> extends SetIndexImplConfig<E> {}
 
-export class HashSetIndexImpl<E> extends UnkeyedIndexImpl<
+export class HashSetIndexImpl<E> extends SetIndexImpl<
   E,
   HashSetIndexImplConfig<E>
 > {

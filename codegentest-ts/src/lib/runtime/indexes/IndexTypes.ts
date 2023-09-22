@@ -3,11 +3,11 @@ export interface IndexBase<E> {
   entities: IterableIterator<E>
 }
 
-export interface UnkeyedIndex<E> extends IndexBase<E> {}
+export interface SetIndex<E> extends IndexBase<E> {}
 
-export interface HashSetIndex<E> extends UnkeyedIndex<E> {}
+export interface HashSetIndex<E> extends SetIndex<E> {}
 
-export interface UnsortedListIndex<E> extends UnkeyedIndex<E> {}
+export interface ListSetIndex<E> extends SetIndex<E> {}
 
 export interface KeyedIndex<E, K, V> extends IndexBase<E> {
   hasKey(key: K): boolean

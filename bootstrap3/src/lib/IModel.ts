@@ -242,7 +242,7 @@ export class HashSetIndex extends UnkeyedIndex {
 }
 
 // Index that is just a list of its Entities
-export class UnsortedListIndex extends UnkeyedIndex {
+export class ListSetIndex extends UnkeyedIndex {
   constructor() {
     super()
   }

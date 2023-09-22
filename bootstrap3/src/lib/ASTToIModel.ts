@@ -895,11 +895,11 @@ export class ASTToIModel {
         }
         return new IM.HashSetIndex()
         break
-      case "UnsortedList":
+      case "ListSet":
         if (uniqueSpecified) {
-          throw new Error(`UnsortedList may not specify the "unique" option`)
+          throw new Error(`ListSet may not specify the "unique" option`)
         }
-        return new IM.UnsortedListIndex()
+        return new IM.ListSetIndex()
         break
       case "HashMap":
         return new IM.HashMapIndex(unique)

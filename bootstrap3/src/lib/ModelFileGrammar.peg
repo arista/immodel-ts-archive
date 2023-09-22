@@ -79,7 +79,7 @@ EntityIndex = "index" Space name:Identifier Space? ":" Space? index:Index
 IndexType = type:IndexTypeName Space? options:IndexTypeOptions?
   { return { type, options } }
 
-IndexTypeName = "HashSet" / "UnsortedList" / "HashMap" / "SortedList" / "BTree"
+IndexTypeName = "HashSet" / "ListSet" / "HashMap" / "SortedList" / "BTree"
 
 IndexTypeOptions = Space? "(" Space? options:IndexTypeOptionsList? Space? ")"
   { return options }

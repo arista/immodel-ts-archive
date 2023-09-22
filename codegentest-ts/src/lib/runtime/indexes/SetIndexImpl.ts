@@ -3,11 +3,11 @@
 import {IndexImpl} from "./IndexImpl"
 import {IndexImplConfig} from "./IndexImpl"
 
-export interface UnkeyedIndexImplConfig<E> extends IndexImplConfig<E> {}
+export interface SetIndexImplConfig<E> extends IndexImplConfig<E> {}
 
-export abstract class UnkeyedIndexImpl<
+export abstract class SetIndexImpl<
   E,
-  C extends UnkeyedIndexImplConfig<E>
+  C extends SetIndexImplConfig<E>
 > extends IndexImpl<E, C> {
   constructor(config: C) {
     super(config)

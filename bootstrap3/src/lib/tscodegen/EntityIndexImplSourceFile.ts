@@ -424,8 +424,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
     const index = this.namedIndex.index
     if (index instanceof IM.HashSetIndex) {
       return "HashSetIndexImpl"
-    } else if (index instanceof IM.UnsortedListIndex) {
-      return "UnsortedListIndexImpl"
+    } else if (index instanceof IM.ListSetIndex) {
+      return "ListSetIndexImpl"
     } else if (index instanceof IM.HashMapIndex) {
       return index.unique ? "UniqueHashMapIndexImpl" : "ManyHashMapIndexImpl"
     } else if (index instanceof IM.SortedListIndex) {

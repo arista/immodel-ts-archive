@@ -1,18 +1,18 @@
-// An UnsortedList index
+// An ListSet index
 
-import {UnkeyedIndexImpl} from "./UnkeyedIndexImpl"
-import {UnkeyedIndexImplConfig} from "./UnkeyedIndexImpl"
+import {SetIndexImpl} from "./SetIndexImpl"
+import {SetIndexImplConfig} from "./SetIndexImpl"
 
-export interface UnsortedListIndexImplConfig<E>
-  extends UnkeyedIndexImplConfig<E> {}
+export interface ListSetIndexImplConfig<E>
+  extends SetIndexImplConfig<E> {}
 
-export class UnsortedListIndexImpl<E> extends UnkeyedIndexImpl<
+export class ListSetIndexImpl<E> extends SetIndexImpl<
   E,
-  UnsortedListIndexImplConfig<E>
+  ListSetIndexImplConfig<E>
 > {
   entries: Array<E> = []
 
-  constructor(config: UnsortedListIndexImplConfig<E>) {
+  constructor(config: ListSetIndexImplConfig<E>) {
     super(config)
   }
 
