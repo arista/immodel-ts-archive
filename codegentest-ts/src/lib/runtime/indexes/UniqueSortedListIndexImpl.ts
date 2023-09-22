@@ -1,16 +1,16 @@
-import {UniqueKeyedIndexImpl, Entry} from "./UniqueKeyedIndexImpl"
-import {UniqueKeyedIndexImplConfig} from "./UniqueKeyedIndexImpl"
+import {UniqueMapIndexImpl, Entry} from "./UniqueMapIndexImpl"
+import {UniqueMapIndexImplConfig} from "./UniqueMapIndexImpl"
 import * as sorting from "./Sorting"
 import {assertNonNull} from "../assertNonNull"
 import type {Integer} from "./Integer"
 
 export interface UniqueSortedListIndexImplConfig<E, K>
-  extends UniqueKeyedIndexImplConfig<E, K> {
+  extends UniqueMapIndexImplConfig<E, K> {
   compareKeys(key1: K, key2: K): sorting.SortKeyOrdering
 }
 
 // A SortedList index in which a key can map to at most one Entity
-export class UniqueSortedListIndexImpl<E, K> extends UniqueKeyedIndexImpl<
+export class UniqueSortedListIndexImpl<E, K> extends UniqueMapIndexImpl<
   E,
   K,
   UniqueSortedListIndexImplConfig<E, K>

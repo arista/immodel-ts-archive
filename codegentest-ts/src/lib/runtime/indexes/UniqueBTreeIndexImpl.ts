@@ -1,14 +1,14 @@
-import {UniqueKeyedIndexImpl, Entry} from "./UniqueKeyedIndexImpl"
-import {UniqueKeyedIndexImplConfig} from "./UniqueKeyedIndexImpl"
+import {UniqueMapIndexImpl, Entry} from "./UniqueMapIndexImpl"
+import {UniqueMapIndexImplConfig} from "./UniqueMapIndexImpl"
 import * as sorting from "./Sorting"
 
 export interface UniqueBTreeIndexImplConfig<E, K>
-  extends UniqueKeyedIndexImplConfig<E, K> {
+  extends UniqueMapIndexImplConfig<E, K> {
   compareKeys(key1: K, key2: K): sorting.SortKeyOrdering
 }
 
 // A BTree index in which a key can map to at most one Entity
-export class UniqueBTreeIndexImpl<E, K> extends UniqueKeyedIndexImpl<
+export class UniqueBTreeIndexImpl<E, K> extends UniqueMapIndexImpl<
   E,
   K,
   UniqueBTreeIndexImplConfig<E, K>

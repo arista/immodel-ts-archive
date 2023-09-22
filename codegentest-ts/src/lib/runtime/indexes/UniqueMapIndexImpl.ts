@@ -1,18 +1,18 @@
 // Base class for keyed indexes in which a key can map to at most one
 // Entity
 
-import {KeyedIndexImpl} from "./KeyedIndexImpl"
-import {KeyedIndexImplConfig} from "./KeyedIndexImpl"
+import {MapIndexImpl} from "./MapIndexImpl"
+import {MapIndexImplConfig} from "./MapIndexImpl"
 import {ValueSupplier} from "../ValueSupplier"
 
-export interface UniqueKeyedIndexImplConfig<E, K>
-  extends KeyedIndexImplConfig<E, K> {}
+export interface UniqueMapIndexImplConfig<E, K>
+  extends MapIndexImplConfig<E, K> {}
 
-export abstract class UniqueKeyedIndexImpl<
+export abstract class UniqueMapIndexImpl<
   E,
   K,
-  C extends UniqueKeyedIndexImplConfig<E, K>
-> extends KeyedIndexImpl<E, K, C> {
+  C extends UniqueMapIndexImplConfig<E, K>
+> extends MapIndexImpl<E, K, C> {
   constructor(config: C) {
     super(config)
   }

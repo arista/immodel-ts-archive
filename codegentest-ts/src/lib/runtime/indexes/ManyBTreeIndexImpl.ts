@@ -1,15 +1,15 @@
 // A BTree index in which a key can map to a set of subindexes
 
-import {ManyKeyedIndexImpl, Entry} from "./ManyKeyedIndexImpl"
-import {ManyKeyedIndexImplConfig} from "./ManyKeyedIndexImpl"
+import {ManyMapIndexImpl, Entry} from "./ManyMapIndexImpl"
+import {ManyMapIndexImplConfig} from "./ManyMapIndexImpl"
 import * as sorting from "./Sorting"
 
 export interface ManyBTreeIndexImplConfig<E, K, IK, S>
-  extends ManyKeyedIndexImplConfig<E, K, IK, S> {
+  extends ManyMapIndexImplConfig<E, K, IK, S> {
   compareKeys(key1: IK, key2: IK): sorting.SortKeyOrdering
 }
 
-export class ManyBTreeIndexImpl<E, K, IK, S> extends ManyKeyedIndexImpl<
+export class ManyBTreeIndexImpl<E, K, IK, S> extends ManyMapIndexImpl<
   E,
   K,
   IK,

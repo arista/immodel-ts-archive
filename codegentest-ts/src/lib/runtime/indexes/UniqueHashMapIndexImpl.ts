@@ -1,10 +1,10 @@
-import {UniqueKeyedIndexImpl, Entry} from "./UniqueKeyedIndexImpl"
-import {UniqueKeyedIndexImplConfig} from "./UniqueKeyedIndexImpl"
+import {UniqueMapIndexImpl, Entry} from "./UniqueMapIndexImpl"
+import {UniqueMapIndexImplConfig} from "./UniqueMapIndexImpl"
 
 export type AllowedMapKeys = string | number | boolean | null
 
 export interface UniqueHashMapIndexImplConfig<E, K, MK extends AllowedMapKeys>
-  extends UniqueKeyedIndexImplConfig<E, K> {
+  extends UniqueMapIndexImplConfig<E, K> {
   toMapKey(key: K): MK
 }
 
@@ -13,7 +13,7 @@ export class UniqueHashMapIndexImpl<
   E,
   K,
   MK extends AllowedMapKeys
-> extends UniqueKeyedIndexImpl<E, K, UniqueHashMapIndexImplConfig<E, K, MK>> {
+> extends UniqueMapIndexImpl<E, K, UniqueHashMapIndexImplConfig<E, K, MK>> {
   entries = new Map<MK, Entry<E, K>>()
 
   constructor(config: UniqueHashMapIndexImplConfig<E, K, MK>) {

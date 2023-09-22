@@ -1,7 +1,7 @@
 // A HashMap index in which a key can map to a set of subindexes
 
-import {ManyKeyedIndexImpl, Entry} from "./ManyKeyedIndexImpl"
-import {ManyKeyedIndexImplConfig} from "./ManyKeyedIndexImpl"
+import {ManyMapIndexImpl, Entry} from "./ManyMapIndexImpl"
+import {ManyMapIndexImplConfig} from "./ManyMapIndexImpl"
 
 export type AllowedMapKeys = string | number | boolean | null
 
@@ -11,7 +11,7 @@ export interface ManyHashMapIndexImplConfig<
   IK,
   MK extends AllowedMapKeys,
   S
-> extends ManyKeyedIndexImplConfig<E, K, IK, S> {
+> extends ManyMapIndexImplConfig<E, K, IK, S> {
   toMapKey(key: IK): MK
 }
 
@@ -21,7 +21,7 @@ export class ManyHashMapIndexImpl<
   IK,
   MK extends AllowedMapKeys,
   S
-> extends ManyKeyedIndexImpl<
+> extends ManyMapIndexImpl<
   E,
   K,
   IK,

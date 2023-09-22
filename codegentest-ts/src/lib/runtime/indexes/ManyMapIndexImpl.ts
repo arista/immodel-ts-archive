@@ -5,13 +5,13 @@
 // IK is the key used within the index.  K will typically both IK, and
 // the keys for the subindxes.
 
-import {KeyedIndexImpl} from "./KeyedIndexImpl"
-import {KeyedIndexImplConfig} from "./KeyedIndexImpl"
+import {MapIndexImpl} from "./MapIndexImpl"
+import {MapIndexImplConfig} from "./MapIndexImpl"
 import {ValueSupplier} from "../ValueSupplier"
 import {IndexImplContext} from "./IndexImpl"
 
-export interface ManyKeyedIndexImplConfig<E, K, IK, S>
-  extends KeyedIndexImplConfig<E, K> {
+export interface ManyMapIndexImplConfig<E, K, IK, S>
+  extends MapIndexImplConfig<E, K> {
   toIKey(key: K): IK
   ikeysEqual(key1: IK, key2: IK): boolean
   createSubindexes(context: IndexImplContext): S
@@ -27,13 +27,13 @@ export interface ManyKeyedIndexImplConfig<E, K, IK, S>
   getSubindexesEntities(subindexes: S): IterableIterator<E>
 }
 
-export abstract class ManyKeyedIndexImpl<
+export abstract class ManyMapIndexImpl<
   E,
   K,
   IK,
   S,
-  C extends ManyKeyedIndexImplConfig<E, K, IK, S>
-> extends KeyedIndexImpl<E, K, C> {
+  C extends ManyMapIndexImplConfig<E, K, IK, S>
+> extends MapIndexImpl<E, K, C> {
   constructor(config: C) {
     super(config)
   }
