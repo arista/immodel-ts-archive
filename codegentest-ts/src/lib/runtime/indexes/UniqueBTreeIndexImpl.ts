@@ -1,24 +1,19 @@
-import {UniqueMapIndexImpl, Entry} from "./UniqueMapIndexImpl"
-import {UniqueMapIndexImplConfig} from "./UniqueMapIndexImpl"
+import {UniqueSortedIndexImpl} from "./UniqueSortedIndexImpl"
+import {Entry} from "./UniqueMapIndexImpl"
+import {UniqueSortedIndexImplConfig} from "./UniqueSortedIndexImpl"
 import * as sorting from "./Sorting"
 
 export interface UniqueBTreeIndexImplConfig<E, K>
-  extends UniqueMapIndexImplConfig<E, K> {
-  compareKeys(key1: K, key2: K): sorting.SortKeyOrdering
-}
+  extends UniqueSortedIndexImplConfig<E, K> {}
 
 // A BTree index in which a key can map to at most one Entity
-export class UniqueBTreeIndexImpl<E, K> extends UniqueMapIndexImpl<
+export class UniqueBTreeIndexImpl<E, K> extends UniqueSortedIndexImpl<
   E,
   K,
   UniqueBTreeIndexImplConfig<E, K>
 > {
   constructor(config: UniqueBTreeIndexImplConfig<E, K>) {
     super(config)
-  }
-
-  compareKeys(key1: K, key2: K): sorting.SortKeyOrdering {
-    return this.config.compareKeys(key1, key2)
   }
 
   getEntry(key: K): Entry<E, K> | null {

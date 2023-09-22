@@ -1,17 +1,16 @@
 // A SortedList index in which a key can map to a set of subindexes
 
-import {ManyMapIndexImpl, Entry} from "./ManyMapIndexImpl"
-import {ManyMapIndexImplConfig} from "./ManyMapIndexImpl"
+import {ManySortedIndexImpl} from "./ManySortedIndexImpl"
+import {Entry} from "./ManyMapIndexImpl"
+import {ManySortedIndexImplConfig} from "./ManySortedIndexImpl"
 import * as sorting from "./Sorting"
 import {assertNonNull} from "../assertNonNull"
 import type {Integer} from "./Integer"
 
 export interface ManySortedListIndexImplConfig<E, K, IK, S>
-  extends ManyMapIndexImplConfig<E, K, IK, S> {
-  compareKeys(key1: IK, key2: IK): sorting.SortKeyOrdering
-}
+  extends ManySortedIndexImplConfig<E, K, IK, S> {}
 
-export class ManySortedListIndexImpl<E, K, IK, S> extends ManyMapIndexImpl<
+export class ManySortedListIndexImpl<E, K, IK, S> extends ManySortedIndexImpl<
   E,
   K,
   IK,
@@ -40,6 +39,10 @@ export class ManySortedListIndexImpl<E, K, IK, S> extends ManyMapIndexImpl<
     this.entries.splice(insertionPoint, 1)
   }
 
+  getEntriesGenerator(): IterableIterator<Entry<S, IK>> {
+    return this.entries[Symbol.iterator]()
+  }
+
   insertionPoint(key: IK) {
     return sorting.findOrInsertionPoint(
       key,
@@ -47,13 +50,5 @@ export class ManySortedListIndexImpl<E, K, IK, S> extends ManyMapIndexImpl<
       this.getKey,
       this.config.compareKeys
     )
-  }
-
-  getEntriesGenerator(): IterableIterator<Entry<S, IK>> {
-    return this.entries[Symbol.iterator]()
-  }
-
-  compareKeys(key1: IK, key2: IK): sorting.SortKeyOrdering {
-    return this.config.compareKeys(key1, key2)
   }
 }

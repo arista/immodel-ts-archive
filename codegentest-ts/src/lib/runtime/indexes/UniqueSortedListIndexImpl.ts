@@ -1,16 +1,15 @@
-import {UniqueMapIndexImpl, Entry} from "./UniqueMapIndexImpl"
-import {UniqueMapIndexImplConfig} from "./UniqueMapIndexImpl"
+import {UniqueSortedIndexImpl} from "./UniqueSortedIndexImpl"
+import {Entry} from "./UniqueMapIndexImpl"
+import {UniqueSortedIndexImplConfig} from "./UniqueSortedIndexImpl"
 import * as sorting from "./Sorting"
 import {assertNonNull} from "../assertNonNull"
 import type {Integer} from "./Integer"
 
 export interface UniqueSortedListIndexImplConfig<E, K>
-  extends UniqueMapIndexImplConfig<E, K> {
-  compareKeys(key1: K, key2: K): sorting.SortKeyOrdering
-}
+  extends UniqueSortedIndexImplConfig<E, K> {}
 
 // A SortedList index in which a key can map to at most one Entity
-export class UniqueSortedListIndexImpl<E, K> extends UniqueMapIndexImpl<
+export class UniqueSortedListIndexImpl<E, K> extends UniqueSortedIndexImpl<
   E,
   K,
   UniqueSortedListIndexImplConfig<E, K>
@@ -37,6 +36,10 @@ export class UniqueSortedListIndexImpl<E, K> extends UniqueMapIndexImpl<
     this.entries.splice(insertionPoint, 1)
   }
 
+  getEntriesGenerator(): IterableIterator<Entry<E, K>> {
+    return this.entries[Symbol.iterator]()
+  }
+
   insertionPoint(key: K) {
     return sorting.findOrInsertionPoint(
       key,
@@ -44,13 +47,5 @@ export class UniqueSortedListIndexImpl<E, K> extends UniqueMapIndexImpl<
       this.getKey,
       this.config.compareKeys
     )
-  }
-
-  getEntriesGenerator(): IterableIterator<Entry<E, K>> {
-    return this.entries[Symbol.iterator]()
-  }
-
-  compareKeys(key1: K, key2: K): sorting.SortKeyOrdering {
-    return this.config.compareKeys(key1, key2)
   }
 }

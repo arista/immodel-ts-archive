@@ -3,8 +3,7 @@
 import {SetIndexImpl} from "./SetIndexImpl"
 import {SetIndexImplConfig} from "./SetIndexImpl"
 
-export interface ListSetIndexImplConfig<E>
-  extends SetIndexImplConfig<E> {}
+export interface ListSetIndexImplConfig<E> extends SetIndexImplConfig<E> {}
 
 export class ListSetIndexImpl<E> extends SetIndexImpl<
   E,
