@@ -1,3 +1,80 @@
+use std::rc::Rc;
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+pub struct Model {
+    #[allow(non_snake_case)]
+    User: UserEntitiesImpl
+}
+
+impl Model {
+    pub fn new() -> Model {
+        Model {
+            #[allow(non_snake_case)]
+            User: UserEntitiesImpl::new(),
+        }
+    }
+
+    #[allow(non_snake_case)]
+    pub fn User(&self) -> UserEntities {
+        UserEntities {
+            model: self
+        }
+    }
+}
+
+pub fn create_model() -> Model {
+    Model::new()
+}
+
+pub struct UserImplProps {
+    age: i32,
+    married: bool,
+}
+
+pub struct UserImpl {
+    props: UserImplProps
+}
+
+pub struct User<'a> {
+    model: &'a Model,
+    ptr: Rc<UserImpl>,
+}
+
+impl<'a> User<'a> {
+    pub fn age(&self) -> i32 {
+        self.ptr.props.age
+    }
+
+    pub fn married(&self) -> bool {
+        self.ptr.props.married
+    }
+}
+
+pub struct UserEntitiesImpl {
+    by_age: Rc<RefCell<HashMap<i32, UserImpl>>>,
+}
+
+impl UserEntitiesImpl {
+    pub fn new() -> UserEntitiesImpl {
+        UserEntitiesImpl {
+            by_age: Rc::new(RefCell::new(HashMap::new())),
+        }
+    }
+}
+
+pub struct UserEntities<'a> {
+    model: &'a Model,
+}
+
+impl<'a> UserEntities<'a> {
+    pub fn by_age(&self) -> Rc<RefCell<HashMap<i32, UserImpl>>> {
+        self.model.User.by_age.clone()
+    }
+}
+
+
+/*
 pub struct Model {
 }
 
@@ -42,7 +119,7 @@ pub mod impls {
         }
     }
 }
-
+*/
 
 /*
 //--------------------------------------------------
