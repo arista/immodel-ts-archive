@@ -342,6 +342,96 @@ impl TestRun for RunIndex {
 
 //--------------------------------------------------
 
+// index2 - the model objects are stored in a double-dimension vector
+// and the handles to the items are actually indexes into the vector
+
+struct RunIndex2 {
+    models: [IndexHandle2; OBJ_COUNT],
+    modelStorage: RunIndex2Storage
+}
+
+struct RunIndex2Storage {
+    modelStorage: Vec<RunIndex2Storage2>
+}
+
+impl RunIndex2Storage {
+    fn new() -> RunIndex2Storage {
+        let modelStorage:Vec<RunIndex2Storage2> = Vec::new();
+        RunIndex2Storage {modelStorage}
+    }
+
+    fn add_new(&mut self) -> usize {
+        let ret = self.modelStorage.len();
+        self.modelStorage.push(RunIndex2Storage2::new());
+        ret
+    }
+}
+
+struct RunIndex2Storage2 {
+    modelStorage: Vec<Model1>
+}
+
+impl RunIndex2Storage2 {
+    fn new() -> RunIndex2Storage2 {
+        let modelStorage: Vec<Model1> = Vec::new();
+        RunIndex2Storage2 {modelStorage}
+    }
+}
+
+#[derive(Copy, Clone)]
+struct IndexHandle2 {
+    index1: usize,
+    index2: usize,
+}
+
+impl IndexHandle2 {
+    fn new(index1: usize, index2: usize) -> IndexHandle2 {
+        IndexHandle2 {index1, index2}
+    }
+}
+
+impl RunIndex2 {
+    fn new() -> RunIndex2 {
+        let mut modelStorage = RunIndex2Storage::new();
+        let mut index1:usize = modelStorage.add_new();
+        let mut index2:usize = 0;
+        let mut models:[IndexHandle2; OBJ_COUNT] = [IndexHandle2::new(0, 0); OBJ_COUNT];
+
+        for i in 0..OBJ_COUNT {
+            let index2 = modelStorage.modelStorage[index1].modelStorage.len();
+            modelStorage.modelStorage[index1].modelStorage.push(Model1::new(i.try_into().unwrap()));
+            models[i] = IndexHandle2::new(index1, index2);
+        }
+
+        RunIndex2 {models, modelStorage}
+    }
+
+    fn run(with_increment: bool) {
+        run_test("index2", with_increment, &mut RunIndex2::new());
+    }
+}
+
+impl TestRun for RunIndex2 {
+    fn add_values(&self, mut total: i64) -> i64 {
+        for modelPtr in &self.models {
+            let s2:&RunIndex2Storage2 = &self.modelStorage.modelStorage[modelPtr.index1];
+            let m:&Model1 = &s2.modelStorage[modelPtr.index2];
+            total += i64::from(m.value());
+        }
+        total
+    }
+
+    fn increment(&mut self) {
+        for modelPtr in &mut self.models {
+            let s2:&mut RunIndex2Storage2 = &mut self.modelStorage.modelStorage[modelPtr.index1];
+            let m:&mut Model1 = &mut s2.modelStorage[modelPtr.index2];
+            m.increment_value()
+        }
+    }
+}
+
+//--------------------------------------------------
+
 fn run_test<T>(test_name: &str, with_increment: bool, test_run: &mut T)
 where T: TestRun
 {
@@ -366,6 +456,7 @@ fn main() {
     RunArray::run(false);
     RunVector::run(false);
     RunIndex::run(false);
+    RunIndex2::run(false);
     RunBox::run(false);
     RunRc::run(false);
     RunArc::run(false);
@@ -374,6 +465,7 @@ fn main() {
     RunArray::run(true);
     RunVector::run(true);
     RunIndex::run(true);
+    RunIndex2::run(true);
     RunBox::run(true);
     RunRc::run(true);
     RunArc::run(true);
