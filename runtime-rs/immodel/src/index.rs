@@ -1,3 +1,58 @@
+pub struct Model {
+    vals: [i32; 64]
+}
+
+impl Model {
+    pub fn new() -> Model {
+        let vals = [0; 64];
+        Model {
+            vals
+        }
+    }
+
+    pub fn at(&self, index:usize) -> Val {
+        Val {
+            model: self,
+            index,
+        }
+    }
+}
+
+pub struct Val<'a> {
+    model: &'a Model,
+    index: usize,
+}
+
+impl<'a> Val<'a> {
+    pub fn get(&self) -> i32 {
+        self.model.vals[self.index]
+    }
+
+    pub fn as_mut(&self, model: &'a mut Model) -> ValMut<'a> {
+        ValMut {
+            model,
+            index: self.index,
+        }
+    }
+}
+
+pub struct ValMut<'a> {
+    model: &'a mut Model,
+    index: usize,
+}
+
+impl<'a> ValMut<'a> {
+    pub fn get(&self) -> i32 {
+        self.model.vals[self.index]
+    }
+
+    pub fn set(&mut self, val: i32) {
+        self.model.vals[self.index] = val;
+    }
+}
+
+
+/*
 use std::rc::Rc;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -72,7 +127,7 @@ impl<'a> UserEntities<'a> {
         self.model.User.by_age.clone()
     }
 }
-
+*/
 
 /*
 pub struct Model {
