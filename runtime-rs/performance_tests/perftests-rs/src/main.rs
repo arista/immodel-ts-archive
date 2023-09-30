@@ -10,6 +10,11 @@ use std::time::{Instant};
 use std::rc::{Rc};
 use std::cell::{RefCell};
 use std::sync::{Arc};
+use std::collections::HashMap;
+use fnv::FnvHashMap;
+use nohash_hasher::NoHashHasher;
+use nohash_hasher::IntMap;
+use std::hash::BuildHasherDefault;
 
 const OBJ_COUNT:usize = 100;
 const ITERATIONS:u32 = 1000000;
@@ -432,8 +437,9 @@ impl TestRun for RunIndex2 {
 
 //--------------------------------------------------
 
-// index2 - the model objects are stored in a double-dimension vector
-// and the handles to the items are actually indexes into the vector
+// index2rc - the model objects are stored in a double-dimension
+// vector and the handles to the items are actually indexes into the
+// vector, with a RefCell around the whole thing.
 
 struct RunRCIndex2 {
     model: RefCell<RunRCIndex2Model>
@@ -532,6 +538,84 @@ impl TestRun for RunRCIndex2 {
 
 //--------------------------------------------------
 
+// map - the model objects are stored in a map with an incrementing id
+// counter as the key
+
+struct RunMap {
+    model: RunMapModel
+}
+
+struct RunMapModel {
+    models: [RunMapHandle; OBJ_COUNT],
+    modelStorage: RunMapStorage
+}
+
+struct RunMapStorage {
+//    modelStorage: HashMap<RunMapHandle, Model1>
+    modelStorage: IntMap<usize, Model1>
+}
+
+impl RunMapStorage {
+    fn new() -> RunMapStorage {
+//        let modelStorage: HashMap<RunMapHandle, Model1> = HashMap::new();
+        let modelStorage: IntMap<usize, Model1> = IntMap::default();
+        RunMapStorage {modelStorage}
+    }
+}
+
+#[derive(Copy, Clone, Eq, Hash, PartialEq)]
+struct RunMapHandle {
+    id: usize,
+}
+
+impl RunMapHandle {
+    fn new(id: usize) -> RunMapHandle {
+        RunMapHandle {id}
+    }
+}
+
+impl RunMap {
+    fn new() -> RunMap {
+        let mut modelStorage = RunMapStorage::new();
+        let mut models:[RunMapHandle; OBJ_COUNT] = [RunMapHandle::new(0); OBJ_COUNT];
+
+        for i in 0..OBJ_COUNT {
+            let handle = RunMapHandle::new(usize::from(i));
+            modelStorage.modelStorage.insert(handle.id, Model1::new(i.try_into().unwrap()));
+            models[i] = handle;
+        }
+
+        let model = RunMapModel {models, modelStorage};
+
+        RunMap {
+            model: model
+        }
+    }
+
+    fn run(with_increment: bool) {
+        run_test("map", with_increment, &mut RunMap::new());
+    }
+}
+
+impl TestRun for RunMap {
+    fn add_values(&self, mut total: i64) -> i64 {
+        for modelPtr in self.model.models {
+            let m:&Model1 = self.model.modelStorage.modelStorage.get(&modelPtr.id).unwrap();
+            total += i64::from(m.value());
+        }
+        total
+    }
+
+    fn increment(&mut self) {
+        for modelPtr in self.model.models {
+            let m:&mut Model1 = self.model.modelStorage.modelStorage.get_mut(&modelPtr.id).unwrap();
+            m.increment_value()
+        }
+    }
+}
+
+//--------------------------------------------------
+
 fn run_test<T>(test_name: &str, with_increment: bool, test_run: &mut T)
 where T: TestRun
 {
@@ -562,6 +646,7 @@ fn main() {
     RunRc::run(false);
     RunArc::run(false);
     RunRefCell::run(false);
+    RunMap::run(false);
     println!("Running with reads and writes");
     RunArray::run(true);
     RunVector::run(true);
@@ -572,4 +657,5 @@ fn main() {
     RunRc::run(true);
     RunArc::run(true);
     RunRefCell::run(true);
+    RunMap::run(true);
 }
