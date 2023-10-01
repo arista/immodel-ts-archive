@@ -11,22 +11,14 @@ export class Modnames {
   }
 
   static entity(entity: IM.Entity) {
-    return `${this.model}::${entity.fullName.split(".").join("entities::")}`
-  }
-
-  static domainEntities(domain: IM.Domain) {
-    if (domain instanceof IM.NamedDomain) {
-      return `${this.domain(domain)}::entities`
-    } else if (domain instanceof IM.TopLevelDomain) {
-      return `${this.model}::entities`
-    } else {
-      throw new Error(`Unexpected domain type`)
-    }
+    return `${this.model}::entities::${entity.fullName.split(".").join("::")}`
   }
 
   static domain(domain: IM.Domain) {
     if (domain instanceof IM.NamedDomain) {
-      return `${this.model}::${domain.fullName.split(".").join("entities::")}`
+      return `${this.model}::domains::${domain.fullName
+        .split(".")
+        .join("domains::")}`
     } else {
       throw new Error(`Unexpected domain type`)
     }

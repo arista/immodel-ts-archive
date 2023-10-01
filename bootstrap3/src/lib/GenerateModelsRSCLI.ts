@@ -16,7 +16,7 @@ export class GenerateModelsRSCLI {
     const inputDirectory = process.argv[2]
     const outputDirectory = process.argv[3]
 
-    const indexExportLines: Array<string> = []
+    const modExportLines: Array<string> = []
     const filenames = fs.readdirSync(inputDirectory)
     for (const filename of filenames) {
       if (filename.endsWith(".imm")) {
@@ -32,13 +32,19 @@ export class GenerateModelsRSCLI {
 
         const ix = name.indexOf("-")
         const baseName = ix >= 0 ? name.substring(0, ix) : name
-        //        indexExportLines.push(`export * as ${baseName} from "./${name}/index"`)
+        modExportLines.push(`#[allow(non_snake_case)]`)
+        modExportLines.push(`pub mod ${name};`)
+
+        const modFile = `${outputDirectory}/${name}.rs`
+        console.log(`*** Generating ${modFile}`)
+        const modFileLines = ["pub mod model;"]
+        fs.writeFileSync(modFile, modFileLines.join("\n"))
       }
     }
 
-    //    const indexFile = `${outputDirectory}/index.ts`
-    //    console.log(`*** Generating ${indexFile}`)
-    //    fs.writeFileSync(indexFile, indexExportLines.join("\n"))
+    const modsFile = `${outputDirectory}/mod.rs`
+    console.log(`*** Generating ${modsFile}`)
+    fs.writeFileSync(modsFile, modExportLines.join("\n"))
   }
 
   static run() {

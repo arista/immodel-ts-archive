@@ -25,12 +25,21 @@ pub mod model {
         }
 
         pub mod accounting {
+            #[allow(non_snake_case)]
+            pub mod Receivable {
+            }
+        }
+    }
+
+    pub mod domains {
+        pub mod accounting {
             pub struct Domain {
             }
 
-            pub mod entities {
-                #[allow(non_snake_case)]
-                pub mod Receivable {
+            pub mod domains {
+                pub mod transactions {
+                    pub struct Domain {
+                    }
                 }
             }
         }

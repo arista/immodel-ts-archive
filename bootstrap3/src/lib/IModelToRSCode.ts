@@ -26,7 +26,9 @@ export class IModelToRSCode {
     })
   }
 
-  createMods() {}
+  createMods() {
+    this.mods.push(new cg.ModelMod(this.model))
+  }
 
   static run(src: IM.Model, outputDirectory: string) {
     new IModelToRSCode(src, outputDirectory).run()
