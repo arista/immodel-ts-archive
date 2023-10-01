@@ -1,0 +1,11 @@
+#!/bin/bash
+
+set -euo pipefail
+DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+
+cd ${DIR}/..
+npm run peg
+npm run build
+bin/parse-to-ast
+bin/generate-models-rs
+(cd ../codegentest-rs && cargo build)

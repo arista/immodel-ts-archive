@@ -1,56 +1,58 @@
-pub struct Model {
-    vals: [i32; 64]
-}
+pub mod model {
+    pub struct Model {
+    }
 
-impl Model {
-    pub fn new() -> Model {
-        let vals = [0; 64];
-        Model {
-            vals
+    pub struct Entities {
+    }
+
+    pub mod entities {
+        #[allow(non_snake_case)]
+        pub mod User {
+            pub struct Entity {
+            }
+
+            pub struct ConstructProps {
+            }
+
+            pub struct Entities {
+            }
+
+            pub mod indexes {
+                pub mod by_name {
+                }
+            }
+
+        }
+
+        pub mod accounting {
+            pub struct Domain {
+            }
+
+            pub mod entities {
+                #[allow(non_snake_case)]
+                pub mod Receivable {
+                }
+            }
         }
     }
 
-    pub fn at(&self, index:usize) -> Val {
-        Val {
-            model: self,
-            index,
+    pub mod model_impl {
+        pub struct ModelImpl {
+        }
+
+        pub struct EntitiesImpl {
+        }
+
+        pub mod entities {
+            #[allow(non_snake_case)]
+            pub mod User {
+            }
         }
     }
 }
 
-pub struct Val<'a> {
-    model: &'a Model,
-    index: usize,
-}
-
-impl<'a> Val<'a> {
-    pub fn get(&self) -> i32 {
-        self.model.vals[self.index]
-    }
-
-    pub fn as_mut(&self, model: &'a mut Model) -> ValMut<'a> {
-        ValMut {
-            model,
-            index: self.index,
-        }
-    }
-}
-
-pub struct ValMut<'a> {
-    model: &'a mut Model,
-    index: usize,
-}
-
-impl<'a> ValMut<'a> {
-    pub fn get(&self) -> i32 {
-        self.model.vals[self.index]
-    }
-
-    pub fn set(&mut self, val: i32) {
-        self.model.vals[self.index] = val;
-    }
-}
-
+#[allow(unused_imports)]
+use model::entities::User::Entity as User;
 
 /*
 use std::rc::Rc;
