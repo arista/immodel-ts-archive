@@ -4,6 +4,7 @@ import {Modnames} from "./Modnames"
 
 export abstract class Mod {
   cg = Codegen()
+  submodulesCg = Codegen()
   imports: ModImports
   filename: string
 
@@ -17,6 +18,7 @@ export abstract class Mod {
     const importsCg = Codegen()
     this.cg.insert(importsCg)
     this.doGenerate()
+    this.cg.insert(this.submodulesCg)
     this.imports.generateImports(importsCg)
   }
 

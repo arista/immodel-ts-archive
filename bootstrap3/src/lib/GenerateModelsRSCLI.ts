@@ -34,11 +34,6 @@ export class GenerateModelsRSCLI {
         const baseName = ix >= 0 ? name.substring(0, ix) : name
         modExportLines.push(`#[allow(non_snake_case)]`)
         modExportLines.push(`pub mod ${name};`)
-
-        const modFile = `${outputDirectory}/${name}.rs`
-        console.log(`*** Generating ${modFile}`)
-        const modFileLines = ["pub mod model;"]
-        fs.writeFileSync(modFile, modFileLines.join("\n"))
       }
     }
 

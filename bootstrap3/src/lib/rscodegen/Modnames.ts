@@ -11,12 +11,12 @@ export class Modnames {
   }
 
   static entity(entity: IM.Entity) {
-    return `${this.model}::entities::${entity.fullName.split(".").join("::")}`
+    return `${this.model()}::entities::${entity.fullName.split(".").join("::")}`
   }
 
   static domain(domain: IM.Domain) {
     if (domain instanceof IM.NamedDomain) {
-      return `${this.model}::domains::${domain.fullName
+      return `${this.model()}::domains::${domain.fullName
         .split(".")
         .join("domains::")}`
     } else {

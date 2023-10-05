@@ -9,7 +9,6 @@ export class ModelMod extends Mod {
   }
 
   doGenerate() {
-    // FIXME - implement this
     this.generateModel()
     this.p(``)
     this.generateEntities()
