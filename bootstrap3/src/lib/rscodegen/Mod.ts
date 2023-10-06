@@ -43,4 +43,24 @@ export abstract class Mod {
   b(startText: string, endText: string, indented: () => void): void {
     this.block(startText, endText, indented)
   }
+
+  use(name: string, importedName: string | null = null) {
+    return this.imports.use(name, importedName)
+  }
+
+  useFrom(
+    modName: string,
+    exportedName: string,
+    importedName: string = exportedName
+  ) {
+    return this.imports.useFrom(modName, exportedName, importedName)
+  }
+
+  useRc() {
+    return this.use("std::rc::Rc")
+  }
+
+  useRefCell() {
+    return this.use("std::cell::RefCell")
+  }
 }

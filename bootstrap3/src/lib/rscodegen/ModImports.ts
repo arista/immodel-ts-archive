@@ -1,22 +1,49 @@
 import {Codegen} from "minicodegen"
 
 export class ModImports {
+  imports = new Map<string, ModImport>()
+  names = new Names()
+
   constructor(public baseModName: string) {}
 
   generateImports(cg: Codegen) {
-    // FIXME - implement this
+    const names = [...this.imports.keys()].sort()
+    for (const name of names) {
+      const modImport = notNull(this.imports.get(name))
+      if (modImport.exportedName === modImport.importedName) {
+        cg.println(`use ${modImport.modName}::${modImport.exportedName};`)
+      } else {
+        cg.println(
+          `use ${modImport.modName}::${modImport.exportedName} as ${modImport.importedName};`
+        )
+      }
+    }
+    if (names.length > 0) {
+      cg.println(``)
+    }
   }
 
-  importFrom(
+  use(name: string, importedName: string | null = null) {
+    const modImport = this.imports.get(name)
+    if (modImport != null) {
+      return modImport.importedName
+    } else {
+      const nameParts = name.split("::")
+      const modName = nameParts.slice(0, -1).join("::")
+      const exportedName = nameParts[nameParts.length - 1]
+      const newImportedName = this.names.addName(importedName || exportedName)
+      const newModImport = new ModImport(modName, exportedName, newImportedName)
+      this.imports.set(name, newModImport)
+      return newImportedName
+    }
+  }
+
+  useFrom(
     modName: string,
     exportedName: string,
     importedName: string = exportedName
   ) {
-    // FIXME - implement this
-  }
-
-  importAllFrom(modName: string, importedName: string) {
-    // FIXME - implement this
+    return this.use(`${modName}::${exportedName}`, importedName)
   }
 }
 
@@ -47,4 +74,19 @@ class Names {
       )
     }
   }
+}
+
+class ModImport {
+  constructor(
+    public modName: string,
+    public exportedName: string,
+    public importedName: string
+  ) {}
+}
+
+function notNull<T>(val: T | null | undefined): T {
+  if (val == null) {
+    throw new Error(`Assertion failed: unexpected null value`)
+  }
+  return val
 }
