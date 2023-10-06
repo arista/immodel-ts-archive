@@ -23,4 +23,24 @@ export class Modnames {
       throw new Error(`Unexpected domain type`)
     }
   }
+
+  static modelImpls() {
+    return `model::impls`
+  }
+
+  static entityImpl(entity: IM.Entity) {
+    return `${this.modelImpls()}::entities::${entity.fullName
+      .split(".")
+      .join("::")}`
+  }
+
+  static domainImpl(domain: IM.Domain) {
+    if (domain instanceof IM.NamedDomain) {
+      return `${this.modelImpls()}::domains::${domain.fullName
+        .split(".")
+        .join("::domains::")}`
+    } else {
+      throw new Error(`Unexpected domain type`)
+    }
+  }
 }

@@ -22,6 +22,14 @@ export class IModelToRSCode {
         this.mods.push(new cg.DomainMod(this.model, domain))
       }
     }
+    for (const entity of this.model.entities) {
+      this.mods.push(new cg.EntityImplMod(this.model, entity))
+    }
+    for (const domain of this.model.domains) {
+      if (domain instanceof IM.NamedDomain) {
+        this.mods.push(new cg.DomainImplMod(this.model, domain))
+      }
+    }
   }
 
   writeFiles() {
