@@ -18,7 +18,7 @@ export class Modnames {
     if (domain instanceof IM.NamedDomain) {
       return `${this.model()}::domains::${domain.fullName
         .split(".")
-        .join("domains::")}`
+        .join("::domains::")}`
     } else {
       throw new Error(`Unexpected domain type`)
     }

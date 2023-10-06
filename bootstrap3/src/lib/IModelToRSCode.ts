@@ -12,6 +12,18 @@ export class IModelToRSCode {
     this.writeFiles()
   }
 
+  createMods() {
+    this.mods.push(new cg.ModelMod(this.model))
+    for (const entity of this.model.entities) {
+      this.mods.push(new cg.EntityMod(this.model, entity))
+    }
+    for (const domain of this.model.domains) {
+      if (domain instanceof IM.NamedDomain) {
+        this.mods.push(new cg.DomainMod(this.model, domain))
+      }
+    }
+  }
+
   writeFiles() {
     const modTree = ModTree.toModTree(this.mods)
     const files = new CodeFiles()
@@ -72,13 +84,6 @@ export class IModelToRSCode {
         files,
         mod.filename === `.rs` ? `mod.rs` : mod.filename
       )
-    }
-  }
-
-  createMods() {
-    this.mods.push(new cg.ModelMod(this.model))
-    for (const entity of this.model.entities) {
-      this.mods.push(new cg.EntityMod(this.model, entity))
     }
   }
 
