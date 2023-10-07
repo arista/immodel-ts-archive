@@ -679,20 +679,28 @@ export class EntityIndexImplSourceFile extends SourceFile {
         compareNulls = `NullLast`
       }
     }
-    let compareFnc = ``
-    if (property.property.type instanceof IM.NumberType) {
-      compareFnc = `compareNumbers`
-    } else if (property.property.type instanceof IM.StringType) {
-      compareFnc = `compareStrings`
-    } else if (property.property.type instanceof IM.BooleanType) {
-      compareFnc = `compareBooleans`
-    } else {
-      throw new Error(
-        `Property ${property.property.name} is not of a type that supports comparison`
-      )
-    }
+    const compareFnc = this.getCompareFnc(property.property.type)
 
     return `${irt}.indexes.sorting.${compareFnc}${compareNulls}(${compareArgs})`
+  }
+
+  getCompareFnc(type: IM.Type) {
+    if (type instanceof IM.PrimitiveType) {
+      switch (type.typeName) {
+        case "number":
+        case "integer":
+          return "compareNumbers"
+        case "boolean":
+          return "compareBooleans"
+        case "string":
+          return "compareStrings"
+        default:
+          const unexpected: never = type.typeName
+          throw new Error(`Unexpected type`)
+      }
+    } else {
+      throw new Error(`type does not support comparison`)
+    }
   }
 
   get defaultSubindexesClass() {

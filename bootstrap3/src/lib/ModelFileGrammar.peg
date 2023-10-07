@@ -183,7 +183,7 @@ Type = PrimitiveType
 PrimitiveType = typeName: PrimitiveTypeName
   { return { type: "PrimitiveType", typeName } }
 
-PrimitiveTypeName = "number" / "boolean" / "string"
+PrimitiveTypeName = "number" / "integer" / "boolean" / "string"
 
 
 

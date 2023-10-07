@@ -445,10 +445,10 @@ export type RelationshipType =
 
 export class Type {}
 
-export class PrmitiveType extends Type {}
+export class PrimitiveType extends Type {
+  constructor(public typeName: PrimitiveTypeName) {
+    super()
+  }
+}
 
-export class NumberType extends Type {}
-
-export class StringType extends Type {}
-
-export class BooleanType extends Type {}
+export type PrimitiveTypeName = "number" | "integer" | "boolean" | "string"

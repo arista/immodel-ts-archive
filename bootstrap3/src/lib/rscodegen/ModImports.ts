@@ -1,4 +1,5 @@
 import {Codegen} from "minicodegen"
+import {relativizeModName} from "./Utils"
 
 export class ModImports {
   imports = new Map<string, ModImport>()
@@ -10,11 +11,15 @@ export class ModImports {
     const names = [...this.imports.keys()].sort()
     for (const name of names) {
       const modImport = notNull(this.imports.get(name))
+      const modImportName = relativizeModName(
+        this.baseModName,
+        modImport.modName
+      )
       if (modImport.exportedName === modImport.importedName) {
-        cg.println(`use ${modImport.modName}::${modImport.exportedName};`)
+        cg.println(`use ${modImportName}::${modImport.exportedName};`)
       } else {
         cg.println(
-          `use ${modImport.modName}::${modImport.exportedName} as ${modImport.importedName};`
+          `use ${modImportName}::${modImport.exportedName} as ${modImport.importedName};`
         )
       }
     }

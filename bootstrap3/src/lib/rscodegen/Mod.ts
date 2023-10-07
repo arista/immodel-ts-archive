@@ -1,3 +1,4 @@
+import * as IM from "../IModel"
 import {CodeFiles, Codegen} from "minicodegen"
 import {ModImports} from "./ModImports"
 import {Modnames} from "./Modnames"
@@ -62,5 +63,53 @@ export abstract class Mod {
 
   useRefCell() {
     return this.use("std::cell::RefCell")
+  }
+
+  generateType(type: IM.Type): string {
+    if (type instanceof IM.PrimitiveType) {
+      switch (type.typeName) {
+        case "number":
+          return "f32"
+        case "integer":
+          return "i32"
+        case "boolean":
+          return "bool"
+        case "string":
+          return `${this.useRc()}<str>`
+        default:
+          const unexpected: never = type.typeName
+          throw new Error(`Unexpected type`)
+      }
+    } else {
+      throw new Error(`Unexpected Type`)
+    }
+  }
+
+  generateFieldTypeWithRequirement(
+    type: IM.Type,
+    requirement: IM.PropertyRequirement
+  ): string {
+    const baseType = this.generateType(type)
+    switch (requirement) {
+      case "nonNull":
+        return baseType
+      case "nullable":
+      case "nonNullAssertion":
+        return `Option<${baseType}>`
+    }
+  }
+
+  generateAppTypeWithRequirement(
+    type: IM.Type,
+    requirement: IM.PropertyRequirement
+  ): string {
+    const baseType = this.generateType(type)
+    switch (requirement) {
+      case "nonNull":
+      case "nonNullAssertion":
+        return baseType
+      case "nullable":
+        return `Option<${baseType}>`
+    }
   }
 }

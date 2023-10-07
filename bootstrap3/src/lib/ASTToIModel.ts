@@ -426,11 +426,13 @@ export class ASTToIModel {
       case "PrimitiveType": {
         switch (src.typeName) {
           case "number":
-            return new IM.NumberType()
+            return new IM.PrimitiveType("number")
+          case "integer":
+            return new IM.PrimitiveType("integer")
           case "string":
-            return new IM.StringType()
+            return new IM.PrimitiveType("string")
           case "boolean":
-            return new IM.BooleanType()
+            return new IM.PrimitiveType("boolean")
           default:
             const unexpected: never = src.typeName
             throw new Error(`Unexpected Type.typeName`)

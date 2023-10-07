@@ -80,12 +80,20 @@ export abstract class SourceFile {
   }
 
   generateType(type: IM.Type): string {
-    if (type instanceof IM.NumberType) {
-      return "number"
-    } else if (type instanceof IM.StringType) {
-      return "string"
-    } else if (type instanceof IM.BooleanType) {
-      return "boolean"
+    if (type instanceof IM.PrimitiveType) {
+      switch (type.typeName) {
+        case "number":
+          return "number"
+        case "integer":
+          return "number"
+        case "boolean":
+          return "boolean"
+        case "string":
+          return "string"
+        default:
+          const unexpected: never = type.typeName
+          throw new Error(`Unexpected type`)
+      }
     } else {
       throw new Error(`Unexpected Type`)
     }

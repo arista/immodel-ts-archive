@@ -8,5 +8,53 @@ export class EntityImplMod extends Mod {
     super(`EntityImplMod.ts`, Modnames.entityImpl(entity))
   }
 
-  doGenerate() {}
+  doGenerate() {
+    this.generateEntityProps()
+  }
+
+  generateEntityProps() {
+    this.b(`pub struct EntityProps {`, `}`, () => {
+      for (const property of this.entity.properties) {
+        if (property.computed) {
+          this.p(`// Computed property ${property.name}`)
+          /*
+          this.p()
+          this.generateComputedPropertyFields(property)
+          this.p()
+          this.generateComputedPropertyGetter(property)
+          this.p()
+          this.generateComputedPropertySetter(property)
+          this.p()
+          this.generatePropertyValueSupplier(property)
+          */
+        } else if (property.mutable) {
+          this.p(`// Property ${property.name}`)
+          const type = this.generateFieldTypeWithRequirement(
+            property.type,
+            property.requirement
+          )
+          this.p(`${property.name}: ${type},`)
+          /*
+          this.p()
+          this.generatePropertyGetter(property)
+          this.p()
+          this.generatePropertySetter(property)
+          this.p()
+          this.generatePropertyValueSupplier(property)
+          */
+        } else {
+          this.p(`// Immutable property ${property.name}`)
+          const type = this.generateFieldTypeWithRequirement(
+            property.type,
+            property.requirement
+          )
+          this.p(`${property.name}: ${type},`)
+          /*
+          this.p()
+          this.generatePropertyGetter(property)
+          */
+        }
+      }
+    })
+  }
 }
