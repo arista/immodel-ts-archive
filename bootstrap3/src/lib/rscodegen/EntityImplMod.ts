@@ -16,7 +16,7 @@ export class EntityImplMod extends Mod {
 
   generateEntity() {
     this.b(`pub struct Entity {`, `}`, () => {
-      this.p(`props: EntityProps,`)
+      this.p(`pub props: EntityProps,`)
     })
   }
 
@@ -41,7 +41,7 @@ export class EntityImplMod extends Mod {
             property.type,
             property.requirement
           )
-          this.p(`${property.name}: ${type},`)
+          this.p(`pub ${property.name}: ${type},`)
           /*
           this.p()
           this.generatePropertyGetter(property)
@@ -56,7 +56,7 @@ export class EntityImplMod extends Mod {
             property.type,
             property.requirement
           )
-          this.p(`${property.name}: ${type},`)
+          this.p(`pub ${property.name}: ${type},`)
           /*
           this.p()
           this.generatePropertyGetter(property)

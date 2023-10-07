@@ -125,17 +125,9 @@ export class EntityMod extends Mod {
             property.type,
             property.requirement
           )
-          this.b(`fn ${property.name}(&self) -> ${type} {`, `}`, () => {
-            this.p(`panic!("Not implemented");`)
-          })
+          this.generatePropertyGetter(property)
           this.p()
-          this.b(
-            `fn set_${property.name}(&self, new_value: ${type}) -> () {`,
-            `}`,
-            () => {
-              this.p(`panic!("Not implemented");`)
-            }
-          )
+          this.generatePropertySetter(property)
           /*
           this.p()
           this.generatePropertyGetter(property)
@@ -150,9 +142,7 @@ export class EntityMod extends Mod {
             property.type,
             property.requirement
           )
-          this.b(`fn ${property.name}(&self) -> ${type} {`, `}`, () => {
-            this.p(`panic!("Not implemented");`)
-          })
+          this.generatePropertyGetter(property)
           /*
           this.p()
           this.generatePropertyGetter(property)
@@ -160,5 +150,43 @@ export class EntityMod extends Mod {
         }
       }
     })
+  }
+
+  generatePropertyGetter(property: IM.Property) {
+    const type = this.generateAppTypeWithRequirement(
+      property.type,
+      property.requirement
+    )
+    this.b(`fn ${property.name}(&self) -> ${type} {`, `}`, () => {
+      this.p(
+        `let entityImpl: &${this.implName}::Entity = &self.entity.as_ref().borrow();`
+      )
+      if (property.requirement === "nonNullAssertion") {
+        this.p(`entityImpl.props.${property.name}.unwrap().clone()`)
+      } else {
+        this.p(`entityImpl.props.${property.name}.clone()`)
+      }
+    })
+  }
+
+  generatePropertySetter(property: IM.Property) {
+    const type = this.generateAppTypeWithRequirement(
+      property.type,
+      property.requirement
+    )
+    this.b(
+      `fn set_${property.name}(&self, new_value: ${type}) -> () {`,
+      `}`,
+      () => {
+        this.p(
+          `let entityImpl: &mut ${this.implName}::Entity = &mut self.entity.as_ref().borrow_mut();`
+        )
+        if (property.requirement === "nonNullAssertion") {
+          this.p(`entityImpl.props.${property.name} = Some(new_value.clone())`)
+        } else {
+          this.p(`entityImpl.props.${property.name} = new_value.clone()`)
+        }
+      }
+    )
   }
 }
