@@ -15,6 +15,8 @@ export class EntityMod extends Mod {
     this.generateEntityHandle()
     this.p()
     this.generateTraits()
+    this.p()
+    this.generateTraitImpls()
   }
 
   get implName() {
@@ -53,8 +55,8 @@ export class EntityMod extends Mod {
             property.type,
             property.requirement
           )
-          this.p(`fn ${property.name}() -> ${type};`)
-          this.p(`fn set_${property.name}(new_value: ${type}) -> ();`)
+          this.p(`fn ${property.name}(&self) -> ${type};`)
+          this.p(`fn set_${property.name}(&self, new_value: ${type}) -> ();`)
           /*
           this.p()
           this.generatePropertyGetter(property)
@@ -69,7 +71,7 @@ export class EntityMod extends Mod {
             property.type,
             property.requirement
           )
-          this.p(`fn ${property.name}() -> ${type};`)
+          this.p(`fn ${property.name}(&self) -> ${type};`)
           /*
           this.p()
           this.generatePropertyGetter(property)
@@ -87,5 +89,76 @@ export class EntityMod extends Mod {
       const ename = this.useFrom(Modnames.entity(e), `I${e.name}`)
       return `: ${ename}`
     }
+  }
+
+  generateTraitImpls() {
+    this.generateTraitImplFor(this.entity)
+    for (const entity of this.entity.ancestors) {
+      this.p()
+      this.generateTraitImplFor(entity)
+    }
+  }
+
+  generateTraitImplFor(entity: IM.Entity) {
+    const traitName =
+      entity === this.entity
+        ? `I${entity.name}`
+        : this.useFrom(Modnames.entity(entity), `I${entity.name}`)
+    this.b(`impl ${traitName} for ${this.entity.name} {`, `}`, () => {
+      for (const property of entity.declaredProperties) {
+        this.p()
+        if (property.computed) {
+          this.p(`// Computed property ${property.name}`)
+          /*
+          this.p()
+          this.generateComputedPropertyFields(property)
+          this.p()
+          this.generateComputedPropertyGetter(property)
+          this.p()
+          this.generateComputedPropertySetter(property)
+          this.p()
+          this.generatePropertyValueSupplier(property)
+          */
+        } else if (property.mutable) {
+          this.p(`// Property ${property.name}`)
+          const type = this.generateAppTypeWithRequirement(
+            property.type,
+            property.requirement
+          )
+          this.b(`fn ${property.name}(&self) -> ${type} {`, `}`, () => {
+            this.p(`panic!("Not implemented");`)
+          })
+          this.p()
+          this.b(
+            `fn set_${property.name}(&self, new_value: ${type}) -> () {`,
+            `}`,
+            () => {
+              this.p(`panic!("Not implemented");`)
+            }
+          )
+          /*
+          this.p()
+          this.generatePropertyGetter(property)
+          this.p()
+          this.generatePropertySetter(property)
+          this.p()
+          this.generatePropertyValueSupplier(property)
+          */
+        } else {
+          this.p(`// Immutable property ${property.name}`)
+          const type = this.generateAppTypeWithRequirement(
+            property.type,
+            property.requirement
+          )
+          this.b(`fn ${property.name}(&self) -> ${type} {`, `}`, () => {
+            this.p(`panic!("Not implemented");`)
+          })
+          /*
+          this.p()
+          this.generatePropertyGetter(property)
+          */
+        }
+      }
+    })
   }
 }
