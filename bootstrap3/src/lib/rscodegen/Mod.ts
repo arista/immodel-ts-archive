@@ -45,6 +45,10 @@ export abstract class Mod {
     this.block(startText, endText, indented)
   }
 
+  reserveName(name: string) {
+    this.imports.reserveName(name)
+  }
+
   use(name: string, importedName: string | null = null) {
     return this.imports.use(name, importedName)
   }

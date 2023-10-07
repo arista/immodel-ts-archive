@@ -9,7 +9,15 @@ export class EntityImplMod extends Mod {
   }
 
   doGenerate() {
+    this.generateEntity()
+    this.p()
     this.generateEntityProps()
+  }
+
+  generateEntity() {
+    this.b(`pub struct Entity {`, `}`, () => {
+      this.p(`props: EntityProps,`)
+    })
   }
 
   generateEntityProps() {

@@ -9,7 +9,26 @@ export class EntityMod extends Mod {
   }
 
   doGenerate() {
+    this.reserveName(this.entity.name)
+    this.reserveName(`I${this.entity.name}`)
+
+    this.generateEntityHandle()
+    this.p()
     this.generateTraits()
+  }
+
+  get implName() {
+    return this.use(Modnames.entityImpl(this.entity), `${this.entity.name}Impl`)
+  }
+
+  generateEntityHandle() {
+    this.b(`pub struct ${this.entity.name} {`, `}`, () => {
+      this.p(
+        `entity: ${this.useRc()}<${this.useRefCell()}<${
+          this.implName
+        }::Entity>>,`
+      )
+    })
   }
 
   generateTraits() {

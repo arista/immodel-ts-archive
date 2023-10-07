@@ -7,6 +7,10 @@ export class ModImports {
 
   constructor(public baseModName: string) {}
 
+  reserveName(name: string) {
+    this.names.reserveName(name)
+  }
+
   generateImports(cg: Codegen) {
     const names = [...this.imports.keys()].sort()
     for (const name of names) {
