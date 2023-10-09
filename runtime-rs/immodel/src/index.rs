@@ -1,4 +1,140 @@
 pub mod model {
+    pub mod entities {
+        use std::rc::Rc;
+        use std::cell::RefCell;
+        use super::impls;
+
+        /*
+        pub struct E1 {
+            entity: Rc<RefCell<dyn T1>>
+        }
+
+        pub trait IE1 {
+            fn p1(&self) -> i32;
+        }
+
+        impl IE1 for E1 {
+            fn p1(&self) -> i32 {
+                let entity = self.entity.as_ref().borrow();
+                entity.p1()
+            }
+        }
+
+        pub trait T1 {
+            fn p1(&self) -> i32;
+        }
+
+        pub struct E1Props {
+            p1: i32
+        }
+
+        impl T1 for E1Props {
+            fn p1(&self) -> i32 {
+                self.p1
+            }
+        }
+
+        pub struct E2Props {
+            p1_b: i32
+        }
+
+        impl T1 for E2Props {
+            fn p1(&self) -> i32 {
+                self.p1_b
+            }
+        }
+        */
+        
+        
+        pub struct E1 {
+            entity: Rc<RefCell<dyn impls::E1::IEntity>>,
+        }
+
+        pub trait IE1 {
+            fn p1(&self) -> i32;
+            fn set_p1(&mut self, value: i32) -> ();
+        }
+
+        impl IE1 for E1 {
+            fn p1(&self) -> i32 {
+                let entity = self.entity.as_ref().borrow();
+                entity.p1()
+            }
+            
+            fn set_p1(&mut self, value: i32) -> () {
+                let mut entity = self.entity.as_ref().borrow_mut();
+                entity.set_p1(value)
+            }
+        }
+
+        pub trait IE2: IE1 {
+            fn p1(&self) -> i32;
+            fn set_p1(&mut self, value: i32) -> ();
+        }
+    }
+    
+    pub mod impls {
+        #[allow(non_snake_case)]
+        pub mod E1 {
+            pub struct EntityProps {
+                p1: i32,
+            }
+
+            pub trait IEntity {
+                fn p1(&self) -> i32;
+                fn set_p1(&mut self, value: i32) -> ();
+            }
+            
+            impl IEntity for EntityProps {
+                fn p1(&self) -> i32 {
+                    self.p1
+                }
+                
+                fn set_p1(&mut self, value: i32) -> () {
+                    self.p1 = value;
+                }
+            }
+        }
+
+        #[allow(non_snake_case)]
+        pub mod E2 {
+            use super::E1;
+            
+            pub struct EntityProps {
+                superclass: E1::EntityProps,
+                p2: i32,
+            }
+
+            pub trait IEntity: E1::IEntity {
+                fn p2(&self) -> i32;
+                fn set_p2(&mut self, value: i32) -> ();
+            }
+            
+            impl IEntity for EntityProps {
+                fn p2(&self) -> i32 {
+                    self.p2
+                }
+                
+                fn set_p2(&mut self, value: i32) -> () {
+                    self.p2 = value;
+                }
+            }
+            
+            impl E1::IEntity for EntityProps {
+                fn p1(&self) -> i32 {
+                    self.superclass.p1()
+                }
+                
+                fn set_p1(&mut self, value: i32) -> () {
+                    self.superclass.set_p1(value);
+                }
+            }
+        }
+    }
+}
+
+/*
+pub mod model {
     pub struct Model {
     }
 
@@ -62,6 +198,7 @@ pub mod model {
 
 #[allow(unused_imports)]
 use model::entities::User::Entity as User;
+*/
 
 /*
 use std::rc::Rc;
