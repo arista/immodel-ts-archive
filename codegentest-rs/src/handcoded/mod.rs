@@ -51,8 +51,8 @@ pub mod model {
     pub mod entities {
         pub mod user {
             use super::super::super::model;
-            use indexes::by_name;
             use indexes::by_age;
+            use indexes::by_name;
             use std::cell::{Ref, RefCell, RefMut};
             use std::cmp::Ordering;
             use std::rc::{Rc, Weak};
@@ -267,7 +267,12 @@ pub mod model {
                             self.entries.insert(key.clone(), entity);
                         }
 
-                        pub fn key_changed(&mut self, entity: User, key_before: &Key, key_after: &Key) {
+                        pub fn key_changed(
+                            &mut self,
+                            entity: User,
+                            key_before: &Key,
+                            key_after: &Key,
+                        ) {
                             self.entries.remove(key_before);
                             self.entries.insert(key_after.clone(), entity);
                         }
@@ -319,7 +324,12 @@ pub mod model {
                             self.entries.insert(key.clone(), entity);
                         }
 
-                        pub fn key_changed(&mut self, entity: User, key_before: &Key, key_after: &Key) {
+                        pub fn key_changed(
+                            &mut self,
+                            entity: User,
+                            key_before: &Key,
+                            key_after: &Key,
+                        ) {
                             self.entries.remove(key_before);
                             self.entries.insert(key_after.clone(), entity);
                         }
@@ -342,10 +352,10 @@ pub mod model {
 }
 
 mod rcstring {
-    use std::rc::Rc;
-    use std::ops::Deref;
     use std::hash::Hash;
-    
+    use std::ops::Deref;
+    use std::rc::Rc;
+
     #[derive(Clone, Hash, PartialEq, PartialOrd, Eq, Ord, Debug)]
     pub struct RcString(Rc<String>);
 
@@ -390,7 +400,6 @@ mod rcstring {
         }
     }
 }
-
 
 #[cfg(test)]
 mod tests {

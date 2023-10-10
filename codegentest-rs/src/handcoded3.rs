@@ -10,7 +10,7 @@ impl Model {
             entities: [None; 256],
         }
     }
-    
+
     pub fn by_index(&self, index: usize) -> Customer {
         Customer {
             index: index,

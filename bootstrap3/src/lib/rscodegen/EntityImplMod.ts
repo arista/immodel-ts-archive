@@ -20,7 +20,8 @@ export class EntityImplMod extends Mod {
 
   generateEntity() {
     this.b(`pub struct Entity {`, `}`, () => {
-      this.p(`pub props: EntityProps,`)
+      this.p(`#[allow(dead_code)]`)
+      this.p(`props: EntityProps,`)
     })
   }
 

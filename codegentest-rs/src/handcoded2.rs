@@ -1,5 +1,5 @@
-use std::rc::Rc;
 use std::cell::RefCell;
+use std::rc::Rc;
 
 //--------------------------------------------------
 pub struct ModelData {
@@ -20,10 +20,9 @@ impl Model {
 
 pub type ModelPtr = Rc<RefCell<ModelData>>;
 
-
 //--------------------------------------------------
 pub struct EntitiesData {
-    customer: CustomerEntitiesData
+    customer: CustomerEntitiesData,
 }
 
 pub struct Entities {
@@ -73,7 +72,7 @@ impl CustomerEntities {
 //--------------------------------------------------
 
 pub struct CustomerByAgeData {
-    entities: Vec<CustomerByAgeEntry>
+    entities: Vec<CustomerByAgeEntry>,
 }
 
 impl CustomerByAgeData {
@@ -103,7 +102,6 @@ pub struct CustomerByAge {
 }
 
 impl CustomerByAge {
-
     // pub fn remove(&mut self, entity: CustomerPtr, key: CustomerByAgeKey) {
     //     let ix = self.insertion_point(key);
     // }
@@ -147,8 +145,7 @@ impl PartialEq for CustomerByAgeEntry {
     }
 }
 
-impl Eq for CustomerByAgeEntry {
-}
+impl Eq for CustomerByAgeEntry {}
 
 //--------------------------------------------------
 
