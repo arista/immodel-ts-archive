@@ -21,17 +21,21 @@ pub mod index_types {
 
     pub trait UniqueHashMapIndex<E, K>: UniqueMapIndex<E, K> {}
 
-    pub trait UniqueSortedListIndex<E, K>: UniqueMapIndex<E, K> {}
+    pub trait UniqueSortedIndex<E, K>: UniqueMapIndex<E, K> {}
 
-    pub trait UniqueBTreeIndex<E, K>: UniqueMapIndex<E, K> {}
+    pub trait UniqueSortedListIndex<E, K>: UniqueSortedIndex<E, K> {}
+
+    pub trait UniqueBTreeIndex<E, K>: UniqueSortedIndex<E, K> {}
 
     pub trait ManyMapIndex<E, K, V>: MapIndex<E, K, V> {}
 
     pub trait ManyHashMapIndex<E, K, V>: ManyMapIndex<E, K, V> {}
 
-    pub trait ManySortedListIndex<E, K, V>: ManyMapIndex<E, K, V> {}
+    pub trait ManySortedIndex<E, K, V>: ManyMapIndex<E, K, V> {}
 
-    pub trait ManyBTreeIndex<E, K, V>: ManyMapIndex<E, K, V> {}
+    pub trait ManySortedListIndex<E, K, V>: ManySortedIndex<E, K, V> {}
+
+    pub trait ManyBTreeIndex<E, K, V>: ManySortedIndex<E, K, V> {}
 }
 
 pub mod index_impls {
@@ -333,6 +337,7 @@ pub mod index_impls {
         use super::super::index_types::IndexBase;
         use super::super::index_types::MapIndex;
         use super::super::index_types::UniqueMapIndex;
+        use super::super::index_types::UniqueSortedIndex;
         use super::super::index_types::UniqueSortedListIndex;
         use super::unique_map_index_impl::UniqueMapIndexImpl;
         use super::unique_map_index_impl::UniqueMapIndexImplConfig;
@@ -357,6 +362,11 @@ pub mod index_impls {
         }
 
         impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueSortedListIndex<E, K>
+            for UniqueSortedListIndexImpl<E, K, C>
+        {
+        }
+
+        impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueSortedIndex<E, K>
             for UniqueSortedListIndexImpl<E, K, C>
         {
         }
@@ -388,6 +398,7 @@ pub mod index_impls {
         use super::super::index_types::MapIndex;
         use super::super::index_types::UniqueBTreeIndex;
         use super::super::index_types::UniqueMapIndex;
+        use super::super::index_types::UniqueSortedIndex;
         use super::unique_map_index_impl::UniqueMapIndexImpl;
         use super::unique_map_index_impl::UniqueMapIndexImplConfig;
         use std::marker::PhantomData;
@@ -411,6 +422,11 @@ pub mod index_impls {
         }
 
         impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueBTreeIndex<E, K>
+            for UniqueBTreeIndexImpl<E, K, C>
+        {
+        }
+
+        impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueSortedIndex<E, K>
             for UniqueBTreeIndexImpl<E, K, C>
         {
         }
@@ -542,6 +558,7 @@ pub mod index_impls {
     pub mod many_sorted_list_index_impl {
         use super::super::index_types::IndexBase;
         use super::super::index_types::ManyMapIndex;
+        use super::super::index_types::ManySortedIndex;
         use super::super::index_types::ManySortedListIndex;
         use super::super::index_types::MapIndex;
         use super::many_map_index_impl::ManyMapIndexImpl;
@@ -573,6 +590,11 @@ pub mod index_impls {
         {
         }
 
+        impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManySortedIndex<E, K, V>
+            for ManySortedListIndexImpl<E, K, V, C>
+        {
+        }
+
         impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManyMapIndex<E, K, V>
             for ManySortedListIndexImpl<E, K, V, C>
         {
@@ -599,6 +621,7 @@ pub mod index_impls {
         use super::super::index_types::IndexBase;
         use super::super::index_types::ManyBTreeIndex;
         use super::super::index_types::ManyMapIndex;
+        use super::super::index_types::ManySortedIndex;
         use super::super::index_types::MapIndex;
         use super::many_map_index_impl::ManyMapIndexImpl;
         use super::many_map_index_impl::ManyMapIndexImplConfig;
@@ -625,6 +648,11 @@ pub mod index_impls {
         }
 
         impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManyBTreeIndex<E, K, V>
+            for ManyBTreeIndexImpl<E, K, V, C>
+        {
+        }
+
+        impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManySortedIndex<E, K, V>
             for ManyBTreeIndexImpl<E, K, V, C>
         {
         }
