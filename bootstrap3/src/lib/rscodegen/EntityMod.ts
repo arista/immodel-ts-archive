@@ -33,6 +33,7 @@ export class EntityMod extends Mod {
 
   generateEntityHandle() {
     this.b(`pub struct ${this.entity.name} {`, `}`, () => {
+      this.p(`#[allow(dead_code)]`)
       this.p(
         `entity: ${this.useRc()}<${this.useRefCell()}<dyn ${
           this.implTraitName
