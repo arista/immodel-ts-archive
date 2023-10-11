@@ -38,8 +38,71 @@ pub mod index_types {
     pub trait ManyBTreeIndex<E, K, V>: ManySortedIndex<E, K, V> {}
 }
 
-pub mod index_impls {
+pub mod index_impl_configs {
+    pub trait IndexImplConfig<E> {
+        fn should_include(&self, entity: E) -> bool;
+    }
 
+    pub trait MapIndexImplConfig<E, K>: IndexImplConfig<E> {
+        fn to_key(&self, entity: E) -> K;
+    }
+
+    pub trait UniqueMapIndexImplConfig<E, K>: MapIndexImplConfig<E, K> {
+    }
+
+    pub trait UniqueHashMapIndexImplConfig<E, K, MK>: UniqueMapIndexImplConfig<E, K> {
+        fn to_map_key(&self, key: K) -> MK;
+    }
+}
+
+
+pub mod index_impls {
+    //--------------------------------------------------
+    // ManyHashMapIndexImpl
+
+    pub mod many_hash_map_index_impl {
+        use std::collections::HashMap;
+        use super::super::index_impl_configs::UniqueHashMapIndexImplConfig;
+
+        pub struct UniqueHashMapIndexImpl<E: Clone, K, MK, C:UniqueHashMapIndexImplConfig<E, K, MK>> {
+            config: C,
+            entries: HashMap<MK, Entry<E, K>>,
+        }
+
+        pub struct Entry<E, K> {
+            key: K,
+            entity: Option<E>,
+        }
+
+        impl<E: Clone, K, MK, C:UniqueHashMapIndexImplConfig<E, K, MK>> UniqueHashMapIndexImpl<E, K, MK, C> {
+            pub fn add_entity(&mut self, entity: E) -> () {
+                if self.should_include(entity.clone()) {
+                    let key = self.to_key(entity.clone());
+                    self.add_entity_with_key(entity, key);
+                }
+            }
+
+            pub fn add_entity_with_key(&mut self, entity: E, key: K) {
+                // FIXME - implement this
+            }
+
+            // Config methods
+
+            pub fn should_include(&self, entity: E) -> bool {
+                self.config.should_include(entity)
+            }
+
+            pub fn to_key(&self, entity: E) -> K {
+                self.config.to_key(entity)
+            }
+
+            pub fn to_map_key(&self, key: K) -> MK {
+                self.config.to_map_key(key)
+            }
+        }
+    }
+
+    /*
     //--------------------------------------------------
     // IndexImpl
 
@@ -675,4 +738,5 @@ pub mod index_impls {
             }
         }
     }
+*/
 }
