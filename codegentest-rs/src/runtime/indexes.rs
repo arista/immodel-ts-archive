@@ -1,3 +1,62 @@
+pub mod dependency_tracking {
+    use std::rc::Rc;
+
+    pub trait ValueConsumer {
+        fn on_value_changed(&self) -> ();
+    }
+
+    pub struct ValueSupplier {
+        consumers: Option<Vec<Rc<dyn ValueConsumer>>>,
+    }
+
+    impl ValueSupplier {
+        pub fn add_consumer(&mut self, consumer: Rc<dyn ValueConsumer>) {
+            match &mut self.consumers {
+                Some(consumers) => {
+                    if !ValueSupplier::has_consumer(consumers, consumer.clone()) {
+                        consumers.push(consumer.clone());
+                    }
+                }
+                None => {
+                    self.consumers = Some(vec![consumer.clone()]);
+                }
+            }
+        }
+
+        pub fn notify_value_changed(&mut self) {
+            match &self.consumers {
+                Some(consumers) => {
+                    // FIXME - optimize for small numbers of
+                    // consumers, so we don't necessarily need to
+                    // clone the consumers every time
+
+                    // Make a copy of the consumers, in case notifying
+                    // itself ends up adding more consumers
+                    let consumers_copy = consumers.clone();
+                    self.consumers = None;
+                    for consumer in consumers_copy {
+                        consumer.on_value_changed();
+                    }
+                }
+                _ => (),
+            }
+        }
+
+        fn has_consumer(
+            consumers: &Vec<Rc<dyn ValueConsumer>>,
+            consumer: Rc<dyn ValueConsumer>,
+        ) -> bool {
+            match consumers
+                .iter()
+                .find(|&c| std::ptr::eq(c.as_ref(), consumer.as_ref()))
+            {
+                None => false,
+                Some(_) => true,
+            }
+        }
+    }
+}
+
 pub mod index_types {
     pub trait IndexBase<E> {
         fn count(&self) -> usize;
@@ -47,25 +106,29 @@ pub mod index_impl_configs {
         fn to_key(&self, entity: E) -> K;
     }
 
-    pub trait UniqueMapIndexImplConfig<E, K>: MapIndexImplConfig<E, K> {
-    }
+    pub trait UniqueMapIndexImplConfig<E, K>: MapIndexImplConfig<E, K> {}
 
     pub trait UniqueHashMapIndexImplConfig<E, K, MK>: UniqueMapIndexImplConfig<E, K> {
         fn to_map_key(&self, key: K) -> MK;
     }
 }
 
-
 pub mod index_impls {
     //--------------------------------------------------
-    // ManyHashMapIndexImpl
+    // UniqueHashMapIndexImpl
 
-    pub mod many_hash_map_index_impl {
-        use std::collections::HashMap;
+    pub mod unique_hash_map_index_impl {
         use super::super::index_impl_configs::UniqueHashMapIndexImplConfig;
+        use std::collections::HashMap;
 
-        pub struct UniqueHashMapIndexImpl<E: Clone, K, MK, C:UniqueHashMapIndexImplConfig<E, K, MK>> {
-            config: C,
+        pub struct UniqueHashMapIndexImpl<
+            'a,
+            E: Clone,
+            K,
+            MK,
+            C: UniqueHashMapIndexImplConfig<E, K, MK>,
+        > {
+            config: &'a C,
             entries: HashMap<MK, Entry<E, K>>,
         }
 
@@ -74,7 +137,9 @@ pub mod index_impls {
             entity: Option<E>,
         }
 
-        impl<E: Clone, K, MK, C:UniqueHashMapIndexImplConfig<E, K, MK>> UniqueHashMapIndexImpl<E, K, MK, C> {
+        impl<'a, E: Clone, K, MK, C: UniqueHashMapIndexImplConfig<E, K, MK>>
+            UniqueHashMapIndexImpl<'a, E, K, MK, C>
+        {
             pub fn add_entity(&mut self, entity: E) -> () {
                 if self.should_include(entity.clone()) {
                     let key = self.to_key(entity.clone());
@@ -103,640 +168,640 @@ pub mod index_impls {
     }
 
     /*
-    //--------------------------------------------------
-    // IndexImpl
+        //--------------------------------------------------
+        // IndexImpl
 
-    pub mod index_impl {
-        use super::super::index_types::IndexBase;
-        use std::marker::PhantomData;
+        pub mod index_impl {
+            use super::super::index_types::IndexBase;
+            use std::marker::PhantomData;
 
-        pub trait IndexImplConfig<E>: Copy {
-            fn should_include(&self, entity: E) -> bool;
-        }
+            pub trait IndexImplConfig<E>: Copy {
+                fn should_include(&self, entity: E) -> bool;
+            }
 
-        pub struct IndexImpl<E, C: IndexImplConfig<E>> {
-            _e_placeholder: PhantomData<E>,
-            config: C,
-            count: usize,
-        }
+            pub struct IndexImpl<E, C: IndexImplConfig<E>> {
+                _e_placeholder: PhantomData<E>,
+                config: C,
+                count: usize,
+            }
 
-        impl<E, C: IndexImplConfig<E>> IndexImpl<E, C> {
-            pub fn new(config: C) -> IndexImpl<E, C> {
-                IndexImpl {
-                    _e_placeholder: PhantomData,
-                    config,
-                    count: 0,
+            impl<E, C: IndexImplConfig<E>> IndexImpl<E, C> {
+                pub fn new(config: C) -> IndexImpl<E, C> {
+                    IndexImpl {
+                        _e_placeholder: PhantomData,
+                        config,
+                        count: 0,
+                    }
+                }
+
+                pub fn adjust_count(&mut self, amount: usize) {
+                    self.count += amount;
+                }
+
+                pub fn is_empty(&self) -> bool {
+                    self.count == 0
+                }
+
+                pub fn should_include(&self, entity: E) -> bool {
+                    self.config.should_include(entity)
                 }
             }
 
-            pub fn adjust_count(&mut self, amount: usize) {
-                self.count += amount;
-            }
-
-            pub fn is_empty(&self) -> bool {
-                self.count == 0
-            }
-
-            pub fn should_include(&self, entity: E) -> bool {
-                self.config.should_include(entity)
-            }
-        }
-
-        impl<E, C: IndexImplConfig<E>> IndexBase<E> for IndexImpl<E, C> {
-            fn count(&self) -> usize {
-                self.count
-            }
-        }
-    }
-
-    //--------------------------------------------------
-    // SetIndexImpl
-
-    pub mod set_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::SetIndex;
-        use super::index_impl::IndexImpl;
-        use super::index_impl::IndexImplConfig;
-        use std::marker::PhantomData;
-
-        pub trait SetIndexImplConfig<E>: IndexImplConfig<E> {}
-
-        pub struct SetIndexImpl<E, C: SetIndexImplConfig<E>> {
-            _e_placeholder: PhantomData<E>,
-            extends: IndexImpl<E, C>,
-        }
-
-        impl<E, C: SetIndexImplConfig<E>> SetIndexImpl<E, C> {
-            pub fn new(config: C) -> SetIndexImpl<E, C> {
-                SetIndexImpl {
-                    _e_placeholder: PhantomData,
-                    extends: IndexImpl::new(config),
+            impl<E, C: IndexImplConfig<E>> IndexBase<E> for IndexImpl<E, C> {
+                fn count(&self) -> usize {
+                    self.count
                 }
             }
         }
 
-        impl<E, C: SetIndexImplConfig<E>> SetIndex<E> for SetIndexImpl<E, C> {}
+        //--------------------------------------------------
+        // SetIndexImpl
 
-        impl<E, C: SetIndexImplConfig<E>> IndexBase<E> for SetIndexImpl<E, C> {
-            fn count(&self) -> usize {
-                self.extends.count()
+        pub mod set_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::SetIndex;
+            use super::index_impl::IndexImpl;
+            use super::index_impl::IndexImplConfig;
+            use std::marker::PhantomData;
+
+            pub trait SetIndexImplConfig<E>: IndexImplConfig<E> {}
+
+            pub struct SetIndexImpl<E, C: SetIndexImplConfig<E>> {
+                _e_placeholder: PhantomData<E>,
+                extends: IndexImpl<E, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // HashSetIndexImpl
+            impl<E, C: SetIndexImplConfig<E>> SetIndexImpl<E, C> {
+                pub fn new(config: C) -> SetIndexImpl<E, C> {
+                    SetIndexImpl {
+                        _e_placeholder: PhantomData,
+                        extends: IndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod hash_set_index_impl {
-        use super::super::index_types::HashSetIndex;
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::SetIndex;
-        use super::set_index_impl::SetIndexImpl;
-        use super::set_index_impl::SetIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, C: SetIndexImplConfig<E>> SetIndex<E> for SetIndexImpl<E, C> {}
 
-        pub trait HashSetIndexImplConfig<E>: SetIndexImplConfig<E> {}
-
-        pub struct HashSetIndexImpl<E, C: HashSetIndexImplConfig<E>> {
-            _e_placeholder: PhantomData<E>,
-            extends: SetIndexImpl<E, C>,
-        }
-
-        impl<E, C: HashSetIndexImplConfig<E>> HashSetIndexImpl<E, C> {
-            pub fn new(config: C) -> HashSetIndexImpl<E, C> {
-                HashSetIndexImpl {
-                    _e_placeholder: PhantomData,
-                    extends: SetIndexImpl::new(config),
+            impl<E, C: SetIndexImplConfig<E>> IndexBase<E> for SetIndexImpl<E, C> {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, C: HashSetIndexImplConfig<E>> HashSetIndex<E> for HashSetIndexImpl<E, C> {}
+        //--------------------------------------------------
+        // HashSetIndexImpl
 
-        impl<E, C: HashSetIndexImplConfig<E>> SetIndex<E> for HashSetIndexImpl<E, C> {}
+        pub mod hash_set_index_impl {
+            use super::super::index_types::HashSetIndex;
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::SetIndex;
+            use super::set_index_impl::SetIndexImpl;
+            use super::set_index_impl::SetIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, C: HashSetIndexImplConfig<E>> IndexBase<E> for HashSetIndexImpl<E, C> {
-            fn count(&self) -> usize {
-                self.extends.count()
+            pub trait HashSetIndexImplConfig<E>: SetIndexImplConfig<E> {}
+
+            pub struct HashSetIndexImpl<E, C: HashSetIndexImplConfig<E>> {
+                _e_placeholder: PhantomData<E>,
+                extends: SetIndexImpl<E, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // ListSetIndexImpl
+            impl<E, C: HashSetIndexImplConfig<E>> HashSetIndexImpl<E, C> {
+                pub fn new(config: C) -> HashSetIndexImpl<E, C> {
+                    HashSetIndexImpl {
+                        _e_placeholder: PhantomData,
+                        extends: SetIndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod list_set_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::ListSetIndex;
-        use super::super::index_types::SetIndex;
-        use super::set_index_impl::SetIndexImpl;
-        use super::set_index_impl::SetIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, C: HashSetIndexImplConfig<E>> HashSetIndex<E> for HashSetIndexImpl<E, C> {}
 
-        pub trait ListSetIndexImplConfig<E>: SetIndexImplConfig<E> {}
+            impl<E, C: HashSetIndexImplConfig<E>> SetIndex<E> for HashSetIndexImpl<E, C> {}
 
-        pub struct ListSetIndexImpl<E, C: ListSetIndexImplConfig<E>> {
-            _e_placeholder: PhantomData<E>,
-            extends: SetIndexImpl<E, C>,
-        }
-
-        impl<E, C: ListSetIndexImplConfig<E>> ListSetIndexImpl<E, C> {
-            pub fn new(config: C) -> ListSetIndexImpl<E, C> {
-                ListSetIndexImpl {
-                    _e_placeholder: PhantomData,
-                    extends: SetIndexImpl::new(config),
+            impl<E, C: HashSetIndexImplConfig<E>> IndexBase<E> for HashSetIndexImpl<E, C> {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, C: ListSetIndexImplConfig<E>> ListSetIndex<E> for ListSetIndexImpl<E, C> {}
+        //--------------------------------------------------
+        // ListSetIndexImpl
 
-        impl<E, C: ListSetIndexImplConfig<E>> SetIndex<E> for ListSetIndexImpl<E, C> {}
+        pub mod list_set_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::ListSetIndex;
+            use super::super::index_types::SetIndex;
+            use super::set_index_impl::SetIndexImpl;
+            use super::set_index_impl::SetIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, C: ListSetIndexImplConfig<E>> IndexBase<E> for ListSetIndexImpl<E, C> {
-            fn count(&self) -> usize {
-                self.extends.count()
+            pub trait ListSetIndexImplConfig<E>: SetIndexImplConfig<E> {}
+
+            pub struct ListSetIndexImpl<E, C: ListSetIndexImplConfig<E>> {
+                _e_placeholder: PhantomData<E>,
+                extends: SetIndexImpl<E, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // MapIndexImpl
+            impl<E, C: ListSetIndexImplConfig<E>> ListSetIndexImpl<E, C> {
+                pub fn new(config: C) -> ListSetIndexImpl<E, C> {
+                    ListSetIndexImpl {
+                        _e_placeholder: PhantomData,
+                        extends: SetIndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod map_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::MapIndex;
-        use super::index_impl::IndexImpl;
-        use super::index_impl::IndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, C: ListSetIndexImplConfig<E>> ListSetIndex<E> for ListSetIndexImpl<E, C> {}
 
-        pub trait MapIndexImplConfig<E, K, V>: IndexImplConfig<E> {
-            fn to_key(&self, entity: E) -> K;
-        }
+            impl<E, C: ListSetIndexImplConfig<E>> SetIndex<E> for ListSetIndexImpl<E, C> {}
 
-        pub struct MapIndexImpl<E, K, V, C: MapIndexImplConfig<E, K, V>> {
-            _e_placeholder: PhantomData<E>,
-            _k_placeholder: PhantomData<K>,
-            _v_placeholder: PhantomData<V>,
-            extends: IndexImpl<E, C>,
-        }
-
-        impl<E, K, V, C: MapIndexImplConfig<E, K, V>> MapIndexImpl<E, K, V, C> {
-            pub fn new(config: C) -> MapIndexImpl<E, K, V, C> {
-                MapIndexImpl {
-                    _e_placeholder: PhantomData,
-                    _k_placeholder: PhantomData,
-                    _v_placeholder: PhantomData,
-                    extends: IndexImpl::new(config),
+            impl<E, C: ListSetIndexImplConfig<E>> IndexBase<E> for ListSetIndexImpl<E, C> {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, K, V, C: MapIndexImplConfig<E, K, V>> MapIndex<E, K, V> for MapIndexImpl<E, K, V, C> {}
+        //--------------------------------------------------
+        // MapIndexImpl
 
-        impl<E, K, V, C: MapIndexImplConfig<E, K, V>> IndexBase<E> for MapIndexImpl<E, K, V, C> {
-            fn count(&self) -> usize {
-                self.extends.count()
+        pub mod map_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::MapIndex;
+            use super::index_impl::IndexImpl;
+            use super::index_impl::IndexImplConfig;
+            use std::marker::PhantomData;
+
+            pub trait MapIndexImplConfig<E, K, V>: IndexImplConfig<E> {
+                fn to_key(&self, entity: E) -> K;
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // UniqueMapIndexImpl
+            pub struct MapIndexImpl<E, K, V, C: MapIndexImplConfig<E, K, V>> {
+                _e_placeholder: PhantomData<E>,
+                _k_placeholder: PhantomData<K>,
+                _v_placeholder: PhantomData<V>,
+                extends: IndexImpl<E, C>,
+            }
 
-    pub mod unique_map_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::MapIndex;
-        use super::super::index_types::UniqueMapIndex;
-        use super::map_index_impl::MapIndexImpl;
-        use super::map_index_impl::MapIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, K, V, C: MapIndexImplConfig<E, K, V>> MapIndexImpl<E, K, V, C> {
+                pub fn new(config: C) -> MapIndexImpl<E, K, V, C> {
+                    MapIndexImpl {
+                        _e_placeholder: PhantomData,
+                        _k_placeholder: PhantomData,
+                        _v_placeholder: PhantomData,
+                        extends: IndexImpl::new(config),
+                    }
+                }
+            }
 
-        pub trait UniqueMapIndexImplConfig<E, K>: MapIndexImplConfig<E, K, E> {}
+            impl<E, K, V, C: MapIndexImplConfig<E, K, V>> MapIndex<E, K, V> for MapIndexImpl<E, K, V, C> {}
 
-        pub struct UniqueMapIndexImpl<E, K, C: UniqueMapIndexImplConfig<E, K>> {
-            _e_placeholder: PhantomData<E>,
-            _k_placeholder: PhantomData<K>,
-            extends: MapIndexImpl<E, K, E, C>,
-        }
-
-        impl<E, K, C: UniqueMapIndexImplConfig<E, K>> UniqueMapIndexImpl<E, K, C> {
-            pub fn new(config: C) -> UniqueMapIndexImpl<E, K, C> {
-                UniqueMapIndexImpl {
-                    _e_placeholder: PhantomData,
-                    _k_placeholder: PhantomData,
-                    extends: MapIndexImpl::new(config),
+            impl<E, K, V, C: MapIndexImplConfig<E, K, V>> IndexBase<E> for MapIndexImpl<E, K, V, C> {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, K, C: UniqueMapIndexImplConfig<E, K>> UniqueMapIndex<E, K> for UniqueMapIndexImpl<E, K, C> {}
+        //--------------------------------------------------
+        // UniqueMapIndexImpl
 
-        impl<E, K, C: UniqueMapIndexImplConfig<E, K>> MapIndex<E, K, E> for UniqueMapIndexImpl<E, K, C> {}
+        pub mod unique_map_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::MapIndex;
+            use super::super::index_types::UniqueMapIndex;
+            use super::map_index_impl::MapIndexImpl;
+            use super::map_index_impl::MapIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, K, C: UniqueMapIndexImplConfig<E, K>> IndexBase<E> for UniqueMapIndexImpl<E, K, C> {
-            fn count(&self) -> usize {
-                self.extends.count()
+            pub trait UniqueMapIndexImplConfig<E, K>: MapIndexImplConfig<E, K, E> {}
+
+            pub struct UniqueMapIndexImpl<E, K, C: UniqueMapIndexImplConfig<E, K>> {
+                _e_placeholder: PhantomData<E>,
+                _k_placeholder: PhantomData<K>,
+                extends: MapIndexImpl<E, K, E, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // UniqueHashMapIndexImpl
+            impl<E, K, C: UniqueMapIndexImplConfig<E, K>> UniqueMapIndexImpl<E, K, C> {
+                pub fn new(config: C) -> UniqueMapIndexImpl<E, K, C> {
+                    UniqueMapIndexImpl {
+                        _e_placeholder: PhantomData,
+                        _k_placeholder: PhantomData,
+                        extends: MapIndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod unique_hash_map_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::MapIndex;
-        use super::super::index_types::UniqueHashMapIndex;
-        use super::super::index_types::UniqueMapIndex;
-        use super::unique_map_index_impl::UniqueMapIndexImpl;
-        use super::unique_map_index_impl::UniqueMapIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, K, C: UniqueMapIndexImplConfig<E, K>> UniqueMapIndex<E, K> for UniqueMapIndexImpl<E, K, C> {}
 
-        pub trait UniqueHashMapIndexImplConfig<E, K>: UniqueMapIndexImplConfig<E, K> {}
+            impl<E, K, C: UniqueMapIndexImplConfig<E, K>> MapIndex<E, K, E> for UniqueMapIndexImpl<E, K, C> {}
 
-        pub struct UniqueHashMapIndexImpl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> {
-            _e_placeholder: PhantomData<E>,
-            _k_placeholder: PhantomData<K>,
-            extends: UniqueMapIndexImpl<E, K, C>,
-        }
-
-        impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> UniqueHashMapIndexImpl<E, K, C> {
-            pub fn new(config: C) -> UniqueHashMapIndexImpl<E, K, C> {
-                UniqueHashMapIndexImpl {
-                    _e_placeholder: PhantomData,
-                    _k_placeholder: PhantomData,
-                    extends: UniqueMapIndexImpl::new(config),
+            impl<E, K, C: UniqueMapIndexImplConfig<E, K>> IndexBase<E> for UniqueMapIndexImpl<E, K, C> {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> UniqueHashMapIndex<E, K>
-            for UniqueHashMapIndexImpl<E, K, C>
-        {
-        }
+        //--------------------------------------------------
+        // UniqueHashMapIndexImpl
 
-        impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> UniqueMapIndex<E, K>
-            for UniqueHashMapIndexImpl<E, K, C>
-        {
-        }
+        pub mod unique_hash_map_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::MapIndex;
+            use super::super::index_types::UniqueHashMapIndex;
+            use super::super::index_types::UniqueMapIndex;
+            use super::unique_map_index_impl::UniqueMapIndexImpl;
+            use super::unique_map_index_impl::UniqueMapIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> MapIndex<E, K, E>
-            for UniqueHashMapIndexImpl<E, K, C>
-        {
-        }
+            pub trait UniqueHashMapIndexImplConfig<E, K>: UniqueMapIndexImplConfig<E, K> {}
 
-        impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> IndexBase<E> for UniqueHashMapIndexImpl<E, K, C> {
-            fn count(&self) -> usize {
-                self.extends.count()
+            pub struct UniqueHashMapIndexImpl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> {
+                _e_placeholder: PhantomData<E>,
+                _k_placeholder: PhantomData<K>,
+                extends: UniqueMapIndexImpl<E, K, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // UniqueSortedListIndexImpl
+            impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> UniqueHashMapIndexImpl<E, K, C> {
+                pub fn new(config: C) -> UniqueHashMapIndexImpl<E, K, C> {
+                    UniqueHashMapIndexImpl {
+                        _e_placeholder: PhantomData,
+                        _k_placeholder: PhantomData,
+                        extends: UniqueMapIndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod unique_sorted_list_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::MapIndex;
-        use super::super::index_types::UniqueMapIndex;
-        use super::super::index_types::UniqueSortedIndex;
-        use super::super::index_types::UniqueSortedListIndex;
-        use super::unique_map_index_impl::UniqueMapIndexImpl;
-        use super::unique_map_index_impl::UniqueMapIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> UniqueHashMapIndex<E, K>
+                for UniqueHashMapIndexImpl<E, K, C>
+            {
+            }
 
-        pub trait UniqueSortedListIndexImplConfig<E, K>: UniqueMapIndexImplConfig<E, K> {}
+            impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> UniqueMapIndex<E, K>
+                for UniqueHashMapIndexImpl<E, K, C>
+            {
+            }
 
-        pub struct UniqueSortedListIndexImpl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> {
-            _e_placeholder: PhantomData<E>,
-            _k_placeholder: PhantomData<K>,
-            extends: UniqueMapIndexImpl<E, K, C>,
-        }
+            impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> MapIndex<E, K, E>
+                for UniqueHashMapIndexImpl<E, K, C>
+            {
+            }
 
-        impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueSortedListIndexImpl<E, K, C> {
-            pub fn new(config: C) -> UniqueSortedListIndexImpl<E, K, C> {
-                UniqueSortedListIndexImpl {
-                    _e_placeholder: PhantomData,
-                    _k_placeholder: PhantomData,
-                    extends: UniqueMapIndexImpl::new(config),
+            impl<E, K, C: UniqueHashMapIndexImplConfig<E, K>> IndexBase<E> for UniqueHashMapIndexImpl<E, K, C> {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueSortedListIndex<E, K>
-            for UniqueSortedListIndexImpl<E, K, C>
-        {
-        }
+        //--------------------------------------------------
+        // UniqueSortedListIndexImpl
 
-        impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueSortedIndex<E, K>
-            for UniqueSortedListIndexImpl<E, K, C>
-        {
-        }
+        pub mod unique_sorted_list_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::MapIndex;
+            use super::super::index_types::UniqueMapIndex;
+            use super::super::index_types::UniqueSortedIndex;
+            use super::super::index_types::UniqueSortedListIndex;
+            use super::unique_map_index_impl::UniqueMapIndexImpl;
+            use super::unique_map_index_impl::UniqueMapIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueMapIndex<E, K>
-            for UniqueSortedListIndexImpl<E, K, C>
-        {
-        }
+            pub trait UniqueSortedListIndexImplConfig<E, K>: UniqueMapIndexImplConfig<E, K> {}
 
-        impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> MapIndex<E, K, E>
-            for UniqueSortedListIndexImpl<E, K, C>
-        {
-        }
-
-        impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> IndexBase<E>
-            for UniqueSortedListIndexImpl<E, K, C>
-        {
-            fn count(&self) -> usize {
-                self.extends.count()
+            pub struct UniqueSortedListIndexImpl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> {
+                _e_placeholder: PhantomData<E>,
+                _k_placeholder: PhantomData<K>,
+                extends: UniqueMapIndexImpl<E, K, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // UniqueBTreeIndexImpl
+            impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueSortedListIndexImpl<E, K, C> {
+                pub fn new(config: C) -> UniqueSortedListIndexImpl<E, K, C> {
+                    UniqueSortedListIndexImpl {
+                        _e_placeholder: PhantomData,
+                        _k_placeholder: PhantomData,
+                        extends: UniqueMapIndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod unique_btree_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::MapIndex;
-        use super::super::index_types::UniqueBTreeIndex;
-        use super::super::index_types::UniqueMapIndex;
-        use super::super::index_types::UniqueSortedIndex;
-        use super::unique_map_index_impl::UniqueMapIndexImpl;
-        use super::unique_map_index_impl::UniqueMapIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueSortedListIndex<E, K>
+                for UniqueSortedListIndexImpl<E, K, C>
+            {
+            }
 
-        pub trait UniqueBTreeIndexImplConfig<E, K>: UniqueMapIndexImplConfig<E, K> {}
+            impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueSortedIndex<E, K>
+                for UniqueSortedListIndexImpl<E, K, C>
+            {
+            }
 
-        pub struct UniqueBTreeIndexImpl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> {
-            _e_placeholder: PhantomData<E>,
-            _k_placeholder: PhantomData<K>,
-            extends: UniqueMapIndexImpl<E, K, C>,
-        }
+            impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> UniqueMapIndex<E, K>
+                for UniqueSortedListIndexImpl<E, K, C>
+            {
+            }
 
-        impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueBTreeIndexImpl<E, K, C> {
-            pub fn new(config: C) -> UniqueBTreeIndexImpl<E, K, C> {
-                UniqueBTreeIndexImpl {
-                    _e_placeholder: PhantomData,
-                    _k_placeholder: PhantomData,
-                    extends: UniqueMapIndexImpl::new(config),
+            impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> MapIndex<E, K, E>
+                for UniqueSortedListIndexImpl<E, K, C>
+            {
+            }
+
+            impl<E, K, C: UniqueSortedListIndexImplConfig<E, K>> IndexBase<E>
+                for UniqueSortedListIndexImpl<E, K, C>
+            {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueBTreeIndex<E, K>
-            for UniqueBTreeIndexImpl<E, K, C>
-        {
-        }
+        //--------------------------------------------------
+        // UniqueBTreeIndexImpl
 
-        impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueSortedIndex<E, K>
-            for UniqueBTreeIndexImpl<E, K, C>
-        {
-        }
+        pub mod unique_btree_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::MapIndex;
+            use super::super::index_types::UniqueBTreeIndex;
+            use super::super::index_types::UniqueMapIndex;
+            use super::super::index_types::UniqueSortedIndex;
+            use super::unique_map_index_impl::UniqueMapIndexImpl;
+            use super::unique_map_index_impl::UniqueMapIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueMapIndex<E, K>
-            for UniqueBTreeIndexImpl<E, K, C>
-        {
-        }
+            pub trait UniqueBTreeIndexImplConfig<E, K>: UniqueMapIndexImplConfig<E, K> {}
 
-        impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> MapIndex<E, K, E>
-            for UniqueBTreeIndexImpl<E, K, C>
-        {
-        }
-
-        impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> IndexBase<E> for UniqueBTreeIndexImpl<E, K, C> {
-            fn count(&self) -> usize {
-                self.extends.count()
+            pub struct UniqueBTreeIndexImpl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> {
+                _e_placeholder: PhantomData<E>,
+                _k_placeholder: PhantomData<K>,
+                extends: UniqueMapIndexImpl<E, K, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // ManyMapIndexImpl
+            impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueBTreeIndexImpl<E, K, C> {
+                pub fn new(config: C) -> UniqueBTreeIndexImpl<E, K, C> {
+                    UniqueBTreeIndexImpl {
+                        _e_placeholder: PhantomData,
+                        _k_placeholder: PhantomData,
+                        extends: UniqueMapIndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod many_map_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::ManyMapIndex;
-        use super::super::index_types::MapIndex;
-        use super::map_index_impl::MapIndexImpl;
-        use super::map_index_impl::MapIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueBTreeIndex<E, K>
+                for UniqueBTreeIndexImpl<E, K, C>
+            {
+            }
 
-        pub trait ManyMapIndexImplConfig<E, K, V>: MapIndexImplConfig<E, K, V> {}
+            impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueSortedIndex<E, K>
+                for UniqueBTreeIndexImpl<E, K, C>
+            {
+            }
 
-        pub struct ManyMapIndexImpl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> {
-            _e_placeholder: PhantomData<E>,
-            _k_placeholder: PhantomData<K>,
-            _v_placeholder: PhantomData<K>,
-            extends: MapIndexImpl<E, K, V, C>,
-        }
+            impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> UniqueMapIndex<E, K>
+                for UniqueBTreeIndexImpl<E, K, C>
+            {
+            }
 
-        impl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> ManyMapIndexImpl<E, K, V, C> {
-            pub fn new(config: C) -> ManyMapIndexImpl<E, K, V, C> {
-                ManyMapIndexImpl {
-                    _e_placeholder: PhantomData,
-                    _k_placeholder: PhantomData,
-                    _v_placeholder: PhantomData,
-                    extends: MapIndexImpl::new(config),
+            impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> MapIndex<E, K, E>
+                for UniqueBTreeIndexImpl<E, K, C>
+            {
+            }
+
+            impl<E, K, C: UniqueBTreeIndexImplConfig<E, K>> IndexBase<E> for UniqueBTreeIndexImpl<E, K, C> {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> ManyMapIndex<E, K, V>
-            for ManyMapIndexImpl<E, K, V, C>
-        {
-        }
+        //--------------------------------------------------
+        // ManyMapIndexImpl
 
-        impl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> MapIndex<E, K, V>
-            for ManyMapIndexImpl<E, K, V, C>
-        {
-        }
+        pub mod many_map_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::ManyMapIndex;
+            use super::super::index_types::MapIndex;
+            use super::map_index_impl::MapIndexImpl;
+            use super::map_index_impl::MapIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> IndexBase<E> for ManyMapIndexImpl<E, K, V, C> {
-            fn count(&self) -> usize {
-                self.extends.count()
+            pub trait ManyMapIndexImplConfig<E, K, V>: MapIndexImplConfig<E, K, V> {}
+
+            pub struct ManyMapIndexImpl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> {
+                _e_placeholder: PhantomData<E>,
+                _k_placeholder: PhantomData<K>,
+                _v_placeholder: PhantomData<K>,
+                extends: MapIndexImpl<E, K, V, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // ManyHashMapIndexImpl
+            impl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> ManyMapIndexImpl<E, K, V, C> {
+                pub fn new(config: C) -> ManyMapIndexImpl<E, K, V, C> {
+                    ManyMapIndexImpl {
+                        _e_placeholder: PhantomData,
+                        _k_placeholder: PhantomData,
+                        _v_placeholder: PhantomData,
+                        extends: MapIndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod many_hash_map_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::ManyHashMapIndex;
-        use super::super::index_types::ManyMapIndex;
-        use super::super::index_types::MapIndex;
-        use super::many_map_index_impl::ManyMapIndexImpl;
-        use super::many_map_index_impl::ManyMapIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> ManyMapIndex<E, K, V>
+                for ManyMapIndexImpl<E, K, V, C>
+            {
+            }
 
-        pub trait ManyHashMapIndexImplConfig<E, K, V>: ManyMapIndexImplConfig<E, K, V> {}
+            impl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> MapIndex<E, K, V>
+                for ManyMapIndexImpl<E, K, V, C>
+            {
+            }
 
-        pub struct ManyHashMapIndexImpl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> {
-            _e_placeholder: PhantomData<E>,
-            _k_placeholder: PhantomData<K>,
-            _v_placeholder: PhantomData<K>,
-            extends: ManyMapIndexImpl<E, K, V, C>,
-        }
-
-        impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> ManyHashMapIndexImpl<E, K, V, C> {
-            pub fn new(config: C) -> ManyHashMapIndexImpl<E, K, V, C> {
-                ManyHashMapIndexImpl {
-                    _e_placeholder: PhantomData,
-                    _k_placeholder: PhantomData,
-                    _v_placeholder: PhantomData,
-                    extends: ManyMapIndexImpl::new(config),
+            impl<E, K, V, C: ManyMapIndexImplConfig<E, K, V>> IndexBase<E> for ManyMapIndexImpl<E, K, V, C> {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> ManyHashMapIndex<E, K, V>
-            for ManyHashMapIndexImpl<E, K, V, C>
-        {
-        }
+        //--------------------------------------------------
+        // ManyHashMapIndexImpl
 
-        impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> ManyMapIndex<E, K, V>
-            for ManyHashMapIndexImpl<E, K, V, C>
-        {
-        }
+        pub mod many_hash_map_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::ManyHashMapIndex;
+            use super::super::index_types::ManyMapIndex;
+            use super::super::index_types::MapIndex;
+            use super::many_map_index_impl::ManyMapIndexImpl;
+            use super::many_map_index_impl::ManyMapIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> MapIndex<E, K, V>
-            for ManyHashMapIndexImpl<E, K, V, C>
-        {
-        }
+            pub trait ManyHashMapIndexImplConfig<E, K, V>: ManyMapIndexImplConfig<E, K, V> {}
 
-        impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> IndexBase<E>
-            for ManyHashMapIndexImpl<E, K, V, C>
-        {
-            fn count(&self) -> usize {
-                self.extends.count()
+            pub struct ManyHashMapIndexImpl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> {
+                _e_placeholder: PhantomData<E>,
+                _k_placeholder: PhantomData<K>,
+                _v_placeholder: PhantomData<K>,
+                extends: ManyMapIndexImpl<E, K, V, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // ManySortedListIndexImpl
+            impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> ManyHashMapIndexImpl<E, K, V, C> {
+                pub fn new(config: C) -> ManyHashMapIndexImpl<E, K, V, C> {
+                    ManyHashMapIndexImpl {
+                        _e_placeholder: PhantomData,
+                        _k_placeholder: PhantomData,
+                        _v_placeholder: PhantomData,
+                        extends: ManyMapIndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod many_sorted_list_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::ManyMapIndex;
-        use super::super::index_types::ManySortedIndex;
-        use super::super::index_types::ManySortedListIndex;
-        use super::super::index_types::MapIndex;
-        use super::many_map_index_impl::ManyMapIndexImpl;
-        use super::many_map_index_impl::ManyMapIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> ManyHashMapIndex<E, K, V>
+                for ManyHashMapIndexImpl<E, K, V, C>
+            {
+            }
 
-        pub trait ManySortedListIndexImplConfig<E, K, V>: ManyMapIndexImplConfig<E, K, V> {}
+            impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> ManyMapIndex<E, K, V>
+                for ManyHashMapIndexImpl<E, K, V, C>
+            {
+            }
 
-        pub struct ManySortedListIndexImpl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> {
-            _e_placeholder: PhantomData<E>,
-            _k_placeholder: PhantomData<K>,
-            _v_placeholder: PhantomData<K>,
-            extends: ManyMapIndexImpl<E, K, V, C>,
-        }
+            impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> MapIndex<E, K, V>
+                for ManyHashMapIndexImpl<E, K, V, C>
+            {
+            }
 
-        impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManySortedListIndexImpl<E, K, V, C> {
-            pub fn new(config: C) -> ManySortedListIndexImpl<E, K, V, C> {
-                ManySortedListIndexImpl {
-                    _e_placeholder: PhantomData,
-                    _k_placeholder: PhantomData,
-                    _v_placeholder: PhantomData,
-                    extends: ManyMapIndexImpl::new(config),
+            impl<E, K, V, C: ManyHashMapIndexImplConfig<E, K, V>> IndexBase<E>
+                for ManyHashMapIndexImpl<E, K, V, C>
+            {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManySortedListIndex<E, K, V>
-            for ManySortedListIndexImpl<E, K, V, C>
-        {
-        }
+        //--------------------------------------------------
+        // ManySortedListIndexImpl
 
-        impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManySortedIndex<E, K, V>
-            for ManySortedListIndexImpl<E, K, V, C>
-        {
-        }
+        pub mod many_sorted_list_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::ManyMapIndex;
+            use super::super::index_types::ManySortedIndex;
+            use super::super::index_types::ManySortedListIndex;
+            use super::super::index_types::MapIndex;
+            use super::many_map_index_impl::ManyMapIndexImpl;
+            use super::many_map_index_impl::ManyMapIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManyMapIndex<E, K, V>
-            for ManySortedListIndexImpl<E, K, V, C>
-        {
-        }
+            pub trait ManySortedListIndexImplConfig<E, K, V>: ManyMapIndexImplConfig<E, K, V> {}
 
-        impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> MapIndex<E, K, V>
-            for ManySortedListIndexImpl<E, K, V, C>
-        {
-        }
-
-        impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> IndexBase<E>
-            for ManySortedListIndexImpl<E, K, V, C>
-        {
-            fn count(&self) -> usize {
-                self.extends.count()
+            pub struct ManySortedListIndexImpl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> {
+                _e_placeholder: PhantomData<E>,
+                _k_placeholder: PhantomData<K>,
+                _v_placeholder: PhantomData<K>,
+                extends: ManyMapIndexImpl<E, K, V, C>,
             }
-        }
-    }
 
-    //--------------------------------------------------
-    // ManyBTreeIndexImpl
+            impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManySortedListIndexImpl<E, K, V, C> {
+                pub fn new(config: C) -> ManySortedListIndexImpl<E, K, V, C> {
+                    ManySortedListIndexImpl {
+                        _e_placeholder: PhantomData,
+                        _k_placeholder: PhantomData,
+                        _v_placeholder: PhantomData,
+                        extends: ManyMapIndexImpl::new(config),
+                    }
+                }
+            }
 
-    pub mod many_btree_index_impl {
-        use super::super::index_types::IndexBase;
-        use super::super::index_types::ManyBTreeIndex;
-        use super::super::index_types::ManyMapIndex;
-        use super::super::index_types::ManySortedIndex;
-        use super::super::index_types::MapIndex;
-        use super::many_map_index_impl::ManyMapIndexImpl;
-        use super::many_map_index_impl::ManyMapIndexImplConfig;
-        use std::marker::PhantomData;
+            impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManySortedListIndex<E, K, V>
+                for ManySortedListIndexImpl<E, K, V, C>
+            {
+            }
 
-        pub trait ManyBTreeIndexImplConfig<E, K, V>: ManyMapIndexImplConfig<E, K, V> {}
+            impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManySortedIndex<E, K, V>
+                for ManySortedListIndexImpl<E, K, V, C>
+            {
+            }
 
-        pub struct ManyBTreeIndexImpl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> {
-            _e_placeholder: PhantomData<E>,
-            _k_placeholder: PhantomData<K>,
-            _v_placeholder: PhantomData<K>,
-            extends: ManyMapIndexImpl<E, K, V, C>,
-        }
+            impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> ManyMapIndex<E, K, V>
+                for ManySortedListIndexImpl<E, K, V, C>
+            {
+            }
 
-        impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManyBTreeIndexImpl<E, K, V, C> {
-            pub fn new(config: C) -> ManyBTreeIndexImpl<E, K, V, C> {
-                ManyBTreeIndexImpl {
-                    _e_placeholder: PhantomData,
-                    _k_placeholder: PhantomData,
-                    _v_placeholder: PhantomData,
-                    extends: ManyMapIndexImpl::new(config),
+            impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> MapIndex<E, K, V>
+                for ManySortedListIndexImpl<E, K, V, C>
+            {
+            }
+
+            impl<E, K, V, C: ManySortedListIndexImplConfig<E, K, V>> IndexBase<E>
+                for ManySortedListIndexImpl<E, K, V, C>
+            {
+                fn count(&self) -> usize {
+                    self.extends.count()
                 }
             }
         }
 
-        impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManyBTreeIndex<E, K, V>
-            for ManyBTreeIndexImpl<E, K, V, C>
-        {
-        }
+        //--------------------------------------------------
+        // ManyBTreeIndexImpl
 
-        impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManySortedIndex<E, K, V>
-            for ManyBTreeIndexImpl<E, K, V, C>
-        {
-        }
+        pub mod many_btree_index_impl {
+            use super::super::index_types::IndexBase;
+            use super::super::index_types::ManyBTreeIndex;
+            use super::super::index_types::ManyMapIndex;
+            use super::super::index_types::ManySortedIndex;
+            use super::super::index_types::MapIndex;
+            use super::many_map_index_impl::ManyMapIndexImpl;
+            use super::many_map_index_impl::ManyMapIndexImplConfig;
+            use std::marker::PhantomData;
 
-        impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManyMapIndex<E, K, V>
-            for ManyBTreeIndexImpl<E, K, V, C>
-        {
-        }
+            pub trait ManyBTreeIndexImplConfig<E, K, V>: ManyMapIndexImplConfig<E, K, V> {}
 
-        impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> MapIndex<E, K, V>
-            for ManyBTreeIndexImpl<E, K, V, C>
-        {
-        }
+            pub struct ManyBTreeIndexImpl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> {
+                _e_placeholder: PhantomData<E>,
+                _k_placeholder: PhantomData<K>,
+                _v_placeholder: PhantomData<K>,
+                extends: ManyMapIndexImpl<E, K, V, C>,
+            }
 
-        impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> IndexBase<E>
-            for ManyBTreeIndexImpl<E, K, V, C>
-        {
-            fn count(&self) -> usize {
-                self.extends.count()
+            impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManyBTreeIndexImpl<E, K, V, C> {
+                pub fn new(config: C) -> ManyBTreeIndexImpl<E, K, V, C> {
+                    ManyBTreeIndexImpl {
+                        _e_placeholder: PhantomData,
+                        _k_placeholder: PhantomData,
+                        _v_placeholder: PhantomData,
+                        extends: ManyMapIndexImpl::new(config),
+                    }
+                }
+            }
+
+            impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManyBTreeIndex<E, K, V>
+                for ManyBTreeIndexImpl<E, K, V, C>
+            {
+            }
+
+            impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManySortedIndex<E, K, V>
+                for ManyBTreeIndexImpl<E, K, V, C>
+            {
+            }
+
+            impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> ManyMapIndex<E, K, V>
+                for ManyBTreeIndexImpl<E, K, V, C>
+            {
+            }
+
+            impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> MapIndex<E, K, V>
+                for ManyBTreeIndexImpl<E, K, V, C>
+            {
+            }
+
+            impl<E, K, V, C: ManyBTreeIndexImplConfig<E, K, V>> IndexBase<E>
+                for ManyBTreeIndexImpl<E, K, V, C>
+            {
+                fn count(&self) -> usize {
+                    self.extends.count()
+                }
             }
         }
-    }
-*/
+    */
 }
