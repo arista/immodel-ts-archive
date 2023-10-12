@@ -1,7 +1,34 @@
 pub mod dependency_tracking {
     use std::rc::Rc;
 
+    pub struct DependencyTracker {
+        current_consumer: Option<Rc<dyn ValueConsumer>>,
+    }
+
+    impl DependencyTracker {
+        pub fn with_current_consumer<F, T>(&mut self, consumer: Rc<dyn ValueConsumer>, f: F) -> T
+        where
+            F: FnOnce() -> T,
+            T: Copy,
+        {
+            let old_consumer = self.current_consumer.clone();
+            self.current_consumer = Some(consumer.clone());
+            let ret = f();
+            self.current_consumer = old_consumer;
+            ret
+        }
+
+        pub fn has_current_consumer(&self) -> bool {
+            self.current_consumer.is_some()
+        }
+
+        pub fn current_consumer(&self) -> Rc<dyn ValueConsumer> {
+            self.current_consumer.as_ref().unwrap().clone()
+        }
+    }
+
     pub trait ValueConsumer {
+        fn consumer_id(&self) -> i64;
         fn on_value_changed(&self) -> ();
     }
 
@@ -10,6 +37,12 @@ pub mod dependency_tracking {
     }
 
     impl ValueSupplier {
+        pub fn add_current_consumer(&mut self, dependency_tracker: &DependencyTracker) {
+            if dependency_tracker.has_current_consumer() {
+                self.add_consumer(dependency_tracker.current_consumer());
+            }
+        }
+
         pub fn add_consumer(&mut self, consumer: Rc<dyn ValueConsumer>) {
             match &mut self.consumers {
                 Some(consumers) => {
@@ -46,13 +79,10 @@ pub mod dependency_tracking {
             consumers: &Vec<Rc<dyn ValueConsumer>>,
             consumer: Rc<dyn ValueConsumer>,
         ) -> bool {
-            match consumers
+            consumers
                 .iter()
-                .find(|&c| std::ptr::eq(c.as_ref(), consumer.as_ref()))
-            {
-                None => false,
-                Some(_) => true,
-            }
+                .find(|&c| c.consumer_id() == consumer.consumer_id())
+                .is_some()
         }
     }
 }
@@ -118,6 +148,14 @@ pub mod index_impls {
     // UniqueHashMapIndexImpl
 
     pub mod unique_hash_map_index_impl {
+        use super::super::dependency_tracking::ValueSupplier;
+        use std::cell::RefCell;
+
+        pub enum CountAdjust {
+            Increase(usize),
+            Decrease(usize),
+        }
+
         use super::super::index_impl_configs::UniqueHashMapIndexImplConfig;
         use std::collections::HashMap;
 
@@ -128,6 +166,8 @@ pub mod index_impls {
             MK,
             C: UniqueHashMapIndexImplConfig<E, K, MK>,
         > {
+            count: usize,
+            count_dependents: RefCell<ValueSupplier>,
             config: &'a C,
             entries: HashMap<MK, Entry<E, K>>,
         }
@@ -140,11 +180,19 @@ pub mod index_impls {
         impl<'a, E: Clone, K, MK, C: UniqueHashMapIndexImplConfig<E, K, MK>>
             UniqueHashMapIndexImpl<'a, E, K, MK, C>
         {
+            pub fn adjust_count(&mut self, adjust: CountAdjust) {
+                match adjust {
+                    CountAdjust::Increase(amount) => self.count += amount,
+                    CountAdjust::Decrease(amount) => self.count -= amount,
+                }
+            }
+
             pub fn add_entity(&mut self, entity: E) -> () {
                 if self.should_include(entity.clone()) {
                     let key = self.to_key(entity.clone());
                     self.add_entity_with_key(entity, key);
                 }
+                self.count_dependents.borrow_mut().notify_value_changed();
             }
 
             pub fn add_entity_with_key(&mut self, entity: E, key: K) {
