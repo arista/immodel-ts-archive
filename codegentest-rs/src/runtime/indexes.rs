@@ -144,6 +144,7 @@ pub mod index_impls {
         pub enum CountAdjust {
             Increase(usize),
             Decrease(usize),
+            None,
         }
 
         use super::super::index_impl_configs::UniqueHashMapIndexImplConfig;
@@ -172,9 +173,24 @@ pub mod index_impls {
         {
             pub fn adjust_count(&mut self, adjust: CountAdjust) {
                 match adjust {
-                    CountAdjust::Increase(amount) => self.count += amount,
-                    CountAdjust::Decrease(amount) => self.count -= amount,
+                    CountAdjust::Increase(amount) => {
+                        self.count += amount;
+                        self.notify_count_dependents();
+                    }
+                    CountAdjust::Decrease(amount) => {
+                        self.count -= amount;
+                        self.notify_count_dependents();
+                    }
+                    CountAdjust::None => (),
                 }
+            }
+
+            fn notify_count_dependents(&self) {
+                self.count_dependents.borrow_mut().notify_value_changed();
+            }
+
+            fn count(&self) -> usize {
+                panic!("FIXME - not implemented");
             }
 
             pub fn add_entity(&mut self, entity: E) -> () {
