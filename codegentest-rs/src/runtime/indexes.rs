@@ -129,7 +129,7 @@ pub mod index_impl_configs {
     pub trait UniqueMapIndexImplConfig<E, K>: MapIndexImplConfig<E, K> {}
 
     pub trait UniqueHashMapIndexImplConfig<E, K, MK>: UniqueMapIndexImplConfig<E, K> {
-        fn to_map_key(&self, key: K) -> MK;
+        fn to_map_key(&self, key: &K) -> MK;
     }
 }
 
@@ -138,8 +138,10 @@ pub mod index_impls {
     // UniqueHashMapIndexImpl
 
     pub mod unique_hash_map_index_impl {
+        use super::super::dependency_tracking::DependencyTracker;
         use super::super::dependency_tracking::ValueSupplier;
         use std::cell::RefCell;
+        use std::hash::Hash;
 
         pub enum CountAdjust {
             Increase(usize),
@@ -150,17 +152,18 @@ pub mod index_impls {
         use super::super::index_impl_configs::UniqueHashMapIndexImplConfig;
         use std::collections::HashMap;
 
-        pub struct UniqueHashMapIndexImpl<
-            'a,
-            E: Clone,
-            K,
-            MK,
+        pub struct UniqueHashMapIndexImpl<'a, E, K, MK, C>
+        where
+            E: Eq + Clone,
+            K: Clone,
+            MK: Eq + Hash,
             C: UniqueHashMapIndexImplConfig<E, K, MK>,
-        > {
+        {
             count: usize,
             count_dependents: RefCell<ValueSupplier>,
             config: &'a C,
             entries: HashMap<MK, Entry<E, K>>,
+            entries_dependents: RefCell<ValueSupplier>,
         }
 
         pub struct Entry<E, K> {
@@ -168,8 +171,18 @@ pub mod index_impls {
             entity: Option<E>,
         }
 
-        impl<'a, E: Clone, K, MK, C: UniqueHashMapIndexImplConfig<E, K, MK>>
-            UniqueHashMapIndexImpl<'a, E, K, MK, C>
+        impl<E, K> Entry<E, K> {
+            pub fn new(key: K, entity: Option<E>) -> Entry<E, K> {
+                Entry { key, entity }
+            }
+        }
+
+        impl<'a, E, K, MK, C> UniqueHashMapIndexImpl<'a, E, K, MK, C>
+        where
+            E: Eq + Clone,
+            K: Clone,
+            MK: Eq + Hash,
+            C: UniqueHashMapIndexImplConfig<E, K, MK>,
         {
             pub fn adjust_count(&mut self, adjust: CountAdjust) {
                 match adjust {
@@ -189,20 +202,84 @@ pub mod index_impls {
                 self.count_dependents.borrow_mut().notify_value_changed();
             }
 
-            fn count(&self) -> usize {
-                panic!("FIXME - not implemented");
+            pub fn count(&self, dependency_tracker: &DependencyTracker) -> usize {
+                if dependency_tracker.has_current_consumer() {
+                    self.count_dependents
+                        .borrow_mut()
+                        .add_current_consumer(dependency_tracker);
+                }
+                self.count
             }
 
             pub fn add_entity(&mut self, entity: E) -> () {
                 if self.should_include(entity.clone()) {
                     let key = self.to_key(entity.clone());
-                    self.add_entity_with_key(entity, key);
+                    self.add_entity_with_key(entity, &key);
                 }
                 self.count_dependents.borrow_mut().notify_value_changed();
             }
 
-            pub fn add_entity_with_key(&mut self, entity: E, key: K) {
-                // FIXME - implement this
+            pub fn add_entity_with_key(&mut self, entity: E, key: &K) -> CountAdjust {
+                match self.get_entry_mut(key) {
+                    // If there is no entry with the key, add a new
+                    // one
+                    None => {
+                        self.create_entry_with_key(Some(entity), key);
+                        self.notify_entries_dependents();
+                        CountAdjust::Increase(1)
+                    }
+                    Some(entry) => {
+                        match &entry.entity {
+                            // If there is an entry, but it's empty,
+                            // then it was created as a placeholder
+                            // for when a value does get set.  From
+                            // the application's point of view, act as
+                            // if a new entry were created.
+                            None => {
+                                entry.entity.replace(entity);
+                                CountAdjust::Increase(1)
+                            }
+                            Some(existing) => {
+                                // If there is an entry with that key,
+                                // and it already holds the entity,
+                                // that is unexpected
+                                if existing.eq(&entity) {
+                                    panic!("Assertion failed: entity has already been added");
+                                }
+                                // If there is an entry with that key,
+                                // but it holds a different entity,
+                                // then that's an application error
+                                else {
+                                    panic!("Uniqueness constraint violated");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            fn notify_entries_dependents(&self) {
+                self.entries_dependents.borrow_mut().notify_value_changed();
+            }
+
+            fn get_entry(&self, key: &K) -> Option<&Entry<E, K>> {
+                let map_key = self.to_map_key(key);
+                self.entries.get(&map_key)
+            }
+
+            fn get_entry_mut(&mut self, key: &K) -> Option<&mut Entry<E, K>> {
+                let map_key = self.to_map_key(key);
+                self.entries.get_mut(&map_key)
+            }
+
+            fn set_entry(&mut self, key: &K, entry: Entry<E, K>) {
+                let map_key = self.to_map_key(key);
+                self.entries.insert(map_key, entry);
+            }
+
+            fn create_entry_with_key(&mut self, entity: Option<E>, key: &K) {
+                let new_entry = Entry::new(key.clone(), entity);
+                self.set_entry(key, new_entry);
             }
 
             // Config methods
@@ -215,7 +292,7 @@ pub mod index_impls {
                 self.config.to_key(entity)
             }
 
-            pub fn to_map_key(&self, key: K) -> MK {
+            pub fn to_map_key(&self, key: &K) -> MK {
                 self.config.to_map_key(key)
             }
         }
