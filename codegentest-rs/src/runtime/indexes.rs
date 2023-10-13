@@ -57,22 +57,12 @@ pub mod dependency_tracking {
         }
 
         pub fn notify_value_changed(&mut self) {
-            match &self.consumers {
-                Some(consumers) => {
-                    // FIXME - optimize for small numbers of
-                    // consumers, so we don't necessarily need to
-                    // clone the consumers every time
-
-                    // Make a copy of the consumers, in case notifying
-                    // itself ends up adding more consumers
-                    let consumers_copy = consumers.clone();
-                    self.consumers = None;
-                    for consumer in consumers_copy {
-                        consumer.on_value_changed();
-                    }
-                }
-                _ => (),
-            }
+            // Remove the current list of consumers and notify them
+            self.consumers.take().and_then(|consumers| {
+                Some(for consumer in consumers {
+                    consumer.on_value_changed();
+                })
+            });
         }
 
         fn has_consumer(
