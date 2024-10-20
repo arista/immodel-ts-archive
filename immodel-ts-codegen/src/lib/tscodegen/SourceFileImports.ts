@@ -1,5 +1,5 @@
-import {relativizeFilename, removeExtension} from "./Utils"
-import {Filenames} from "./Filenames"
+import {relativizeFilename, removeExtension} from "./Utils.js"
+import {Filenames} from "./Filenames.js"
 import {Codegen} from "minicodegen"
 
 export class SourceFileImports {

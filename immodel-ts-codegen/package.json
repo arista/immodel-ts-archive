@@ -1,5 +1,5 @@
 {
-  "name": "immodel-ts",
+  "name": "immodel-ts-codegen",
   "version": "0.0.1",
   "description": "In-memory relational-style object modeling with indexes and relationships",
   "keywords": [
@@ -15,6 +15,17 @@
   "files": [
     "dist"
   ],
+  "oclif": {
+    "bin": "immodel",
+    "commands": "./build/dist/cli/commands",
+    "plugins": [
+      "@oclif/plugin-help",
+      "@oclif/plugin-not-found",
+      "@oclif/plugin-autocomplete"
+    ],
+    "topicSeparator": " "
+  },
+  "type": "module",
   "scripts": {
     "clean": "rm -rf dist",
     "prettier": "npx prettier --write src",
@@ -22,8 +33,6 @@
     "tsc-watch": "npx tsc -w",
     "build": "npx rollup -c rollup.config.mjs",
     "build-watch": "npx rollup -w -c rollup.config.mjs",
-    "test": "npx jest",
-    "test-watch": "npx jest --watchAll",
     "lint": "npx eslint src/**/*.{js,ts,tsx}",
     "start": "concurrently npm:test-watch npm:tsc-watch npm:build-watch npm:peg-watch",
     "peg-watch": "npx npm-watch peg",
@@ -53,26 +62,11 @@
     "ts-jest": "^29.0.3",
     "typescript": "^4.9.4"
   },
-  "jest": {
-    "transform": {
-      ".(ts|tsx)": "ts-jest"
-    },
-    "moduleFileExtensions": [
-      "ts",
-      "tsx",
-      "js"
-    ],
-    "rootDir": "./src",
-    "testMatch": [
-      "**/*.spec.ts",
-      "**/*.spec.js"
-    ],
-    "moduleNameMapper": {
-      "^@lib/(.*)$": "<rootDir>/lib/$1",
-      "^@test/(.*)$": "<rootDir>/test/$1"
-    }
-  },
   "dependencies": {
+    "@oclif/core": "^4.0.29",
+    "@oclif/plugin-autocomplete": "^3.2.6",
+    "@oclif/plugin-help": "^6.2.16",
+    "@oclif/plugin-not-found": "^3.2.22",
     "minicodegen": "^0.0.5",
     "pegjs": "^0.10.0"
   }

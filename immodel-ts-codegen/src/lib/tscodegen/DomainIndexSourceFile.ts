@@ -1,7 +1,7 @@
-import {removeExtension} from "./Utils"
-import {SourceFile} from "./SourceFile"
-import {Filenames} from "./Filenames"
-import * as IM from "../IModel"
+import {removeExtension} from "./Utils.js"
+import {SourceFile} from "./SourceFile.js"
+import {Filenames} from "./Filenames.js"
+import * as IM from "../IModel.js"
 
 export class DomainIndexSourceFile extends SourceFile {
   constructor(public domain: IM.Domain) {

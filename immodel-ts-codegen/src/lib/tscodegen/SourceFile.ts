@@ -1,9 +1,9 @@
 import {CodeFiles, Codegen} from "minicodegen"
-import {SourceFileImports} from "./SourceFileImports"
-import {Filenames} from "./Filenames"
-import {relativizeFilename} from "./Utils"
-import {removeExtension} from "./Utils"
-import * as IM from "../IModel"
+import {SourceFileImports} from "./SourceFileImports.js"
+import {Filenames} from "./Filenames.js"
+import {relativizeFilename} from "./Utils.js"
+import {removeExtension} from "./Utils.js"
+import * as IM from "../IModel.js"
 
 export abstract class SourceFile {
   cg = Codegen()

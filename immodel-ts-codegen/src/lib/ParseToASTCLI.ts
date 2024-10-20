@@ -1,6 +1,6 @@
-import * as AST from "./AST"
-import * as IM from "./IModel"
-import {ParseModelFileToAST} from "./ParseModelFileToAST"
+import * as AST from "./AST.js"
+import * as IM from "./IModel.js"
+import {ParseModelFileToAST} from "./ParseModelFileToAST.js"
 import * as fs from "fs"
 
 export class ParseToASTCLI {

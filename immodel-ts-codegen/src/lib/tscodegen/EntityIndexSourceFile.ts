@@ -1,6 +1,6 @@
-import {SourceFile} from "./SourceFile"
-import {Filenames} from "./Filenames"
-import * as IM from "../IModel"
+import {SourceFile} from "./SourceFile.js"
+import {Filenames} from "./Filenames.js"
+import * as IM from "../IModel.js"
 
 export class EntityIndexSourceFile extends SourceFile {
   entityName: string

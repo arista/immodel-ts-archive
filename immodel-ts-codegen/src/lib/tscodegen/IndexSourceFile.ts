@@ -1,7 +1,7 @@
-import * as IM from "../IModel"
-import {removeExtension} from "./Utils"
-import {SourceFile} from "./SourceFile"
-import {Filenames} from "./Filenames"
+import * as IM from "../IModel.js"
+import {removeExtension} from "./Utils.js"
+import {SourceFile} from "./SourceFile.js"
+import {Filenames} from "./Filenames.js"
 
 export class IndexSourceFile extends SourceFile {
   constructor(public model: IM.Model) {

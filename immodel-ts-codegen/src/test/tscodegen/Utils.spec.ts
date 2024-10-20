@@ -1,5 +1,5 @@
-import {relativizeFilename} from "@lib/tscodegen/Utils"
-import {removeExtension} from "@lib/tscodegen/Utils"
+import {relativizeFilename} from "@lib/tscodegen/Utils.js"
+import {removeExtension} from "@lib/tscodegen/Utils.js"
 
 describe("Utils", () => {
   describe("relativizeFilename", () => {

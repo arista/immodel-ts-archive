@@ -1,8 +1,8 @@
-import * as AST from "./AST"
-import * as IM from "./IModel"
-import {ParseModelFileToAST} from "./ParseModelFileToAST"
-import {ASTToIModel} from "./ASTToIModel"
-import {IModelToTSCode} from "./IModelToTSCode"
+import * as AST from "./AST.js"
+import * as IM from "./IModel.js"
+import {ParseModelFileToAST} from "./ParseModelFileToAST.js"
+import {ASTToIModel} from "./ASTToIModel.js"
+import {IModelToTSCode} from "./IModelToTSCode.js"
 import * as fs from "fs"
 
 export class GenerateModelsCLI {

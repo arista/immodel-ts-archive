@@ -1,4 +1,4 @@
-import * as IM from "../IModel"
+import * as IM from "../IModel.js"
 
 export class Filenames {
   static get index() {

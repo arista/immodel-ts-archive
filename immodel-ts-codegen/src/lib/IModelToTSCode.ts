@@ -1,6 +1,6 @@
-import * as IM from "./IModel"
+import * as IM from "./IModel.js"
 import {CodeFiles, Codegen} from "minicodegen"
-import * as cg from "./tscodegen/index"
+import * as cg from "./tscodegen/index.js"
 
 export class IModelToTSCode {
   sourceFiles: Array<cg.SourceFile> = []

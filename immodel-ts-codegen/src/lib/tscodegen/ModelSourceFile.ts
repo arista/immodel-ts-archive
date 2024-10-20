@@ -1,6 +1,6 @@
-import * as IM from "../IModel"
-import {SourceFile} from "./SourceFile"
-import {Filenames} from "./Filenames"
+import * as IM from "../IModel.js"
+import {SourceFile} from "./SourceFile.js"
+import {Filenames} from "./Filenames.js"
 
 export class ModelSourceFile extends SourceFile {
   constructor(public model: IM.Model) {

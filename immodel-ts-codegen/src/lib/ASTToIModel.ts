@@ -1,5 +1,5 @@
-import * as AST from "./AST"
-import * as IM from "./IModel"
+import * as AST from "./AST.js"
+import * as IM from "./IModel.js"
 
 interface ExtendsReference {
   entity: IM.Entity
