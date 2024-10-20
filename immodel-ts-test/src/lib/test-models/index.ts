@@ -1,0 +1,6 @@
+export * as Test1_emptyDomainsAndEntities from "./Test1_emptyDomainsAndEntities/index"
+export * as Test2_properties from "./Test2_properties/index"
+export * as Test3_indexes from "./Test3_indexes/index"
+export * as Test4_relationships from "./Test4_relationships/index"
+export * as TestBasics from "./TestBasics/index"
+export * as TestIndexes from "./TestIndexes/index"
