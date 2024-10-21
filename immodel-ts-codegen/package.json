@@ -36,14 +36,8 @@
     "lint": "npx eslint src/**/*.{js,ts,tsx}",
     "start": "concurrently npm:test-watch npm:tsc-watch npm:build-watch npm:peg-watch",
     "peg-watch": "npx npm-watch peg",
-    "peg": "mkdir -p build; npx pegjs --format commonjs -o build/ModelFileParser.js src/lib/ModelFileGrammar.peg; cp src/lib/ModelFileParser.d.ts build/"
-  },
-  "watch": {
-    "watch_run_modeldef_pegjs": {
-      "patterns": [
-        "src/lib/parser/ModelDef.peg"
-      ]
-    }
+    "pegs": "mkdir -p build; npx peggy --format es -o build/ModelFileParser.js src/lib/ModelFileGrammar.peg; cp src/lib/ModelFileParser.d.ts build/",
+    "peg": "mkdir -p build/dist/lib/peg; npx peggy --format es -o build/dist/lib/peg/ModelFileGrammar.js src/lib/peg/ModelFileGrammar.peg"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^23.0.4",
@@ -68,6 +62,6 @@
     "@oclif/plugin-help": "^6.2.16",
     "@oclif/plugin-not-found": "^3.2.22",
     "minicodegen": "^0.0.5",
-    "pegjs": "^0.10.0"
+    "peggy": "^4.1.1"
   }
 }
