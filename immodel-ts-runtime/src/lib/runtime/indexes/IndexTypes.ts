@@ -31,6 +31,7 @@ export interface ManyHashMapIndex<E, K, V> extends ManyMapIndex<E, K, V> {}
 
 export interface ManySortedIndex<E, K, V> extends ManyMapIndex<E, K, V> {}
 
-export interface ManySortedListIndex<E, K, V> extends ManySortedIndex<E, K, V> {}
+export interface ManySortedListIndex<E, K, V>
+  extends ManySortedIndex<E, K, V> {}
 
 export interface ManyBTreeIndex<E, K, V> extends ManySortedIndex<E, K, V> {}
