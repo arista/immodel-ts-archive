@@ -76,7 +76,7 @@ export abstract class SourceFile {
   }
 
   get IRTImport() {
-    return this.importAllFromExternal("@lib/runtime/index", "IRT")
+    return this.importAllFromExternal("immodel-ts-runtime", "IRT")
   }
 
   generateType(type: IM.Type): string {
