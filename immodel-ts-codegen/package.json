@@ -36,7 +36,7 @@
     "lint": "npx eslint src/**/*.{js,ts,tsx}",
     "start": "concurrently npm:test-watch npm:tsc-watch npm:build-watch npm:peg-watch",
     "peg-watch": "npx npm-watch peg",
-    "peg": "mkdir -p build; npx pegjs --format commonjs -o build/ModelFileParser.js src/lib/ModelFileGrammar.peg"
+    "peg": "mkdir -p build; npx pegjs --format commonjs -o build/ModelFileParser.js src/lib/ModelFileGrammar.peg; cp src/lib/ModelFileParser.d.ts build/"
   },
   "watch": {
     "watch_run_modeldef_pegjs": {
