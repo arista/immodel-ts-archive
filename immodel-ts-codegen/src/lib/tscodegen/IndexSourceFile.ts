@@ -12,7 +12,9 @@ export class IndexSourceFile extends SourceFile {
     this.p(
       `export {createModel} from "${this.toImportName(Filenames.modelImpl)}.js"`
     )
-    this.p(`export type {Model} from "${this.toImportName(Filenames.model)}.js"`)
+    this.p(
+      `export type {Model} from "${this.toImportName(Filenames.model)}.js"`
+    )
     this.p(
       `export type {ModelConfig} from "${this.toImportName(
         Filenames.modelConfig
