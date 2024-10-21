@@ -82,22 +82,22 @@ export class SourceFileImports {
         const rname = externalImport.source
         if (externalImport.externalAllImport != null) {
           const im = externalImport.externalAllImport
-          cg.println(`import * as ${im.importedName} from "${rname}"`)
+          cg.println(`import * as ${im.importedName} from "${rname}.js"`)
           hasImport = true
         }
         if (externalImport.externalImports.length == 1) {
           const im = externalImport.externalImports[0]
           if (im.exportedName === im.importedName) {
-            cg.println(`import {${im.exportedName}} from "${rname}"`)
+            cg.println(`import {${im.exportedName}} from "${rname}.js"`)
             hasImport = true
           } else {
             cg.println(
-              `import {${im.exportedName} as ${im.importedName}} from "${rname}"`
+              `import {${im.exportedName} as ${im.importedName}} from "${rname}.js"`
             )
             hasImport = true
           }
         } else if (externalImport.externalImports.length > 1) {
-          cg.block(`import {`, `} from "${rname}"`, () => {
+          cg.block(`import {`, `} from "${rname}.js"`, () => {
             for (let i = 0; i < externalImport.externalImports.length; i++) {
               const comma =
                 i == externalImport.externalImports.length - 1 ? "" : ","
@@ -129,22 +129,22 @@ export class SourceFileImports {
         )
         if (fileImport.fileAllImport != null) {
           const im = fileImport.fileAllImport
-          cg.println(`import * as ${im.importedName} from "${rname}"`)
+          cg.println(`import * as ${im.importedName} from "${rname}.js"`)
           hasImport = true
         }
         if (fileImport.fileImports.length == 1) {
           const im = fileImport.fileImports[0]
           if (im.exportedName === im.importedName) {
-            cg.println(`import {${im.exportedName}} from "${rname}"`)
+            cg.println(`import {${im.exportedName}} from "${rname}.js"`)
             hasImport = true
           } else {
             cg.println(
-              `import {${im.exportedName} as ${im.importedName}} from "${rname}"`
+              `import {${im.exportedName} as ${im.importedName}} from "${rname}.js"`
             )
             hasImport = true
           }
         } else if (fileImport.fileImports.length > 1) {
-          cg.block(`import {`, `} from "${rname}"`, () => {
+          cg.block(`import {`, `} from "${rname}.js"`, () => {
             for (let i = 0; i < fileImport.fileImports.length; i++) {
               const comma = i == fileImport.fileImports.length - 1 ? "" : ","
               const im = fileImport.fileImports[i]

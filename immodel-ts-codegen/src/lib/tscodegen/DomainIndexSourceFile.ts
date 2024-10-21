@@ -21,17 +21,17 @@ export class DomainIndexSourceFile extends SourceFile {
     this.p(
       `export type {${entity.name}} from "${this.toImportName(
         Filenames.entity(entity)
-      )}"`
+      )}.js"`
     )
     this.p(
       `export type {${entity.name}ConstructProps} from "${this.toImportName(
         Filenames.entity(entity)
-      )}"`
+      )}.js"`
     )
     this.p(
       `export type {${entity.name}Entities} from "${this.toImportName(
         Filenames.entities(entity)
-      )}"`
+      )}.js"`
     )
   }
 
@@ -39,7 +39,7 @@ export class DomainIndexSourceFile extends SourceFile {
     this.p(
       `export * as ${domain.name} from "${this.toImportName(
         Filenames.domainIndex(domain)
-      )}"`
+      )}.js"`
     )
   }
 }

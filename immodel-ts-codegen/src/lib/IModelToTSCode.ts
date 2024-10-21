@@ -21,7 +21,7 @@ export class IModelToTSCode {
 
     files.write({
       rootPath: this.outputDirectory,
-      log: true,
+      log: false,
       dryRun: false,
     })
   }
