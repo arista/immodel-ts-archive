@@ -66,12 +66,7 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generateConstructorProperty(property: IM.Property) {
-    if (property.auto) {
-      this.p(`// Auto property`)
-    }
-    const valueSource = property.auto
-      ? `__model.config.entities.${this.entity.fullName}.auto.${property.name}(props)`
-      : `props.${property.name}`
+    const valueSource = this.generateConstructorValueSource(property)
     switch (property.requirement) {
       case "nonNull":
         this.p(`this._${property.name} = ${valueSource}`)
@@ -83,6 +78,23 @@ export class EntityImplSourceFile extends SourceFile {
       default:
         const unexpected: never = property.requirement
         throw new Error(`Unexpected property.requirement`)
+    }
+  }
+
+  generateConstructorValueSource(property: IM.Property) {
+    if (property.auto == null) {
+      return `props.${property.name}`
+    } else {
+      switch (property.auto) {
+        case "auto":
+          return `__model.config.entities.${this.entity.fullName}.auto.${property.name}(props)`
+        case "auto-increment":
+          return `__model.generateAutoIncrement()`
+        case "auto-uuid":
+          return `__model.generateAutoUuid()`
+        case "auto-shortuuid":
+          return `__model.generateAutoShortuuid()`
+      }
     }
   }
 

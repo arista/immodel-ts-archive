@@ -361,6 +361,16 @@ export class ASTToIModel {
         `A property specified with "!" must also be "mut", for example: "mut {propertyName}!: {propertyType}"`
       )
     }
+    if (auto === "auto-increment" && !type.isNumber) {
+      throw new Error(
+        `A property specified with "auto-increment" must be a numeric type`
+      )
+    }
+    if ((auto === "auto-uuid" || auto === "auto-shortuuid") && !type.isString) {
+      throw new Error(
+        `A property specified with "auto-uuid" or "auto-shortuuid" must be a string`
+      )
+    }
     const property = new IM.Property(
       src.name,
       fullName,
@@ -491,7 +501,7 @@ export class ASTToIModel {
   toPropertyOptions(src: Array<AST.PropertyOption> | null) {
     let computed = false
     let computedSpecified = false
-    let auto = false
+    let auto: IM.AutoType | null = null
     let autoSpecified = false
 
     if (src != null) {
@@ -506,9 +516,38 @@ export class ASTToIModel {
             break
           case "auto":
             if (autoSpecified) {
-              throw new Error(`"auto" is specified multiple times`)
+              throw new Error(
+                `"auto" or "auto-xxx" is specified multiple times`
+              )
             }
-            auto = true
+            auto = "auto"
+            autoSpecified = true
+            break
+          case "auto-increment":
+            if (autoSpecified) {
+              throw new Error(
+                `"auto" or "auto-xxx" is specified multiple times`
+              )
+            }
+            auto = "auto-increment"
+            autoSpecified = true
+            break
+          case "auto-uuid":
+            if (autoSpecified) {
+              throw new Error(
+                `"auto" or "auto-xxx" is specified multiple times`
+              )
+            }
+            auto = "auto-uuid"
+            autoSpecified = true
+            break
+          case "auto-shortuuid":
+            if (autoSpecified) {
+              throw new Error(
+                `"auto" or "auto-xxx" is specified multiple times`
+              )
+            }
+            auto = "auto-shortuuid"
             autoSpecified = true
             break
           default:

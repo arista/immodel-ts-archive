@@ -113,7 +113,7 @@ export class Entity {
 
   get hasAutoProperties() {
     for (const property of this.declaredProperties) {
-      if (property.auto) {
+      if (property.auto === "auto") {
         return true
       }
     }
@@ -136,7 +136,7 @@ export class Property {
     public mutable: boolean,
     public requirement: PropertyRequirement,
     public computed: boolean,
-    public auto: boolean
+    public auto: AutoType | null
   ) {}
 
   // Returns the set of indexes affected by the given property, but
@@ -162,9 +162,15 @@ export class Property {
   }
 
   get requiresConfiguration() {
-    return this.computed || this.auto
+    return this.computed || this.auto === "auto"
   }
 }
+
+export type AutoType =
+  | "auto"
+  | "auto-increment"
+  | "auto-uuid"
+  | "auto-shortuuid"
 
 export type PropertyRequirement = "nonNull" | "nullable" | "nonNullAssertion"
 
@@ -453,11 +459,22 @@ export type RelationshipType =
   | "owns-one"
   | "belongs-to"
 
-export class Type {}
+export abstract class Type {
+  abstract get isNumber(): boolean
+  abstract get isString(): boolean
+}
 
 export class PrimitiveType extends Type {
   constructor(public typeName: PrimitiveTypeName) {
     super()
+  }
+
+  get isNumber(): boolean {
+    return this.typeName === "number" || this.typeName === "integer"
+  }
+
+  get isString(): boolean {
+    return this.typeName === "string"
   }
 }
 

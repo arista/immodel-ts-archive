@@ -20,14 +20,14 @@ export class ModelImplSourceFile extends SourceFile {
     )
 
     this.b(
-      `export class ModelImpl extends ${irt}.ModelBase implements ${modelName} {`,
+      `export class ModelImpl extends ${irt}.ModelBase<${modelConfigName}> implements ${modelName} {`,
       `}`,
       () => {
         this.p(`entities: ${modelEntitiesImplName}`)
         this.p(`dependencyTracker = new ${irt}.DependencyTracker()`)
         this.p()
-        this.b(`constructor(public config: ${modelConfigName}) {`, `}`, () => {
-          this.p(`super()`)
+        this.b(`constructor(config: ${modelConfigName}) {`, `}`, () => {
+          this.p(`super(config)`)
           this.p(`this.entities = new ${modelEntitiesImplName}(this)`)
         })
       }

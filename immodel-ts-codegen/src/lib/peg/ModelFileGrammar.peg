@@ -66,7 +66,7 @@ PropertyOptionsList = first:PropertyOption rest:PropertyOptionSpaced*
 PropertyOptionSpaced = "," Space? option:PropertyOption
   { return option }
 
-PropertyOption = "computed" / "auto"
+PropertyOption = "computed" / "auto-increment" / "auto-uuid" / "auto-shortuuid" / "auto"
 
 
 Index =  indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? filter:IndexFilter? Space? subindexes:SubIndexes?

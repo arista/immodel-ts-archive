@@ -8,22 +8,27 @@ export class ModelConfigSourceFile extends SourceFile {
   }
 
   doGenerate() {
-    this.b(`export interface ModelConfig {`, `}`, () => {
-      if (this.model.topLevelDomain.requiresConfiguration) {
-        this.b(`entities: {`, `}`, () => {
-          for (const domain of this.model.topLevelDomain.domains) {
-            if (domain.requiresConfiguration) {
-              this.generateDomainConfiguration(domain)
+    const irt = this.IRTImport
+    this.b(
+      `export interface ModelConfig extends ${irt}.ModelConfigBase {`,
+      `}`,
+      () => {
+        if (this.model.topLevelDomain.requiresConfiguration) {
+          this.b(`entities: {`, `}`, () => {
+            for (const domain of this.model.topLevelDomain.domains) {
+              if (domain.requiresConfiguration) {
+                this.generateDomainConfiguration(domain)
+              }
             }
-          }
-          for (const entity of this.model.topLevelDomain.entities) {
-            if (entity.requiresConfiguration) {
-              this.generateEntityConfiguration(entity)
+            for (const entity of this.model.topLevelDomain.entities) {
+              if (entity.requiresConfiguration) {
+                this.generateEntityConfiguration(entity)
+              }
             }
-          }
-        })
+          })
+        }
       }
-    })
+    )
   }
 
   generateEntityConfiguration(entity: IM.Entity) {
@@ -40,7 +45,7 @@ export class ModelConfigSourceFile extends SourceFile {
       if (entity.hasAutoProperties) {
         this.b(`auto: {`, `}`, () => {
           for (const property of entity.declaredProperties) {
-            if (property.auto) {
+            if (property.auto === "auto") {
               this.generateAutoProperty(entity, property)
             }
           }

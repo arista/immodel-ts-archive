@@ -38,7 +38,12 @@ export interface EntityProperty {
 
 export type PropertyRequirement = "nullable" | "nonNullAssertion"
 
-export type PropertyOption = "computed" | "auto"
+export type PropertyOption =
+  | "computed"
+  | "auto"
+  | "auto-increment"
+  | "auto-uuid"
+  | "auto-shortuuid"
 
 export type PropertyPreOption = "mut"
 
