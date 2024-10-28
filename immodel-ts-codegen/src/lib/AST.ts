@@ -44,6 +44,7 @@ export type PropertyOption =
   | "auto-increment"
   | "auto-uuid"
   | "auto-shortuuid"
+  | "auto-date"
 
 export type PropertyPreOption = "mut"
 
@@ -86,7 +87,12 @@ export interface PrimitiveType {
   typeName: PrimitiveTypeName
 }
 
-export type PrimitiveTypeName = "number" | "integer" | "boolean" | "string"
+export type PrimitiveTypeName =
+  | "number"
+  | "integer"
+  | "boolean"
+  | "string"
+  | "Date"
 
 export type Name = UnqualifiedName | QualifiedName
 

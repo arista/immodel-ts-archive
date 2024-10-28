@@ -694,6 +694,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
           return "compareBooleans"
         case "string":
           return "compareStrings"
+        case "Date":
+          return "compareDates"
         default:
           const unexpected: never = type.typeName
           throw new Error(`Unexpected type`)

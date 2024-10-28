@@ -90,6 +90,8 @@ export abstract class SourceFile {
           return "boolean"
         case "string":
           return "string"
+        case "Date":
+          return "Date"
         default:
           const unexpected: never = type.typeName
           throw new Error(`Unexpected type`)

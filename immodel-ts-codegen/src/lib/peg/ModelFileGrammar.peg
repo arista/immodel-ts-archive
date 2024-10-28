@@ -54,7 +54,6 @@ PropertyPreOptionsList = first:PropertyPreOption rest:PropertyPreOptionSpaced*
 PropertyPreOptionSpaced = Space option:PropertyPreOption
   { return option }
 
-// FIXME - not yet implemented
 PropertyPreOption = "mut"
 
 PropertyOptions = "(" Space? options:PropertyOptionsList? Space? ")"
@@ -66,7 +65,7 @@ PropertyOptionsList = first:PropertyOption rest:PropertyOptionSpaced*
 PropertyOptionSpaced = "," Space? option:PropertyOption
   { return option }
 
-PropertyOption = "computed" / "auto-increment" / "auto-uuid" / "auto-shortuuid" / "auto"
+PropertyOption = "computed" / "auto-increment" / "auto-uuid" / "auto-shortuuid" / "auto-date" / "auto"
 
 
 Index =  indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? filter:IndexFilter? Space? subindexes:SubIndexes?
@@ -182,7 +181,7 @@ Type = PrimitiveType
 PrimitiveType = typeName: PrimitiveTypeName
   { return { type: "PrimitiveType", typeName } }
 
-PrimitiveTypeName = "number" / "integer" / "boolean" / "string"
+PrimitiveTypeName = "number" / "integer" / "boolean" / "string" / "Date"
 
 
 

@@ -444,6 +444,8 @@ export class ASTToIModel {
             return new IM.PrimitiveType("string")
           case "boolean":
             return new IM.PrimitiveType("boolean")
+          case "Date":
+            return new IM.PrimitiveType("Date")
           default:
             const unexpected: never = src.typeName
             throw new Error(`Unexpected Type.typeName`)
@@ -548,6 +550,15 @@ export class ASTToIModel {
               )
             }
             auto = "auto-shortuuid"
+            autoSpecified = true
+            break
+          case "auto-date":
+            if (autoSpecified) {
+              throw new Error(
+                `"auto" or "auto-xxx" is specified multiple times`
+              )
+            }
+            auto = "auto-date"
             autoSpecified = true
             break
           default:

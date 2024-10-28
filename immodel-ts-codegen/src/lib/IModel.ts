@@ -171,6 +171,7 @@ export type AutoType =
   | "auto-increment"
   | "auto-uuid"
   | "auto-shortuuid"
+  | "auto-date"
 
 export type PropertyRequirement = "nonNull" | "nullable" | "nonNullAssertion"
 
@@ -462,6 +463,7 @@ export type RelationshipType =
 export abstract class Type {
   abstract get isNumber(): boolean
   abstract get isString(): boolean
+  abstract get isDate(): boolean
 }
 
 export class PrimitiveType extends Type {
@@ -476,6 +478,15 @@ export class PrimitiveType extends Type {
   get isString(): boolean {
     return this.typeName === "string"
   }
+
+  get isDate(): boolean {
+    return this.typeName === "Date"
+  }
 }
 
-export type PrimitiveTypeName = "number" | "integer" | "boolean" | "string"
+export type PrimitiveTypeName =
+  | "number"
+  | "integer"
+  | "boolean"
+  | "string"
+  | "Date"

@@ -81,7 +81,7 @@ export class EntityImplSourceFile extends SourceFile {
     }
   }
 
-  generateConstructorValueSource(property: IM.Property) {
+  generateConstructorValueSource(property: IM.Property): string {
     if (property.auto == null) {
       return `props.${property.name}`
     } else {
@@ -94,6 +94,8 @@ export class EntityImplSourceFile extends SourceFile {
           return `__model.generateAutoUuid()`
         case "auto-shortuuid":
           return `__model.generateAutoShortuuid()`
+        case "auto-date":
+          return `__model.generateAutoDate()`
       }
     }
   }
