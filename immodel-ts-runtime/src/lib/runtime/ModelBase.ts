@@ -2,15 +2,18 @@ import {DependencyTracker} from "./DependencyTracker"
 import {ValueConsumer} from "./ValueConsumer"
 import {Transaction} from "./Transaction"
 import {PostTransactionStep} from "./Transaction"
+import {ModelConfigBase} from "./ModelConfigBase"
 import {assertNonNull} from "./assertNonNull"
 import {IndexImplContext} from "./indexes"
+import short from "short-uuid"
 
-export class ModelBase {
+export class ModelBase<C extends ModelConfigBase> {
   dependencyTracker = new DependencyTracker()
   currentTransaction: Transaction | null = null
   indexImplContext: IndexImplContext
+  idCounter = 1
 
-  constructor() {
+  constructor(public config:C) {
     this.indexImplContext = {
       dependencyTracker: this.dependencyTracker,
     }
@@ -60,5 +63,32 @@ export class ModelBase {
       )
     }
     this.currentTransaction.addPostTransactionStep(step)
+  }
+
+  generateAutoIncrement(): number {
+    if (this.config.generateAutoIncrement != null) {
+      return this.config.generateAutoIncrement()
+    }
+    else {
+      return this.idCounter++
+    }
+  }
+
+  generateAutoUuid(): string {
+    if (this.config.generateAutoUuid != null) {
+      return this.config.generateAutoUuid()
+    }
+    else {
+      return short.uuid()
+    }
+  }
+
+  generateAutoShortuuid(): string {
+    if (this.config.generateAutoShortuuid != null) {
+      return this.config.generateAutoShortuuid()
+    }
+    else {
+      return short.generate()
+    }
   }
 }

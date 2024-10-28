@@ -6,7 +6,7 @@ import {assertNonNull} from "./assertNonNull"
 export class EntityBase {
   __removed = false
 
-  constructor(public __modelBase: ModelBase) {}
+  constructor(public __modelBase: ModelBase<any>) {}
 
   __checkRemoved() {
     if (this.__removed) {

@@ -1,4 +1,5 @@
 export {ModelBase} from "./ModelBase"
+export type {ModelConfigBase} from "./ModelConfigBase"
 export {DependencyTracker} from "./DependencyTracker"
 export {ValueSupplier} from "./ValueSupplier"
 export {ValueConsumer} from "./ValueConsumer"
