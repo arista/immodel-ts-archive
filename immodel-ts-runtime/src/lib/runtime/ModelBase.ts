@@ -13,7 +13,7 @@ export class ModelBase<C extends ModelConfigBase> {
   indexImplContext: IndexImplContext
   idCounter = 1
 
-  constructor(public config:C) {
+  constructor(public config: C) {
     this.indexImplContext = {
       dependencyTracker: this.dependencyTracker,
     }
@@ -68,8 +68,7 @@ export class ModelBase<C extends ModelConfigBase> {
   generateAutoIncrement(): number {
     if (this.config.generateAutoIncrement != null) {
       return this.config.generateAutoIncrement()
-    }
-    else {
+    } else {
       return this.idCounter++
     }
   }
@@ -77,8 +76,7 @@ export class ModelBase<C extends ModelConfigBase> {
   generateAutoUuid(): string {
     if (this.config.generateAutoUuid != null) {
       return this.config.generateAutoUuid()
-    }
-    else {
+    } else {
       return short.uuid()
     }
   }
@@ -86,8 +84,7 @@ export class ModelBase<C extends ModelConfigBase> {
   generateAutoShortuuid(): string {
     if (this.config.generateAutoShortuuid != null) {
       return this.config.generateAutoShortuuid()
-    }
-    else {
+    } else {
       return short.generate()
     }
   }

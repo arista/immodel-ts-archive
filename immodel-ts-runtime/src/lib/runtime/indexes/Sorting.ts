@@ -306,6 +306,34 @@ export function compareStringsNullLast(
     : compareStrings(v1, v2)
 }
 
+export function compareDates(v1: Date, v2: Date) {
+  if (v1 < v2) {
+    return SortKeyOrdering.KEY1_BEFORE_KEY2
+  } else if (v1 > v2) {
+    return SortKeyOrdering.KEY1_AFTER_KEY2
+  } else {
+    return SortKeyOrdering.KEY1_EQUALS_KEY2
+  }
+}
+
+export function compareDatesNullFirst(
+  v1: Date | null | undefined,
+  v2: Date | null | undefined
+) {
+  return v1 == null || v2 == null
+    ? compareNullFirst(v1 == null, v2 == null)
+    : compareDates(v1, v2)
+}
+
+export function compareDatesNullLast(
+  v1: Date | null | undefined,
+  v2: Date | null | undefined
+) {
+  return v1 == null || v2 == null
+    ? compareNullLast(v1 == null, v2 == null)
+    : compareDates(v1, v2)
+}
+
 export function compareBooleans(v1: boolean, v2: boolean) {
   if (!v1 && v2) {
     return SortKeyOrdering.KEY1_BEFORE_KEY2
@@ -334,50 +362,51 @@ export function compareBooleansNullLast(
     : compareBooleans(v1, v2)
 }
 
+function toValueTypeStr(v: any): string {
+  if (v === null || v === undefined) {
+    return "null"
+  } else if (Array.isArray(v)) {
+    return "array"
+  } else if (v instanceof Date) {
+    return "Date"
+  } else {
+    return typeof v
+  }
+}
+
+function isComparableTypeStr(type: string): boolean {
+  return (
+    type == "array" ||
+    type == "boolean" ||
+    type == "number" ||
+    type == "string" ||
+    type == "Date" ||
+    type == "null"
+  )
+}
+
+function checkComparableTypeStr(type: string) {
+  if (!isComparableTypeStr(type)) {
+    throw new Error(
+      `Unable to compare value of type "${type}" - only arrays, booleans, numbers, strings, Dates, null, and undefined may be compared`
+    )
+  }
+}
+
 // Convenience function for comparing any two values, with some
 // opinionated choices for rules:
 //
-// * only values of type array, boolean, number, string, null, undefined may be sorted
+// * only values of type array, boolean, number, string, Date, null, undefined may be sorted
 // * values of the same type are compared as normal
 // * null and undfined are considered equivalent, and are sorted after all other values
 // * arrays are compared element by element
 // * values of different types are ordered as array, boolean, number, string, null/undefined
 export function compareValues(v1: any, v2: any): SortKeyOrdering {
-  const t1 =
-    v1 === null || v1 === undefined
-      ? "null"
-      : Array.isArray(v1)
-      ? "array"
-      : typeof v1
-  const t2 =
-    v2 === null || v2 === undefined
-      ? "null"
-      : Array.isArray(v2)
-      ? "array"
-      : typeof v2
+  const t1 = toValueTypeStr(v1)
+  const t2 = toValueTypeStr(v2)
+  checkComparableTypeStr(t1)
+  checkComparableTypeStr(t2)
 
-  if (
-    t1 !== "array" &&
-    t1 !== "boolean" &&
-    t1 !== "number" &&
-    t1 !== "string" &&
-    t1 !== "null"
-  ) {
-    throw new Error(
-      `Unable to compare value of type "${t1}" - only arrays, booleans, numbers, strings, null, and undefined may be compared`
-    )
-  }
-  if (
-    t2 !== "array" &&
-    t2 !== "boolean" &&
-    t2 !== "number" &&
-    t2 !== "string" &&
-    t2 !== "null"
-  ) {
-    throw new Error(
-      `Unable to compare value of type "${t2}" - only arrays, booleans, numbers, strings, null, and undefined may be compared`
-    )
-  }
   if (t1 !== t2) {
     if (t1 === "null") {
       return SortKeyOrdering.KEY1_AFTER_KEY2

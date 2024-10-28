@@ -1,6 +1,6 @@
 export interface ModelConfigBase {
   // Specify these to override property auto-generation behavior
-  generateAutoIncrement?: ()=>number
-  generateAutoUuid?: ()=>string
-  generateAutoShortuuid?: ()=>string
+  generateAutoIncrement?: () => number
+  generateAutoUuid?: () => string
+  generateAutoShortuuid?: () => string
 }
