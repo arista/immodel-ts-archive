@@ -88,4 +88,12 @@ export class ModelBase<C extends ModelConfigBase> {
       return short.generate()
     }
   }
+
+  generateAutoDate(): Date {
+    if (this.config.generateAutoDate != null) {
+      return this.config.generateAutoDate()
+    } else {
+      return new Date()
+    }
+  }
 }

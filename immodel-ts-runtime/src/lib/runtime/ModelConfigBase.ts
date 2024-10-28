@@ -3,4 +3,5 @@ export interface ModelConfigBase {
   generateAutoIncrement?: () => number
   generateAutoUuid?: () => string
   generateAutoShortuuid?: () => string
+  generateAutoDate?: () => Date
 }
