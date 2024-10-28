@@ -355,7 +355,7 @@ export class ASTToIModel {
     const type = this.toPropertyType(src.propertyType)
     const requirement = this.toPropertyRequirement(src.requirement)
     const {mutable} = this.toPropertyPreOptions(src.preOptions)
-    const {computed} = this.toPropertyOptions(src.options)
+    const {computed, auto} = this.toPropertyOptions(src.options)
     if (requirement === "nonNullAssertion" && !mutable) {
       throw new Error(
         `A property specified with "!" must also be "mut", for example: "mut {propertyName}!: {propertyType}"`
@@ -368,7 +368,8 @@ export class ASTToIModel {
       type,
       mutable,
       requirement,
-      computed
+      computed,
+      auto
     )
     this.addEntityItem(property, entity)
   }
@@ -490,6 +491,8 @@ export class ASTToIModel {
   toPropertyOptions(src: Array<AST.PropertyOption> | null) {
     let computed = false
     let computedSpecified = false
+    let auto = false
+    let autoSpecified = false
 
     if (src != null) {
       for (const option of src) {
@@ -501,6 +504,13 @@ export class ASTToIModel {
             computed = true
             computedSpecified = true
             break
+          case "auto":
+            if (autoSpecified) {
+              throw new Error(`"auto" is specified multiple times`)
+            }
+            auto = true
+            autoSpecified = true
+            break
           default:
             const unexpected: never = option
             throw new Error(`Unexpected option`)
@@ -508,7 +518,11 @@ export class ASTToIModel {
       }
     }
 
-    return {computed}
+    if (computedSpecified && autoSpecified) {
+      throw new Error(`"auto" and "computed" may not both be specified`)
+    }
+
+    return {computed, auto}
   }
 
   addEntitiesIndexes() {

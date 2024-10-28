@@ -82,17 +82,17 @@ export class SourceFileImports {
         const rname = externalImport.source
         if (externalImport.externalAllImport != null) {
           const im = externalImport.externalAllImport
-          cg.println(`import * as ${im.importedName} from "${rname}.js"`)
+          cg.println(`import * as ${im.importedName} from "${rname}"`)
           hasImport = true
         }
         if (externalImport.externalImports.length == 1) {
           const im = externalImport.externalImports[0]
           if (im.exportedName === im.importedName) {
-            cg.println(`import {${im.exportedName}} from "${rname}.js"`)
+            cg.println(`import {${im.exportedName}} from "${rname}"`)
             hasImport = true
           } else {
             cg.println(
-              `import {${im.exportedName} as ${im.importedName}} from "${rname}.js"`
+              `import {${im.exportedName} as ${im.importedName}} from "${rname}"`
             )
             hasImport = true
           }

@@ -38,7 +38,7 @@ export interface EntityProperty {
 
 export type PropertyRequirement = "nullable" | "nonNullAssertion"
 
-export type PropertyOption = "computed"
+export type PropertyOption = "computed" | "auto"
 
 export type PropertyPreOption = "mut"
 

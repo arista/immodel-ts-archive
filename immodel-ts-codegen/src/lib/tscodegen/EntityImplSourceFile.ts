@@ -66,15 +66,19 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generateConstructorProperty(property: IM.Property) {
+    if (property.auto) {
+      this.p(`// Auto property`)
+    }
+    const valueSource = property.auto
+      ? `__model.config.entities.${this.entity.fullName}.auto.${property.name}(props)`
+      : `props.${property.name}`
     switch (property.requirement) {
       case "nonNull":
-        this.p(`this._${property.name} = props.${property.name}`)
+        this.p(`this._${property.name} = ${valueSource}`)
         break
       case "nullable":
       case "nonNullAssertion":
-        this.p(
-          `this._${property.name} = (props.${property.name} != null) ? props.${property.name} : null`
-        )
+        this.p(`this._${property.name} = (${valueSource}) ?? null`)
         break
       default:
         const unexpected: never = property.requirement

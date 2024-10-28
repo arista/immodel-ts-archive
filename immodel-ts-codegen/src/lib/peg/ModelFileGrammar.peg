@@ -66,8 +66,7 @@ PropertyOptionsList = first:PropertyOption rest:PropertyOptionSpaced*
 PropertyOptionSpaced = "," Space? option:PropertyOption
   { return option }
 
-// FIXME - not yet implemented
-PropertyOption = "computed"
+PropertyOption = "computed" / "auto"
 
 
 Index =  indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? filter:IndexFilter? Space? subindexes:SubIndexes?

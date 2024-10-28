@@ -110,6 +110,15 @@ export class Entity {
     }
     return false
   }
+
+  get hasAutoProperties() {
+    for (const property of this.declaredProperties) {
+      if (property.auto) {
+        return true
+      }
+    }
+    return false
+  }
 }
 
 export type EntityItem = Property | EntityIndex | Relationship
@@ -126,7 +135,8 @@ export class Property {
     public type: Type,
     public mutable: boolean,
     public requirement: PropertyRequirement,
-    public computed: boolean
+    public computed: boolean,
+    public auto: boolean
   ) {}
 
   // Returns the set of indexes affected by the given property, but
@@ -152,7 +162,7 @@ export class Property {
   }
 
   get requiresConfiguration() {
-    return this.computed
+    return this.computed || this.auto
   }
 }
 

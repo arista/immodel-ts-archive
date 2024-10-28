@@ -40,7 +40,8 @@ export class EntitySourceFile extends SourceFile {
           if (!property.computed) {
             const requirement =
               property.requirement == "nullable" ||
-              property.requirement == "nonNullAssertion"
+              property.requirement == "nonNullAssertion" ||
+              property.auto
                 ? "?"
                 : ""
             const nullableClause =

@@ -37,6 +37,15 @@ export class ModelConfigSourceFile extends SourceFile {
           }
         })
       }
+      if (entity.hasAutoProperties) {
+        this.b(`auto: {`, `}`, () => {
+          for (const property of entity.declaredProperties) {
+            if (property.auto) {
+              this.generateAutoProperty(entity, property)
+            }
+          }
+        })
+      }
     })
   }
 
@@ -44,6 +53,13 @@ export class ModelConfigSourceFile extends SourceFile {
     const entityName = this.importFrom(Filenames.entity(entity), entity.name)
     const typeStr = this.generateType(property.type)
     this.p(`${property.name}: (entity: ${entityName}) => ${typeStr}`)
+  }
+
+  generateAutoProperty(entity: IM.Entity, property: IM.Property) {
+    const argType = `${entity.name}ConstructProps`
+    const argTypeName = this.importFrom(Filenames.entity(entity), argType)
+    const typeStr = this.generateType(property.type)
+    this.p(`${property.name}: (entity: ${argTypeName}) => ${typeStr}`)
   }
 
   generateDomainConfiguration(src: IM.NamedDomain) {
