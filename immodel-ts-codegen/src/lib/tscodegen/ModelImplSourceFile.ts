@@ -4,7 +4,7 @@ import * as IM from "../IModel.js"
 
 export class ModelImplSourceFile extends SourceFile {
   constructor(public model: IM.Model) {
-    super("ModelImplSourceFile.ts", Filenames.modelImpl)
+    super("ModelImplSourceFile.ts", Filenames.modelImpl, model)
   }
 
   doGenerate() {

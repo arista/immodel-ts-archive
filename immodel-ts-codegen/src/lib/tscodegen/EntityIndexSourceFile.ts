@@ -5,8 +5,16 @@ import * as IM from "../IModel.js"
 export class EntityIndexSourceFile extends SourceFile {
   entityName: string
 
-  constructor(public entity: IM.Entity, public namedIndex: IM.NamedIndex) {
-    super("EntityIndexSourceFile.ts", Filenames.entityIndex(entity, namedIndex))
+  constructor(
+    public entity: IM.Entity,
+    public namedIndex: IM.NamedIndex,
+    model: IM.Model
+  ) {
+    super(
+      "EntityIndexSourceFile.ts",
+      Filenames.entityIndex(entity, namedIndex),
+      model
+    )
     this.entityName = this.importFrom(
       Filenames.entity(entity),
       `${entity.name}`

@@ -5,8 +5,8 @@ import {Filenames} from "./Filenames.js"
 import * as IM from "../IModel.js"
 
 export class DomainImplSourceFile extends SourceFile {
-  constructor(public domain: IM.Domain) {
-    super("DomainImplSourceFile.ts", Filenames.domainImpl(domain))
+  constructor(public domain: IM.Domain, public model: IM.Model) {
+    super("DomainImplSourceFile.ts", Filenames.domainImpl(domain), model)
   }
 
   doGenerate() {

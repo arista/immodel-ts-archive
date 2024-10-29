@@ -9,7 +9,11 @@ export abstract class SourceFile {
   cg = Codegen()
   imports: SourceFileImports
 
-  constructor(public generatorFile: string, public filename: string) {
+  constructor(
+    public generatorFile: string,
+    public filename: string,
+    public model: IM.Model
+  ) {
     this.imports = new SourceFileImports(filename)
   }
 
@@ -95,8 +99,13 @@ export abstract class SourceFile {
           throw new Error(`Unexpected type`)
       }
     } else if (type instanceof IM.NamedType) {
-      const importedPrefix = this.importAllFrom(Filenames.imports, "IMPORTED")
-      return [importedPrefix, ...type.nameParts].join(".")
+      const first = type.first
+      if (this.model.importDeclarationsByName.has(first)) {
+        const importedPrefix = this.importAllFrom(Filenames.imports, "IMPORTED")
+        return [importedPrefix, ...type.nameParts].join(".")
+      } else {
+        return type.nameParts.join(".")
+      }
     } else {
       throw new Error(`Unexpected Type`)
     }

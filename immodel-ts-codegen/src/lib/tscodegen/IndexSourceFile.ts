@@ -5,7 +5,7 @@ import {Filenames} from "./Filenames.js"
 
 export class IndexSourceFile extends SourceFile {
   constructor(public model: IM.Model) {
-    super("IndexSourceFile.ts", Filenames.index)
+    super("IndexSourceFile.ts", Filenames.index, model)
   }
 
   doGenerate() {

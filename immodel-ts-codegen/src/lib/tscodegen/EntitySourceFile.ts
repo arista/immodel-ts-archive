@@ -3,8 +3,8 @@ import {Filenames} from "./Filenames.js"
 import * as IM from "../IModel.js"
 
 export class EntitySourceFile extends SourceFile {
-  constructor(public entity: IM.Entity) {
-    super("EntitySourceFile.ts", Filenames.entity(entity))
+  constructor(public entity: IM.Entity, model: IM.Model) {
+    super("EntitySourceFile.ts", Filenames.entity(entity), model)
   }
 
   doGenerate() {

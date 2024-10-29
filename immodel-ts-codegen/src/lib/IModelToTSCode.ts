@@ -39,25 +39,25 @@ export class IModelToTSCode {
     this.sourceFiles.push(new cg.ModelSourceFile(this.model))
     this.sourceFiles.push(new cg.ModelConfigSourceFile(this.model))
     for (const entity of this.model.entities) {
-      this.sourceFiles.push(new cg.EntitySourceFile(entity))
-      this.sourceFiles.push(new cg.EntitiesSourceFile(entity))
+      this.sourceFiles.push(new cg.EntitySourceFile(entity, this.model))
+      this.sourceFiles.push(new cg.EntitiesSourceFile(entity, this.model))
       this.createEntityIndexSourceFiles(entity)
     }
     for (const domain of this.model.domains) {
-      this.sourceFiles.push(new cg.DomainIndexSourceFile(domain))
-      this.sourceFiles.push(new cg.DomainSourceFile(domain))
+      this.sourceFiles.push(new cg.DomainIndexSourceFile(domain, this.model))
+      this.sourceFiles.push(new cg.DomainSourceFile(domain, this.model))
     }
   }
 
   createImplSourceFiles() {
     this.sourceFiles.push(new cg.ModelImplSourceFile(this.model))
     for (const entity of this.model.entities) {
-      this.sourceFiles.push(new cg.EntityImplSourceFile(entity))
-      this.sourceFiles.push(new cg.EntitiesImplSourceFile(entity))
+      this.sourceFiles.push(new cg.EntityImplSourceFile(entity, this.model))
+      this.sourceFiles.push(new cg.EntitiesImplSourceFile(entity, this.model))
       this.createEntityIndexImplSourceFiles(entity)
     }
     for (const domain of this.model.domains) {
-      this.sourceFiles.push(new cg.DomainImplSourceFile(domain))
+      this.sourceFiles.push(new cg.DomainImplSourceFile(domain, this.model))
     }
   }
 
@@ -68,7 +68,9 @@ export class IModelToTSCode {
   }
 
   createEntityIndexSourceFile(entity: IM.Entity, index: IM.NamedIndex) {
-    this.sourceFiles.push(new cg.EntityIndexSourceFile(entity, index))
+    this.sourceFiles.push(
+      new cg.EntityIndexSourceFile(entity, index, this.model)
+    )
     if (index.index instanceof IM.KeyedIndex) {
       for (const subindex of index.index.subindexes) {
         this.createEntityIndexSourceFile(entity, subindex)
@@ -83,7 +85,9 @@ export class IModelToTSCode {
   }
 
   createEntityIndexImplSourceFile(entity: IM.Entity, index: IM.NamedIndex) {
-    this.sourceFiles.push(new cg.EntityIndexImplSourceFile(entity, index))
+    this.sourceFiles.push(
+      new cg.EntityIndexImplSourceFile(entity, index, this.model)
+    )
     if (index.index instanceof IM.KeyedIndex) {
       for (const subindex of index.index.subindexes) {
         this.createEntityIndexImplSourceFile(entity, subindex)

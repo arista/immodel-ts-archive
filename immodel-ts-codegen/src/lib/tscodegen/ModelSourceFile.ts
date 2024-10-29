@@ -4,7 +4,7 @@ import {Filenames} from "./Filenames.js"
 
 export class ModelSourceFile extends SourceFile {
   constructor(public model: IM.Model) {
-    super("ModelSourceFile.ts", Filenames.model)
+    super("ModelSourceFile.ts", Filenames.model, model)
   }
 
   doGenerate() {
