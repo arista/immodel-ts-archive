@@ -61,6 +61,9 @@ export class ASTToIModel {
       case "Domain":
         this.addDomainDomain(src, this.model.topLevelDomain)
         break
+      case "Import":
+        this.addImportDeclaration(src, this.model)
+        break
       default:
         const unexpected: never = src
         throw new Error(`Unexpected ModelFileItem.type`)
@@ -1243,5 +1246,52 @@ export class ASTToIModel {
         const unexpected: never = src
         throw new Error(`Unexpected RelationshipType`)
     }
+  }
+
+  addImportDeclaration(src: AST.ImportDeclaration, model: IM.Model) {
+    const decl = this.createImportDeclaration(src)
+    this.model.importDeclarations.push(decl)
+    for (const name of decl.imported.importedNames()) {
+      if (this.model.importDeclarationsByName.has(name)) {
+        throw new Error(`Multiple import statements import name "${name}"`)
+      }
+      this.model.importDeclarationsByName.set(name, decl)
+    }
+  }
+
+  createImportDeclaration(src: AST.ImportDeclaration) {
+    return new IM.ImportDeclaration(
+      this.createImported(src.imported),
+      src.moduleName
+    )
+  }
+
+  createImported(src: AST.Imported): IM.Imported {
+    switch (src.type) {
+      case "DefaultImported":
+        return this.createDefaultImported(src)
+      case "AllImported":
+        return this.createAllImported(src)
+      case "NamedImporteds":
+        return this.createNamedImporteds(src)
+    }
+  }
+
+  createDefaultImported(src: AST.DefaultImported): IM.Imported {
+    return new IM.DefaultImported(src.name)
+  }
+
+  createAllImported(src: AST.AllImported): IM.Imported {
+    return new IM.AllImported(src.alias)
+  }
+
+  createNamedImporteds(src: AST.NamedImporteds): IM.Imported {
+    return new IM.NamedImporteds(
+      src.importeds.map((i) => this.createNamedImported(i))
+    )
+  }
+
+  createNamedImported(src: AST.NamedImported) {
+    return new IM.NamedImported(src.name, src.alias)
   }
 }

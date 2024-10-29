@@ -5,6 +5,10 @@ export class Filenames {
     return "index.ts"
   }
 
+  static get imports() {
+    return "imports.ts"
+  }
+
   // Types files
 
   static get model() {

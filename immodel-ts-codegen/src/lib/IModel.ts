@@ -5,13 +5,15 @@ export class Model {
   entities = new Array<Entity>()
   entitiesByFullName = new Map<string, Entity>()
   domains = new Array<Domain>()
+  importDeclarations: Array<ImportDeclaration> = []
+  importDeclarationsByName = new Map<string, ImportDeclaration>()
 
   constructor() {
     this.domains.push(this.topLevelDomain)
   }
 }
 
-export type ModelNamespaceItem = Domain | Entity
+export type ModelNamespaceItem = Domain | Entity | ImportDeclaration
 
 export class Domain {
   entities = new Array<Entity>()
@@ -459,6 +461,93 @@ export type RelationshipType =
   | "owns-many"
   | "owns-one"
   | "belongs-to"
+
+export class ImportDeclaration {
+  constructor(public imported: Imported, public moduleName: string) {}
+}
+
+export type ImportedType = "DefaultImported" | "AllImported" | "NamedImporteds"
+
+export abstract class Imported {
+  abstract importedNames(): IterableIterator<string>
+  abstract get importedType(): ImportedType
+
+  get asDefaultImported(): DefaultImported {
+    throw new Error(`Type mismatch - not a DefaultImported`)
+  }
+
+  get asAllImported(): AllImported {
+    throw new Error(`Type mismatch - not an AllImported`)
+  }
+
+  get asNamedImporteds(): NamedImporteds {
+    throw new Error(`Type mismatch - not a NamedImported`)
+  }
+}
+
+export class DefaultImported extends Imported {
+  constructor(public name: string) {
+    super()
+  }
+
+  *importedNames(): IterableIterator<string> {
+    yield this.name
+  }
+
+  get importedType(): ImportedType {
+    return "DefaultImported"
+  }
+
+  get asDefaultImported(): DefaultImported {
+    return this
+  }
+}
+
+export class AllImported extends Imported {
+  constructor(public alias: string) {
+    super()
+  }
+
+  *importedNames(): IterableIterator<string> {
+    yield this.alias
+  }
+
+  get importedType(): ImportedType {
+    return "AllImported"
+  }
+
+  get asAllImported(): AllImported {
+    return this
+  }
+}
+
+export class NamedImporteds extends Imported {
+  constructor(public importeds: Array<NamedImported>) {
+    super()
+  }
+
+  *importedNames(): IterableIterator<string> {
+    for (const imported of this.importeds) {
+      yield imported.importedName
+    }
+  }
+
+  get importedType(): ImportedType {
+    return "NamedImporteds"
+  }
+
+  get asNamedImporteds(): NamedImporteds {
+    return this
+  }
+}
+
+export class NamedImported {
+  constructor(public name: string, public alias: string | null) {}
+
+  get importedName() {
+    return this.alias ?? this.name
+  }
+}
 
 export abstract class Type {
   abstract get isNumber(): boolean

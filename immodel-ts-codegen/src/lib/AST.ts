@@ -8,7 +8,7 @@ export interface ModelFile {
   items: Array<ModelFileItem>
 }
 
-export type ModelFileItem = DomainItem
+export type ModelFileItem = DomainItem | ImportDeclaration
 
 export type DomainItem = Domain | Entity
 
@@ -171,4 +171,32 @@ export interface SingleRelationshipKey {
 export interface MultiRelationshipKey {
   type: "MultiRelationshipKey"
   names: Array<string>
+}
+
+export interface ImportDeclaration {
+  type: "Import"
+  imported: Imported
+  moduleName: string
+}
+
+export type Imported = DefaultImported | AllImported | NamedImporteds
+
+export interface DefaultImported {
+  type: "DefaultImported"
+  name: string
+}
+
+export interface AllImported {
+  type: "AllImported"
+  alias: string
+}
+
+export interface NamedImporteds {
+  type: "NamedImporteds"
+  importeds: Array<NamedImported>
+}
+
+export interface NamedImported {
+  name: string
+  alias: string | null
 }

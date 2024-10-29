@@ -32,6 +32,9 @@ export class IModelToTSCode {
   }
 
   createTypesSourceFiles() {
+    if (this.model.importDeclarations.length > 0) {
+      this.sourceFiles.push(new cg.ImportsSourceFile(this.model))
+    }
     this.sourceFiles.push(new cg.IndexSourceFile(this.model))
     this.sourceFiles.push(new cg.ModelSourceFile(this.model))
     this.sourceFiles.push(new cg.ModelConfigSourceFile(this.model))

@@ -33,10 +33,8 @@
   "scripts": {
     "clean": "rm -rf dist",
     "prettier": "npx prettier --write src/**/*.{ts,tsx,css,scss,html,json,js}",
-    "tsc": "npx tsc",
-    "tsc-watch": "npx tsc -w",
-    "build": "npx rollup -c rollup.config.mjs",
-    "build-watch": "npx rollup -w -c rollup.config.mjs",
+    "build": "npx tsc",
+    "build-watch": "npx tsc -w",
     "lint": "npx eslint src/**/*.{js,ts,tsx}",
     "start": "concurrently npm:test-watch npm:tsc-watch npm:build-watch npm:peg-watch",
     "peg": "mkdir -p build/dist/lib/peg; npx peggy --format es -o build/dist/lib/peg/ModelFileGrammar.js src/lib/peg/ModelFileGrammar.peg"

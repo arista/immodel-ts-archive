@@ -12,7 +12,7 @@ ModelFileItem = DomainItem
 ModelFileItemSpaced = item:ModelFileItem Space?
 { return item }
 
-DomainItem = Domain / Entity
+DomainItem = Domain / Entity / ImportDeclaration
 
 DomainItemSpaced = item:DomainItem Space?
 { return item }
@@ -66,6 +66,7 @@ PropertyOptionSpaced = "," Space? option:PropertyOption
   { return option }
 
 PropertyOption = "computed" / "auto-increment" / "auto-uuid" / "auto-shortuuid" / "auto-date" / "auto"
+
 
 
 Index =  indexType:IndexTypeName indexTypeOptions:IndexTypeOptions? Space properties:IndexProperties? Space? filter:IndexFilter? Space? subindexes:SubIndexes?
@@ -176,6 +177,31 @@ MultiRelationshipKeyRest = "," Space? name:Identifier
 
 
 
+ImportDeclaration = "import" imported:Imported "from" Space? moduleName:StringLiteral
+  { return { type: "Import", imported, moduleName } }
+
+Imported = DefaultImported / AllImported / NamedImporteds
+
+DefaultImported = Space name:Identifier Space
+  { return { type: "DefaultImported", name } }
+
+AllImported = Space? "*" Space? "as" Space alias:Identifier Space
+  { return { type: "AllImported", alias } }
+
+NamedImporteds = Space? "{" first:NamedImported Space? rest: NamedImportedRest* Space? "}" Space?
+  { return { type: "NamedImporteds", importeds: [first, ...rest] } }
+
+NamedImportedRest = "," Space? rest:NamedImported
+  { return rest }
+
+NamedImported = name:Identifier alias:NamedImportedAlias?
+  { return {name, alias} }
+
+NamedImportedAlias = Space "as" Space alias:Identifier
+  { return alias }
+
+
+
 Type = PrimitiveType
 
 PrimitiveType = typeName: PrimitiveTypeName
@@ -213,3 +239,108 @@ SingleLineComment = "//" [^\n]* "\n"
 // FIXME - not sure this is quite right
 
 BlockComment = "/*" ([^*] / "*" [^//])* "*/"
+
+
+StringLiteral = DoubleQuotedStringLiteral / SingleQuotedStringLiteral
+
+DoubleQuotedStringLiteral = "\"" chars:DoubleQuotedStringLiteralChar* "\""
+  { return chars.join("") }
+
+DoubleQuotedStringLiteralChar = StringChar / StringEscape / "\'"
+
+SingleQuotedStringLiteral = "\'" chars:SingleQuotedStringLiteralChar* "\'"
+  { return chars.join("") }
+
+SingleQuotedStringLiteralChar = StringChar / StringEscape / "\""
+
+StringChar = [^\"\'\\\n\r\t\v\b\f]
+
+StringEscape = StringEscape_bs / StringEscape_quote / StringEscape_dquote / StringEscape_n / StringEscape_r / StringEscape_t / StringEscape_v / StringEscape_b / StringEscape_f / StringEscape_0 / StringEscape_lineTerminator / StringEscape_hex / StringEscape_unicode / StringEscape_unicode_codepoint / StringEscape_other
+
+StringEscape_bs = "\\\\"
+  { return "\\" }
+
+StringEscape_quote = "\\\'"
+  { return "\'" }
+
+StringEscape_dquote = "\\\""
+  { return "\"" }
+
+StringEscape_n = "\\n"
+  { return "\n" }
+
+StringEscape_r = "\\r"
+  { return "\r" }
+
+StringEscape_t = "\\t"
+  { return "\t" }
+
+StringEscape_v = "\\v"
+  { return "\v" }
+
+StringEscape_b = "\\b"
+  { return "\b" }
+
+StringEscape_f = "\\f"
+  { return "\f" }
+
+StringEscape_0 = "\\0"
+  { return "\0" }
+
+StringEscape_lineTerminator = "\\" LineTerminator
+  { return "" }
+
+StringEscape_other = "\\" ch:.
+  { return ch }
+
+LineTerminator = CR LF / CR / LF
+
+CR = "\r"
+
+LF = "\n"
+
+StringEscape_hex = "\\x" ch:Hex2Str
+  { return ch }
+
+StringEscape_unicode = "\\u" ch:Hex4Str
+  { return ch }
+
+StringEscape_unicode_codepoint = "\\u{" ch:Hex1_6Str "}"
+  { return ch }
+
+Hex2Str = d:Hex2
+  { return String.fromCharCode(d) }
+
+Hex4Str = d:Hex4
+  { return String.fromCharCode(d) }
+
+Hex1_6Str = d:Hex1_6
+  { return String.fromCharCode(d) }
+
+Hex1 = HexNumberDigit / HexLowerCaseDigit / HexUpperCaseDigit
+
+HexNumberDigit = d:[0-9]
+  { return d.charCodeAt(0) - 48 }
+
+HexLowerCaseDigit = d:[a-f]
+  { return d.charCodeAt(0) - 97 + 10 }
+
+HexUpperCaseDigit = d:[A-F]
+  { return d.charCodeAt(0) - 65 + 10 }
+
+Hex2 = d1:Hex1 d2:Hex1
+  { return (d1 * 16) + d2 }
+
+Hex3 = d1:Hex2 d2:Hex1
+  { return (d1 * 16) + d2 }
+
+Hex4 = d1:Hex3 d2:Hex1
+  { return (d1 * 16) + d2 }
+
+Hex5 = d1:Hex4 d2:Hex1
+  { return (d1 * 16) + d2 }
+
+Hex6 = d1:Hex5 d2:Hex1
+  { return (d1 * 16) + d2 }
+
+Hex1_6 = Hex6 / Hex5 / Hex4 / Hex3 / Hex2 / Hex1

@@ -2,6 +2,7 @@ export {SourceFile} from "./SourceFile.js"
 export {SourceFileImports} from "./SourceFileImports.js"
 
 export {IndexSourceFile} from "./IndexSourceFile.js"
+export {ImportsSourceFile} from "./ImportsSourceFile.js"
 export {ModelSourceFile} from "./ModelSourceFile.js"
 export {ModelConfigSourceFile} from "./ModelConfigSourceFile.js"
 export {EntitySourceFile} from "./EntitySourceFile.js"
