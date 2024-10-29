@@ -574,3 +574,29 @@ export class PrimitiveType extends Type {
 }
 
 export type PrimitiveTypeName = "number" | "boolean" | "string" | "Date"
+
+export class NamedType extends Type {
+  constructor(public nameParts: Array<string>) {
+    super()
+  }
+
+  get isNumber(): boolean {
+    return false
+  }
+
+  get isString(): boolean {
+    return false
+  }
+
+  get isDate(): boolean {
+    return false
+  }
+
+  get first(): string {
+    return this.nameParts[0]
+  }
+
+  get rest(): Array<string> {
+    return this.nameParts.slice(1)
+  }
+}

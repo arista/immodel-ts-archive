@@ -94,6 +94,9 @@ export abstract class SourceFile {
           const unexpected: never = type.typeName
           throw new Error(`Unexpected type`)
       }
+    } else if (type instanceof IM.NamedType) {
+      const importedPrefix = this.importAllFrom(Filenames.imports, "IMPORTED")
+      return [importedPrefix, ...type.nameParts].join(".")
     } else {
       throw new Error(`Unexpected Type`)
     }

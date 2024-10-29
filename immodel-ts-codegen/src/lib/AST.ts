@@ -80,7 +80,7 @@ export type IndexPropertyOption =
   | "null-first"
   | "null-last"
 
-export type Type = PrimitiveType
+export type Type = PrimitiveType | NamedType
 
 export interface PrimitiveType {
   type: "PrimitiveType"
@@ -88,6 +88,11 @@ export interface PrimitiveType {
 }
 
 export type PrimitiveTypeName = "number" | "boolean" | "string" | "Date"
+
+export interface NamedType {
+  type: "NamedType"
+  typeName: Name
+}
 
 export type Name = UnqualifiedName | QualifiedName
 

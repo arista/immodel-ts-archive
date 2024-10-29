@@ -447,14 +447,19 @@ export class ASTToIModel {
             return new IM.PrimitiveType("boolean")
           case "Date":
             return new IM.PrimitiveType("Date")
-          default:
-            const unexpected: never = src.typeName
-            throw new Error(`Unexpected Type.typeName`)
         }
-        break
+      }
+      case "NamedType": {
+        const name = src.typeName
+        switch (name.type) {
+          case "UnqualifiedName":
+            return new IM.NamedType([name.name])
+          case "QualifiedName":
+            return new IM.NamedType(name.name)
+        }
       }
       default:
-        const unexpected: never = src.type
+        const unexpected: never = src
         throw new Error(`Unexpected Type.type`)
     }
   }

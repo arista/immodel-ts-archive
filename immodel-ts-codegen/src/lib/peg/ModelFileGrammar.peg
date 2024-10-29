@@ -202,14 +202,15 @@ NamedImportedAlias = Space "as" Space alias:Identifier
 
 
 
-Type = PrimitiveType
+Type = PrimitiveType / NamedType
 
 PrimitiveType = typeName: PrimitiveTypeName
   { return { type: "PrimitiveType", typeName } }
 
 PrimitiveTypeName = "number" / "boolean" / "string" / "Date"
 
-
+NamedType = typeName:Name
+  { return { type: "NamedType", typeName } }
 
 Identifier = start:IdentifierStart rest:IdentifierRest
   { return start + rest }
