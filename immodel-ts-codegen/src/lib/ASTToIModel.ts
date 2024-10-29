@@ -873,11 +873,9 @@ export class ASTToIModel {
       this.addKeyedIndexSubindex(subindex, parentIndex, entity)
     }
 
-    // Make sure at least one subindex is marked as default
+    // If no subindexes are marked as default, then just add one
     if (ix.subindexesByName.get("default") == null) {
-      throw new Error(
-        `At least one subindex of ${parentIndex.fullName} must be named "default"`
-      )
+      this.addDefaultSubindex(parentIndex, entity)
     }
   }
 
