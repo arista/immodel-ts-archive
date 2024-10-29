@@ -1,0 +1,22 @@
+{
+  "devDependencies": {
+    "immodel-ts-codegen": "file:../immodel-ts-codegen",
+    "typescript": "^5.6.3"
+  },
+  "scripts": {
+    "clean": "rm -rf dist",
+    "prettier": "npx prettier --write src/**/*.{ts,tsx,css,scss,html,json,js}",
+    "tsc": "npx tsc",
+    "tsc-watch": "npx tsc -w",
+    "model": "npx immodel generate src/lib/Model.imm build/generated/Model",
+    "test1": "node build/dist/src/lib/Test.js"
+  },
+  "prettier": {
+    "trailingComma": "es5",
+    "semi": false,
+    "bracketSpacing": false
+  },
+  "dependencies": {
+    "immodel-ts-runtime": "file:../immodel-ts-runtime"
+  }
+}

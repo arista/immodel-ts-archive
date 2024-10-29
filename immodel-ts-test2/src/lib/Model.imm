@@ -1,0 +1,28 @@
+entity Person {
+  id: string(auto-shortuuid)
+  name: string
+  fullName: string(computed)
+  createdAt: Date(auto-date)
+}
+
+entity Teacher extends Person {
+  index all: HashSet
+  index byName: HashMap by(name) {
+    default: HashSet
+    byId: HashMap(unique) by (id)
+  }
+  index byId: HashMap(unique) by(id)
+  index byIdAndName: HashMap(unique) by(id, name)
+  index byIdAndName2: SortedList(unique) by(id(desc), name)
+  index byIdAndName3: SortedList by(id(desc), name)
+}
+
+entity Class {
+  name: string
+}
+
+entity Student extends Person {
+}
+
+entity Caregiver extends Person {
+}
