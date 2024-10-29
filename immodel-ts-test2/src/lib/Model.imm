@@ -1,9 +1,11 @@
 //import {Assignment} from "ModelTypes.js"
 import {Assignment,Grade as G} from "../../../src/lib/ModelTypes.js"
+import {PersonApi} from "../../../src/lib/PersonApi.js"
 
 entity Person {
   id: string(auto-shortuuid)
   name: string
+  api: PersonApi(auto)
   fullName: string(computed)
   createdAt: Date(auto-date)
 }

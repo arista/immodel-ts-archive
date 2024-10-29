@@ -1,10 +1,14 @@
 import {createModel, entities} from "./index.js"
+import {PersonApi} from "./PersonApi.js"
 
 function runTest() {
   let idCounter = 1
   const model = createModel({
     entities: {
       Person: {
+        auto: {
+          api: (p,e)=>new PersonApi(e)
+        },
         computed: {
           fullName: (m)=>`${m.name} ${m.name}`
         },
