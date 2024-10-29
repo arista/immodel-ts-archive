@@ -87,7 +87,7 @@ export class EntityImplSourceFile extends SourceFile {
     } else {
       switch (property.auto) {
         case "auto":
-          return `__model.config.entities.${this.entity.fullName}.auto.${property.name}(props)`
+          return `__model.config.entities.${this.entity.fullName}.auto.${property.name}(props, this)`
         case "auto-increment":
           return `__model.generateAutoIncrement()`
         case "auto-uuid":

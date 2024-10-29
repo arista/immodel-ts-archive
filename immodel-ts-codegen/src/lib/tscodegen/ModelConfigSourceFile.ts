@@ -61,10 +61,17 @@ export class ModelConfigSourceFile extends SourceFile {
   }
 
   generateAutoProperty(entity: IM.Entity, property: IM.Property) {
-    const argType = `${entity.name}ConstructProps`
-    const argTypeName = this.importFrom(Filenames.entity(entity), argType)
+    const constructPropsType = `${entity.name}ConstructProps`
+    const constructPropsTypeName = this.importFrom(
+      Filenames.entity(entity),
+      constructPropsType
+    )
+    const entityType = `${entity.name}`
+    const entityTypeName = this.importFrom(Filenames.entity(entity), entityType)
     const typeStr = this.generateType(property.type)
-    this.p(`${property.name}: (entity: ${argTypeName}) => ${typeStr}`)
+    this.p(
+      `${property.name}: (constructProps: ${constructPropsTypeName}, entity: ${entityTypeName}) => ${typeStr}`
+    )
   }
 
   generateDomainConfiguration(src: IM.NamedDomain) {
