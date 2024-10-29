@@ -84,8 +84,6 @@ export abstract class SourceFile {
       switch (type.typeName) {
         case "number":
           return "number"
-        case "integer":
-          return "number"
         case "boolean":
           return "boolean"
         case "string":

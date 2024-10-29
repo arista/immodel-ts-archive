@@ -441,8 +441,6 @@ export class ASTToIModel {
         switch (src.typeName) {
           case "number":
             return new IM.PrimitiveType("number")
-          case "integer":
-            return new IM.PrimitiveType("integer")
           case "string":
             return new IM.PrimitiveType("string")
           case "boolean":

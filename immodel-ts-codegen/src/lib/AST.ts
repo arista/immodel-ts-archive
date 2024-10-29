@@ -87,12 +87,7 @@ export interface PrimitiveType {
   typeName: PrimitiveTypeName
 }
 
-export type PrimitiveTypeName =
-  | "number"
-  | "integer"
-  | "boolean"
-  | "string"
-  | "Date"
+export type PrimitiveTypeName = "number" | "boolean" | "string" | "Date"
 
 export type Name = UnqualifiedName | QualifiedName
 

@@ -561,7 +561,7 @@ export class PrimitiveType extends Type {
   }
 
   get isNumber(): boolean {
-    return this.typeName === "number" || this.typeName === "integer"
+    return this.typeName === "number"
   }
 
   get isString(): boolean {
@@ -573,9 +573,4 @@ export class PrimitiveType extends Type {
   }
 }
 
-export type PrimitiveTypeName =
-  | "number"
-  | "integer"
-  | "boolean"
-  | "string"
-  | "Date"
+export type PrimitiveTypeName = "number" | "boolean" | "string" | "Date"

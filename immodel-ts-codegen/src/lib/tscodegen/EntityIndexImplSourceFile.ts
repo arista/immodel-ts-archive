@@ -688,7 +688,6 @@ export class EntityIndexImplSourceFile extends SourceFile {
     if (type instanceof IM.PrimitiveType) {
       switch (type.typeName) {
         case "number":
-        case "integer":
           return "compareNumbers"
         case "boolean":
           return "compareBooleans"
