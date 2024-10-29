@@ -1,3 +1,6 @@
+//import {Assignment} from "ModelTypes.js"
+import {Assignment,Grade as G} from "../../../src/lib/ModelTypes.js"
+
 entity Person {
   id: string(auto-shortuuid)
   name: string
@@ -19,6 +22,9 @@ entity Teacher extends Person {
 
 entity Class {
   name: string
+  assignment: Assignment
+  grade: G
+  sym: Symbol
 }
 
 entity Student extends Person {
