@@ -433,7 +433,7 @@ export class EntityImplSourceFile extends SourceFile {
 
       if (relationship.isManyType) {
         this.p(`return index.get(key)`)
-      } else if (relationship.optional) {
+      } else if (!relationship.optional) {
         this.p(`const ret = index.get(key)`)
         this.b(`if (ret == null) {`, `}`, () => {
           // FIXME - better error message?
