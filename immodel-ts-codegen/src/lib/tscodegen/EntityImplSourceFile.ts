@@ -443,7 +443,7 @@ export class EntityImplSourceFile extends SourceFile {
         })
         this.p(`return ret`)
       } else {
-        this.p(`return index.get(key)`)
+        this.p(`return index.tryGet(key)`)
       }
     })
   }
