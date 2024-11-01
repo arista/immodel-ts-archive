@@ -432,7 +432,11 @@ export class EntityImplSourceFile extends SourceFile {
       this.generateRelationshipIndexAndKey(relationship)
 
       if (relationship.isManyType) {
-        this.p(`return index.get(key)`)
+        this.p(`const ret = index.tryGet(key)`)
+        this.b(`if (ret == null) {`, `}`, () => {
+          this.p(`return index.createSubindexes()`)
+        })
+        this.p(`return ret`)
       } else if (!relationship.optional) {
         this.p(`const ret = index.get(key)`)
         this.b(`if (ret == null) {`, `}`, () => {
