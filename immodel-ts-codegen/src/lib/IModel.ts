@@ -435,19 +435,50 @@ export class Relationship {
     }
   }
 
+  get isHas(): boolean {
+    switch (this.relationshipType) {
+      case "owns-many":
+      case "owns-one":
+      case "has-many":
+      case "has-one":
+        return true
+      case "belongs-to":
+        return false
+      default:
+        const unexpected: never = this.relationshipType
+        throw new Error(`Unexpected relationshipType`)
+    }
+  }
+
   // True if the relationship's implementation on an Entity should
   // have a setter as well as a getter.  This is only true for
   // non-many relationships where all the key's properties are mutable
   get isSettable(): boolean {
-    if (this.isManyType) {
-      return false
-    }
-    for (const prop of this.relationshipKey) {
-      if (!prop.otherProperty.mutable) {
+    switch (this.relationshipType) {
+      case "owns-many":
+      case "has-many":
         return false
+      case "owns-one":
+      case "has-one": {
+        for (const prop of this.relationshipKey) {
+          if (!prop.otherProperty.mutable) {
+            return false
+          }
+        }
+        return true
       }
+      case "belongs-to": {
+        for (const prop of this.relationshipKey) {
+          if (!prop.ourProperty.mutable) {
+            return false
+          }
+        }
+        return true
+      }
+      default:
+        const unexpected: never = this.relationshipType
+        throw new Error(`Unexpected relationshipType`)
     }
-    return true
   }
 }
 

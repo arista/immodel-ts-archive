@@ -486,9 +486,17 @@ export class EntityImplSourceFile extends SourceFile {
       }
       const keyProps = relationship.relationshipKey
       for (const keyProp of keyProps) {
-        this.p(
-          `entity.${keyProp.otherProperty.name} = this.${keyProp.ourProperty.name}`
-        )
+        if (relationship.isHas) {
+          this.p(
+            `entity.${keyProp.otherProperty.name} = this.${keyProp.ourProperty.name}`
+          )
+        } else {
+          if (relationship.optional) {
+            this.p(
+              `this.${keyProp.ourProperty.name} = (entity == null) ? null : entity.${keyProp.otherProperty.name}`
+            )
+          }
+        }
       }
     })
   }

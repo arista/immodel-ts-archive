@@ -56,7 +56,11 @@ export abstract class SourceFile {
     exportedName: string,
     importedName: string = exportedName
   ) {
-    return this.imports.importFrom(filename, exportedName, importedName)
+    if (filename === this.filename) {
+      return importedName
+    } else {
+      return this.imports.importFrom(filename, exportedName, importedName)
+    }
   }
 
   importAllFrom(filename: string, importedName: string) {

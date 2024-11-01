@@ -1180,8 +1180,7 @@ export class ASTToIModel {
     const otherEntity = this.resolveEntityName(conditions.otherEntity, domain)
     for (const otherPropertyName of otherPropertyNames) {
       const otherProperty = this.findProperty(otherEntity, otherPropertyName)
-      // FIXME - should we ever set this to true?
-      const includeNull = false
+      const includeNull = otherProperty.requirement == "nullable"
       const indexProperty = new IM.MapIndexProperty(otherProperty, includeNull)
       index.properties.push(indexProperty)
     }
