@@ -390,9 +390,14 @@ export class EntityImplSourceFile extends SourceFile {
         // that actually depend on this property
         if (property.hasDependentIndexes) {
           this.b(`this.__model.withTransaction(t => {`, `})`, () => {
-            this.p(`this._removeFrom${name}Indexes()`)
-            this.p(`this._${name} = value`)
-            this.p(`this._addTo${name}Indexes()`)
+            this.b(`if (this.__addedToIndexes) {`, `}`, () => {
+              this.p(`this._removeFrom${name}Indexes()`)
+              this.p(`this._${name} = value`)
+              this.p(`this._addTo${name}Indexes()`)
+            })
+            this.b(`else {`, `}`, () => {
+              this.p(`this._${name} = value`)
+            })
           })
         } else {
           this.p(`this._${name} = value`)

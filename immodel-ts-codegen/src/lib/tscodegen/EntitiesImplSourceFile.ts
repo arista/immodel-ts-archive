@@ -66,7 +66,7 @@ export class EntitiesImplSourceFile extends SourceFile {
     this.b(`add(props: ${constructPropsName}): ${entityName} {`, `}`, () => {
       this.p(`const entity = new ${entityImplName}(this.__model, props)`)
       this.b(`this.__model.withTransaction(t => {`, `})`, () => {
-        this.p(`entity.__addToIndexes()`)
+        this.p(`entity.__initialAddToIndexes()`)
       })
       this.p(`return entity`)
     })
