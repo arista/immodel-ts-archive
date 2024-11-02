@@ -48,4 +48,14 @@ export class UniqueSortedListIndexImpl<E, K> extends UniqueSortedIndexImpl<
       this.config.compareKeys
     )
   }
+
+  get keys() {
+    const self = this
+    function* yieldKeys() {
+      for (const entry of self.entries) {
+        yield entry.key
+      }
+    }
+    return yieldKeys()
+  }
 }

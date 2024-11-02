@@ -56,4 +56,8 @@ export class ManyHashMapIndexImpl<
   toMapKey(key: IK): MK {
     return this.config.toMapKey(key)
   }
+
+  get keys() {
+    return this.entries.keys()
+  }
 }

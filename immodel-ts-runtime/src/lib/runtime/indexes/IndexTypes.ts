@@ -14,6 +14,7 @@ export interface MapIndex<E, K, V> extends IndexBase<E> {
   hasKey(key: K): boolean
   tryGet(key: K): V | null
   get(key: K): V
+  get keys(): IterableIterator<K>
 }
 
 export interface UniqueMapIndex<E, K> extends MapIndex<E, K, E> {}

@@ -34,4 +34,8 @@ export class ManyBTreeIndexImpl<E, K, IK, S> extends ManySortedIndexImpl<
   getEntriesGenerator(): IterableIterator<Entry<S, IK>> {
     throw new Error(`FIXME - implement this`)
   }
+
+  get keys() {
+    throw new Error(`FIXME - implement this`)
+  }
 }

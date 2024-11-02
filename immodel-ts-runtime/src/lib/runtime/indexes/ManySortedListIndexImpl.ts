@@ -51,4 +51,14 @@ export class ManySortedListIndexImpl<E, K, IK, S> extends ManySortedIndexImpl<
       this.config.compareKeys
     )
   }
+
+  get keys() {
+    const self = this
+    function* yieldKeys() {
+      for (const entry of self.entries) {
+        yield entry.key
+      }
+    }
+    return yieldKeys()
+  }
 }

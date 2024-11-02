@@ -31,4 +31,8 @@ export class UniqueBTreeIndexImpl<E, K> extends UniqueSortedIndexImpl<
   getEntriesGenerator(): IterableIterator<Entry<E, K>> {
     throw new Error(`FIXME - implement this`)
   }
+
+  get keys() {
+    throw new Error(`FIXME - implement this`)
+  }
 }

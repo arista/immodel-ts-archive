@@ -42,4 +42,8 @@ export class UniqueHashMapIndexImpl<
   toMapKey(key: K) {
     return this.config.toMapKey(key)
   }
+
+  get keys() {
+    return this.entries.keys()
+  }
 }
