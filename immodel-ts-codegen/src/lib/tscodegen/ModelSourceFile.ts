@@ -12,6 +12,11 @@ export class ModelSourceFile extends SourceFile {
       Filenames.modelConfig,
       "ModelConfig"
     )
+    const entityJsonName = this.importFrom(
+      Filenames.modelEntityJson,
+      "ModelEntityJson"
+    )
+    const entityName = this.importFrom(Filenames.modelEntity, "ModelEntity")
     this.b(`export interface Model {`, `}`, () => {
       this.p(
         `entities: ${this.importFrom(
@@ -19,6 +24,7 @@ export class ModelSourceFile extends SourceFile {
           "ModelEntities"
         )}`
       )
+      this.p(`entityFromJson(json: ${entityJsonName}): ${entityName}`)
     })
     this.p()
     this.p(`export type createModel = (props: ${modelConfigName}) => Model`)

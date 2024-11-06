@@ -25,6 +25,8 @@ export class EntityImplSourceFile extends SourceFile {
         this.generateProperties()
         this.generatePropertyIndexUpdaters()
         this.generateRelationships()
+        this.p()
+        this.generateToJson()
       }
     )
   }
@@ -507,6 +509,25 @@ export class EntityImplSourceFile extends SourceFile {
           }
         }
       }
+    })
+  }
+
+  generateToJson() {
+    const jsonNames = [this.entity, ...this.entity.descendants]
+      .map((e) => this.importFrom(Filenames.entity(e), `${e.name}Json`))
+      .join(" | ")
+    this.b(`toJSON(): ${jsonNames} {`, `}`, () => {
+      this.b(`return {`, `}`, () => {
+        if (this.entity.extendsEntity != null) {
+          this.p(`...super.toJSON(),`)
+        }
+        this.p(`"@type": "${this.entity.fullName}",`)
+        for (const property of this.entity.declaredProperties) {
+          if (!property.computed) {
+            this.p(`${property.name}: this.${property.name},`)
+          }
+        }
+      })
     })
   }
 }

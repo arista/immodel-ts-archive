@@ -18,6 +18,11 @@ export class ModelImplSourceFile extends SourceFile {
       Filenames.domainImpl(this.model.topLevelDomain),
       "ModelEntitiesImpl"
     )
+    const entityJsonName = this.importFrom(
+      Filenames.modelEntityJson,
+      "ModelEntityJson"
+    )
+    const entityName = this.importFrom(Filenames.modelEntity, "ModelEntity")
 
     this.b(
       `export class ModelImpl extends ${irt}.ModelBase<${modelConfigName}> implements ${modelName} {`,
@@ -30,6 +35,19 @@ export class ModelImplSourceFile extends SourceFile {
           this.p(`super(config)`)
           this.p(`this.entities = new ${modelEntitiesImplName}(this)`)
         })
+        this.p()
+        this.b(
+          `entityFromJson(json: ${entityJsonName}): ${entityName} {`,
+          `}`,
+          () => {
+            this.p(`switch(json["@type"]) {`)
+            for (const entity of this.model.entities) {
+              this.p(`case "${entity.fullName}":`)
+              this.p(`  return this.entities.${entity.fullName}.add(json)`)
+            }
+            this.p(`}`)
+          }
+        )
       }
     )
     this.p()

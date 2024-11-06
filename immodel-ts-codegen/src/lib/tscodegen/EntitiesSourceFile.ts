@@ -34,6 +34,10 @@ export class EntitiesSourceFile extends SourceFile {
       Filenames.entity(this.entity),
       `${this.entity.name}ConstructProps`
     )
-    this.p(`add(props: ${constructPropsName}): ${entityName}`)
+    const jsonName = this.importFrom(
+      Filenames.entity(this.entity),
+      `${this.entity.name}Json`
+    )
+    this.p(`add(props: ${constructPropsName} | ${jsonName}): ${entityName}`)
   }
 }

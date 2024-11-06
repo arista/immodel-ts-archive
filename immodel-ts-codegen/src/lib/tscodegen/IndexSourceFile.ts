@@ -26,6 +26,16 @@ export class IndexSourceFile extends SourceFile {
       )}.js"`
     )
     this.p(
+      `export type {ModelEntity} from "${this.toImportName(
+        Filenames.modelEntity
+      )}.js"`
+    )
+    this.p(
+      `export type {ModelEntityJson} from "${this.toImportName(
+        Filenames.modelEntityJson
+      )}.js"`
+    )
+    this.p(
       `export * as entities from "${this.toImportName(
         Filenames.domainIndex(this.model.topLevelDomain)
       )}.js"`

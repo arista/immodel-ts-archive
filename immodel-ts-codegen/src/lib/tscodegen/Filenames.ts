@@ -19,6 +19,14 @@ export class Filenames {
     return "types/ModelConfig.ts"
   }
 
+  static get modelEntity() {
+    return "types/ModelEntity.ts"
+  }
+
+  static get modelEntityJson() {
+    return "types/ModelEntityJson.ts"
+  }
+
   static entity(entity: IM.Entity) {
     return `types/entities/${this.entityPrefix(entity)}.ts`
   }

@@ -29,6 +29,14 @@ export class EntitySourceFile extends SourceFile {
             this.p(`readonly ${relationship.name}: ${typeStr}`)
           }
         }
+        // Generate the toJSON
+        const jsonNames = [
+          `${this.entity.name}Json`,
+          ...this.entity.descendants.map((e) =>
+            this.importFrom(Filenames.entity(e), `${e.name}Json`)
+          ),
+        ].join(" | ")
+        this.p(`toJSON(): ${jsonNames}`)
       }
     )
     this.p()
@@ -57,6 +65,35 @@ export class EntitySourceFile extends SourceFile {
         }
       }
     )
+    this.p()
+    this.b(
+      `export interface ${this.entity.name}JsonProps${this.jsonExtendsDecl} {`,
+      `}`,
+      () => {
+        const possibleTypes = [this.entity, ...this.entity.descendants].map(
+          (e) => `"${e.fullName}"`
+        )
+        this.p(`"@type": ${possibleTypes.join(" | ")},`)
+        for (const property of this.entity.declaredProperties) {
+          if (!property.computed) {
+            const nullableClause =
+              property.requirement == "nullable" ||
+              property.requirement == "nonNullAssertion"
+                ? " | null"
+                : ""
+            const typeStr = this.generateType(property.type)
+            this.p(`${property.name}: ${typeStr}${nullableClause}`)
+          }
+        }
+      }
+    )
+    this.b(
+      `export interface ${this.entity.name}Json extends ${this.entity.name}JsonProps {`,
+      `}`,
+      () => {
+        this.p(`"@type": "${this.entity.fullName}"`)
+      }
+    )
   }
 
   get extendsDecl() {
@@ -76,6 +113,16 @@ export class EntitySourceFile extends SourceFile {
         Filenames.entity(e),
         `${e.name}ConstructProps`
       )
+      return ` extends ${name}`
+    } else {
+      return ``
+    }
+  }
+
+  get jsonExtendsDecl() {
+    const e = this.entity.extendsEntity
+    if (e != null) {
+      const name = this.importFrom(Filenames.entity(e), `${e.name}JsonProps`)
       return ` extends ${name}`
     } else {
       return ``

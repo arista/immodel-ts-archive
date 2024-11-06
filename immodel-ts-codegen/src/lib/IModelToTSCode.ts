@@ -38,6 +38,8 @@ export class IModelToTSCode {
     this.sourceFiles.push(new cg.IndexSourceFile(this.model))
     this.sourceFiles.push(new cg.ModelSourceFile(this.model))
     this.sourceFiles.push(new cg.ModelConfigSourceFile(this.model))
+    this.sourceFiles.push(new cg.ModelEntitySourceFile(this.model))
+    this.sourceFiles.push(new cg.ModelEntityJsonSourceFile(this.model))
     for (const entity of this.model.entities) {
       this.sourceFiles.push(new cg.EntitySourceFile(entity, this.model))
       this.sourceFiles.push(new cg.EntitiesSourceFile(entity, this.model))
