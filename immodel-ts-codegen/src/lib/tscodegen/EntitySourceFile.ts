@@ -29,6 +29,7 @@ export class EntitySourceFile extends SourceFile {
             this.p(`readonly ${relationship.name}: ${typeStr}`)
           }
         }
+        this.p(`remove(): void`)
         // Generate the toJSON
         const jsonNames = [
           `${this.entity.name}Json`,

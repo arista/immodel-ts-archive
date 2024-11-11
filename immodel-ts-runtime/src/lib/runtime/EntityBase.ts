@@ -29,9 +29,12 @@ export class EntityBase {
 
   __removeFromIndexes() {}
 
+  __removeCascades() {}
+
   remove() {
     this.__checkRemoved()
     this.__modelBase.withTransaction((t) => {
+      this.__removeCascades()
       this.__removed = true
       this.__removeFromIndexes()
     })

@@ -26,6 +26,8 @@ export class EntityImplSourceFile extends SourceFile {
         this.generatePropertyIndexUpdaters()
         this.generateRelationships()
         this.p()
+        this.generateRemoveCascades()
+        this.p()
         this.generateToJson()
       }
     )
@@ -507,6 +509,32 @@ export class EntityImplSourceFile extends SourceFile {
               `this.${keyProp.ourProperty.name} = (entity == null) ? null : entity.${keyProp.otherProperty.name}`
             )
           }
+        }
+      }
+    })
+  }
+
+  generateRemoveCascades() {
+    this.b(`__removeCascades(): void {`, `}`, () => {
+      this.p(`super.__removeCascades()`)
+      for (const r of this.entity.declaredRelationships) {
+        switch (r.relationshipType) {
+          case "owns-many":
+            this.b(`{`, `}`, () => {
+              this.p(`const items = this.${r.name}.entitiesArray`)
+              this.b(`for(const item of items) {`, `}`, () => {
+                this.p(`item.remove()`)
+              })
+            })
+            break
+          case "owns-one":
+            this.b(`{`, `}`, () => {
+              this.p(`const item = this.${r.name}`)
+              this.b(`if (item != null) {`, `}`, () => {
+                this.p(`item.remove()`)
+              })
+            })
+            break
         }
       }
     })
