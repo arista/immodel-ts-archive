@@ -1124,12 +1124,25 @@ export class ASTToIModel {
     const relationshipType = src.relationshipType
     const optional = src.optional === true
 
-    if (
-      optional &&
-      (relationshipType === "has-many" || relationshipType === "owns-many")
-    ) {
+    const relationshipCanBeOptional =
+      relationshipType !== "has-many" && relationshipType !== "owns-many"
+
+    if (optional && !relationshipCanBeOptional) {
       throw new Error(
         `A relationship can only be optional ("?") if it is a has-one, owns-one, or belongs-to relationship`
+      )
+    }
+
+    const nullableOurKeyProperties = relationshipKey.filter(
+      (p) => p.ourProperty.requirement === "nullable"
+    )
+    if (
+      nullableOurKeyProperties.length > 0 &&
+      !optional &&
+      relationshipCanBeOptional
+    ) {
+      throw new Error(
+        `A has-one, owns-one, or belongs-to relationship must be marked as optional if any of its key properties are optional nullable`
       )
     }
 

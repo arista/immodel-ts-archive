@@ -464,12 +464,28 @@ export class EntityImplSourceFile extends SourceFile {
   generateRelationshipIndexAndKey(relationship: IM.Relationship) {
     const index = relationship.index
     const indexPath = this.entityIndexPath(index)
-    this.p(`const index = ${indexPath}`)
     const keyType = this.importFrom(
       Filenames.entityIndexImpl(index.declaringEntity, index),
       `IndexKey`
     )
     const keyProps = relationship.relationshipKey
+
+    // If any of the keyProps are optional on the entity, then we need
+    // to check them for null
+    const nullableKeyProps = keyProps.filter(
+      (p) => p.ourProperty.requirement === "nullable"
+    )
+    if (nullableKeyProps.length > 0) {
+      const nullCheck = nullableKeyProps
+        .map((p) => `this.${p.ourProperty.name} == null`)
+        .join(" | ")
+      this.b(`if(${nullCheck}) {`, `}`, () => {
+        this.p(`return null`)
+      })
+    }
+
+    this.p(`const index = ${indexPath}`)
+
     if (keyProps.length === 1) {
       const keyProp = keyProps[0]
       this.p(`const key: ${keyType} = this.${keyProp.ourProperty.name}`)
