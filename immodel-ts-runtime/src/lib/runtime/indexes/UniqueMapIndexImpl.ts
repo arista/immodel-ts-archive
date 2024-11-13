@@ -42,7 +42,7 @@ export abstract class UniqueMapIndexImpl<
     // If there is an entry with that key, but it holds a different
     // entity, then that's an application error
     else {
-      throw new Error(`Uniqueness constraint violated`)
+      throw new Error(`Uniqueness constraint violated, key: ${JSON.stringify(key)}`)
     }
   }
 
