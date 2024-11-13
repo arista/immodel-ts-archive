@@ -25,27 +25,53 @@ export default class Generate extends OC.Command {
       options: ["typescript"],
       default: "typescript",
     }),
+    watch: OC.Flags.boolean({
+      char: "w",
+      description: "Re-run whenever the input file changes",
+      required: false,
+    }),
   }
 
   async run(): Promise<void> {
     const {args, flags} = await this.parse(Generate)
     const inputFile = args["input-file"]
     const outputDirectory = args["output-directory"]
-    const {language} = flags
-    switch (language) {
-      case "typescript": {
-        try {
-          const modelFileStr = fs.readFileSync(inputFile).toString()
-          const ast = ParseModelFileToAST.parse(modelFileStr)
-          const imodel = ASTToIModel.run(ast)
-          IModelToTSCode.run(imodel, outputDirectory)
-        } catch (e) {
-          console.trace(e)
+    const {language, watch} = flags
+
+    function runOnce() {
+      switch (language) {
+        case "typescript": {
+          try {
+            const startTime = new Date().getTime()
+            console.log(
+              `immodel-ts generating model from "${inputFile}" to "${outputDirectory}/"`
+            )
+            const modelFileStr = fs.readFileSync(inputFile).toString()
+            const ast = ParseModelFileToAST.parse(modelFileStr)
+            const imodel = ASTToIModel.run(ast)
+            IModelToTSCode.run(imodel, outputDirectory)
+            const endTime = new Date().getTime()
+            const elapsed = endTime - startTime
+            console.log(`  Model generated in ${elapsed}ms`)
+          } catch (e) {
+            console.trace(e)
+          }
+          break
         }
-        break
+        default:
+          throw new Error(`Language "${language}" not supported`)
       }
-      default:
-        throw new Error(`Language "${language}" not supported`)
+    }
+
+    runOnce()
+
+    if (watch) {
+      console.log(`Watching "${inputFile}" for changes`)
+      fs.watch(inputFile, {}, (eventType, filename) => {
+        if (eventType === "change") {
+          runOnce()
+        }
+      })
     }
   }
 }

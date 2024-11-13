@@ -23,7 +23,8 @@
     "build": "npx rollup -c rollup.config.mjs",
     "build-watch": "npx rollup -w -c rollup.config.mjs",
     "lint": "npx eslint src/**/*.{js,ts,tsx}",
-    "start": "concurrently npm:test-watch npm:tsc-watch npm:build-watch"
+    "start": "concurrently npm:tsc-watch npm:build-watch",
+    "clean-build": "rm -rf dist node_modules; npm install; npm run tsc; npm run build"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^23.0.4",
