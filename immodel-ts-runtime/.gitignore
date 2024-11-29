@@ -6,6 +6,6 @@ dist
 tmp
 .rpt2_cache
 .~lock*
-build
+build/
 src/lib/model
 src/lib/test-models
