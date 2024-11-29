@@ -451,7 +451,7 @@ export class EntityImplSourceFile extends SourceFile {
         this.b(`if (ret == null) {`, `}`, () => {
           // FIXME - better error message?
           this.p(
-            `throw new Error("Assertion failed - value is not expected to be null")`
+            `throw new Error("Assertion failed - value is not expected to be null: \${value}")`
           )
         })
         this.p(`return ret`)

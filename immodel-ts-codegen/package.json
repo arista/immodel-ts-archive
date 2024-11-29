@@ -36,7 +36,7 @@
     "tsc": "npx tsc",
     "tsc-watch": "npx tsc -w",
     "lint": "npx eslint src/**/*.{js,ts,tsx}",
-    "start": "concurrently npm:build-watch npm:peg-watch",
+    "start": "concurrently npm:tsc-watch npm:peg-watch",
     "peg": "mkdir -p build/dist/lib/peg; npx peggy --format es -o build/dist/lib/peg/ModelFileGrammar.js src/lib/peg/ModelFileGrammar.peg",
     "peg-watch": "mkdir -p build/dist/lib/peg; npx nodemon -w src/lib/peg/ModelFileGrammar.peg --exec \"npx peggy --format es -o build/dist/lib/peg/ModelFileGrammar.js src/lib/peg/ModelFileGrammar.peg\"",
     "build": "npm run peg; npm run tsc",
