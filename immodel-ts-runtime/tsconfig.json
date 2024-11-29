@@ -1,26 +1,27 @@
 {
   "compilerOptions": {
-    "target": "ES6",
-    "allowJs": true,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
+    "declaration": true,
+    "module": "ESNext",
+    "outDir": "./build/dist",
+    "rootDir": ".",
     "strict": true,
+    "target": "es2022",
+    "moduleResolution": "node16",
+
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
-    "moduleResolution": "node",
-    "resolveJsonModule": true,
     "isolatedModules": true,
-    "noEmit": true,
-    "jsx": "react-jsx",
-    "declaration": true,
+    "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "paths": {
-      "@lib/*": ["./src/lib/*"],
-      "@test/*": ["./src/test/*"]
-    }
+    "esModuleInterop": true,
+
+    "jsx": "react-jsx"
   },
   "include": [
-    "src/**/*"
+    "src/**/*",
+    "./build/generated/**/*"
   ],
-  "exclude": []
+  "ts-node": {
+    "esm": true
+  }
 }
