@@ -36,22 +36,29 @@ export abstract class MapIndexImpl<
     }
   }
 
+  // Wrap the keys in a struct that is expected to be non-null if
+  // shouldInclude is true, but if shouldInclude is false, then don't
+  // expect the caller to have attempted to compute the key
   updateEntity(
     entity: E,
-    oldKey: K,
+    oldKeyStruct: MapIndexKey<K> | null,
     oldShouldInclude: boolean,
-    newKey: K,
+    newKeyStruct: MapIndexKey<K> | null,
     newShouldInclude: boolean
   ) {
     if (oldShouldInclude && !newShouldInclude) {
+      const oldKey = notNull(oldKeyStruct).key
       const countChange = this.removeEntityWithKey(entity, oldKey)
       this.adjustCount(countChange)
     } else if (!oldShouldInclude && newShouldInclude) {
+      const newKey = notNull(newKeyStruct).key
       const countChange = this.addEntityWithKey(entity, newKey)
       this.adjustCount(countChange)
     } else if (!oldShouldInclude && !newShouldInclude) {
       // no need to do anything
     } else {
+      const oldKey = notNull(oldKeyStruct).key
+      const newKey = notNull(newKeyStruct).key
       const countChange = this.entityKeyChanged(entity, oldKey, newKey)
       this.adjustCount(countChange)
     }
@@ -60,4 +67,15 @@ export abstract class MapIndexImpl<
   abstract addEntityWithKey(entity: E, key: K): number
   abstract removeEntityWithKey(entity: E, key: K): number
   abstract entityKeyChanged(entity: E, oldKey: K, newKey: K): number
+}
+
+interface MapIndexKey<K> {
+  key: K
+}
+
+function notNull<T>(val: T | null | undefined): T {
+  if (val == null) {
+    throw new Error(`Assertion failed: value is null`)
+  }
+  return val
 }

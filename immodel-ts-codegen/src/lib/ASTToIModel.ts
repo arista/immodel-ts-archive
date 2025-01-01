@@ -1186,14 +1186,22 @@ export class ASTToIModel {
     if (conditions == null) {
       throw new Error(`FIXME - for now, conditions cannot be implicit`)
     }
+    const ourPropertyNames = this.getRelationshipPropertyNames(
+      conditions.ourKey
+    )
     const otherPropertyNames = this.getRelationshipPropertyNames(
       conditions.otherKey
     )
 
     const otherEntity = this.resolveEntityName(conditions.otherEntity, domain)
-    for (const otherPropertyName of otherPropertyNames) {
+    for (let i = 0; i < otherPropertyNames.length; i++) {
+      const otherPropertyName = otherPropertyNames[i]
       const otherProperty = this.findProperty(otherEntity, otherPropertyName)
-      const includeNull = otherProperty.requirement == "nullable"
+      const ourPropertyName = ourPropertyNames[i]
+      const ourProperty = this.findProperty(entity, ourPropertyName)
+      const includeNull =
+        otherProperty.requirement == "nullable" &&
+        ourProperty.requirement == "nullable"
       const indexProperty = new IM.MapIndexProperty(otherProperty, includeNull)
       index.properties.push(indexProperty)
     }

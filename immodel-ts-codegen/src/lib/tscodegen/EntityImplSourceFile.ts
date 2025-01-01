@@ -286,8 +286,10 @@ export class EntityImplSourceFile extends SourceFile {
           Filenames.entityIndexImpl(index.declaringEntity, index),
           indexName
         )
-        this.p(`const oldKey${i} = ${indexPrefix}.toKey(this)`)
         this.p(`const oldInclude${i} = ${indexPrefix}.shouldInclude(this)`)
+        this.p(
+          `const oldKeyStruct${i} = oldInclude${i} ? {key: ${indexPrefix}.toKey(this)} : null`
+        )
       }
       if (property.declaringEntity !== this.entity) {
         this.p(`super._whileUpdating${property.name}Indexes(f)`)
@@ -301,14 +303,16 @@ export class EntityImplSourceFile extends SourceFile {
           Filenames.entityIndexImpl(index.declaringEntity, index),
           indexName
         )
-        this.p(`const newKey${i} = ${indexPrefix}.toKey(this)`)
         this.p(`const newInclude${i} = ${indexPrefix}.shouldInclude(this)`)
+        this.p(
+          `const newKeyStruct${i} = newInclude${i} ? {key: ${indexPrefix}.toKey(this)} : null`
+        )
       }
       for (let i = 0; i < indexes.length; i++) {
         const index = indexes[i]
         const indexPath = this.entityIndexPath(index)
         this.p(
-          `${indexPath}.updateEntity(this, oldKey${i}, oldInclude${i}, newKey${i}, newInclude${i})`
+          `${indexPath}.updateEntity(this, oldKeyStruct${i}, oldInclude${i}, newKeyStruct${i}, newInclude${i})`
         )
       }
     })
