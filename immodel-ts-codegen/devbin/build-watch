@@ -10,4 +10,4 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 # signals well and isn't intended for use with process managers
 # (https://stackoverflow.com/questions/61418014/controlling-unix-ipc-signals-in-npm-scripts)
 cd ${DIR}/..
-exec node_modules/.bin/concurrently npm:peg-watch npmr:tsc-watch
+exec node_modules/.bin/concurrently npm:peg-watch npm:tsc-watch
