@@ -18,11 +18,10 @@ export interface TypedEntitySchemaElem {
   _type: any
 }
 
-export type isOptional<T extends TypedPropertySchemaElem> =
-  T["_type"]["optional"]
-export type isNullable<T extends TypedPropertySchemaElem> =
-  T["_type"]["nullable"]
-export type isMutable<T extends TypedPropertySchemaElem> = T["_type"]["mutable"]
+type inferProp<T extends TypedPropertySchemaElem> = T["_type"]["type"]
+type isOptional<T extends TypedPropertySchemaElem> = T["_type"]["optional"]
+type isNullable<T extends TypedPropertySchemaElem> = T["_type"]["nullable"]
+type isMutable<T extends TypedPropertySchemaElem> = T["_type"]["mutable"]
 
 export type infer<T extends TypedEntitySchemaElem> = T["_type"]
 
@@ -183,9 +182,9 @@ type InferEntityRequiredProperties<
   [K in keyof Props as isOptional<Props[K]> extends true
     ? never
     : K]: isMutable<Props[K]> extends true
-    ? DecorateWithNullability<Props[K]["_type"]["type"], isNullable<Props[K]>>
+    ? DecorateWithNullability<inferProp<Props[K]>, isNullable<Props[K]>>
     : ReadonlyProp<
-        DecorateWithNullability<Props[K]["_type"]["type"], isNullable<Props[K]>>
+        DecorateWithNullability<inferProp<Props[K]>, isNullable<Props[K]>>
       >
 }
 
@@ -195,9 +194,9 @@ type InferEntityOptionalProperties<
   [K in keyof Props as isOptional<Props[K]> extends true
     ? K
     : never]?: isMutable<Props[K]> extends true
-    ? DecorateWithNullability<Props[K]["_type"]["type"], isNullable<Props[K]>>
+    ? DecorateWithNullability<inferProp<Props[K]>, isNullable<Props[K]>>
     : ReadonlyProp<
-        DecorateWithNullability<Props[K]["_type"]["type"], isNullable<Props[K]>>
+        DecorateWithNullability<inferProp<Props[K]>, isNullable<Props[K]>>
       >
 }
 
