@@ -13,7 +13,7 @@ export function tests() {
         })
 
         const e1: imm.infer<typeof t1> = {
-          name: "abc",
+          //          name: null, //"abc",
           age: 14,
           done: null,
         }

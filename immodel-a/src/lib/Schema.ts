@@ -1,29 +1,25 @@
-type PropertySchemaType<
-  T,
+type PropertySchemaFlags<
   IsOptional extends boolean = false,
   IsNullable extends boolean = false,
   IsMutable extends boolean = false,
 > = {
-  type: T
   optional: IsOptional
   nullable: IsNullable
   mutable: IsMutable
 }
 
-export interface TypedPropertySchemaElem {
-  _type: PropertySchemaType<any, any, any, any>
-}
-
-export interface TypedEntitySchemaElem {
+export interface TypedSchemaElem {
   _type: any
 }
 
-type inferProp<T extends TypedPropertySchemaElem> = T["_type"]["type"]
-type isOptional<T extends TypedPropertySchemaElem> = T["_type"]["optional"]
-type isNullable<T extends TypedPropertySchemaElem> = T["_type"]["nullable"]
-type isMutable<T extends TypedPropertySchemaElem> = T["_type"]["mutable"]
+export interface TypedPropertySchemaElem extends TypedSchemaElem {
+  _flags: PropertySchemaFlags<any, any, any>
+}
 
-export type infer<T extends TypedEntitySchemaElem> = T["_type"]
+export type infer<T extends TypedSchemaElem> = T["_type"]
+type isOptional<T extends TypedPropertySchemaElem> = T["_flags"]["optional"]
+type isNullable<T extends TypedPropertySchemaElem> = T["_flags"]["nullable"]
+type isMutable<T extends TypedPropertySchemaElem> = T["_flags"]["mutable"]
 
 type PropertySchemaProps = {
   optional: boolean
@@ -40,8 +36,8 @@ export class PropertySchemaSpec<
   },
 > implements TypedPropertySchemaElem
 {
-  readonly _type = null as any as PropertySchemaType<
-    T,
+  readonly _type = null as any as T
+  readonly _flags = null as any as PropertySchemaFlags<
     Props["optional"],
     Props["nullable"],
     Props["mutable"]
@@ -166,7 +162,7 @@ export function boolean() {
 
 export class EntitySchemaSpec<
   Props extends Record<string, PropertySchemaSpec<any, any>>,
-> implements TypedEntitySchemaElem
+> implements TypedSchemaElem
 {
   constructor(public props: Props) {}
 
@@ -182,9 +178,9 @@ type InferEntityRequiredProperties<
   [K in keyof Props as isOptional<Props[K]> extends true
     ? never
     : K]: isMutable<Props[K]> extends true
-    ? DecorateWithNullability<inferProp<Props[K]>, isNullable<Props[K]>>
+    ? DecorateWithNullability<Props[K]["_type"], isNullable<Props[K]>>
     : ReadonlyProp<
-        DecorateWithNullability<inferProp<Props[K]>, isNullable<Props[K]>>
+        DecorateWithNullability<Props[K]["_type"], isNullable<Props[K]>>
       >
 }
 
@@ -194,9 +190,9 @@ type InferEntityOptionalProperties<
   [K in keyof Props as isOptional<Props[K]> extends true
     ? K
     : never]?: isMutable<Props[K]> extends true
-    ? DecorateWithNullability<inferProp<Props[K]>, isNullable<Props[K]>>
+    ? DecorateWithNullability<Props[K]["_type"], isNullable<Props[K]>>
     : ReadonlyProp<
-        DecorateWithNullability<inferProp<Props[K]>, isNullable<Props[K]>>
+        DecorateWithNullability<Props[K]["_type"], isNullable<Props[K]>>
       >
 }
 
