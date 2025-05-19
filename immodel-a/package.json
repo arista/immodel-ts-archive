@@ -1,0 +1,38 @@
+{
+  "name": "immodel-a",
+  "version": "0.0.0",
+  "description": "In-memory relational data modeling",
+  "license": "MIT",
+  "author": "Nathan Abramson",
+  "private": false,
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./tools": "./dist/tools/tools.es.js",
+    "./lib": "./dist/lib/lib.es.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "npm run esbuild; npm run tsc; npm run rollup",
+    "dev": "npx concurrently npm:esbuild-watch npm:tsc-watch npm:rollup-watch",
+    "tsc": "npx tsc -b",
+    "tsc-watch": "npx tsc -b -w",
+    "esbuild": "node ./esbuild.config.js",
+    "esbuild-watch": "node ./esbuild.config.js --watch",
+    "rollup": "npx rollup -c rollup.config.js",
+    "rollup-watch": "npx rollup -w -c rollup.config.js",
+    "prettier": "npx prettier --write **/*.{ts,tsx,css,scss,html,json,js}"
+  },
+  "peerDependenciesMeta": {},
+  "devDependencies": {
+    "@types/node": "^22.15.19",
+    "concurrently": "^9.1.2",
+    "esbuild": "^0.25.2",
+    "prettier": "^3.5.3",
+    "rollup": "^4.40.0",
+    "rollup-plugin-dts": "^6.2.1",
+    "typescript": "~5.8.3"
+  }
+}
