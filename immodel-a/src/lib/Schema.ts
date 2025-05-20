@@ -233,11 +233,14 @@ export class ComputedPropertySchemaSpec<
 //--------------------------------------------------
 // Entity types
 
+export type EntityOptions = {
+}
+
 export class EntitySchemaSpec<
   Props extends Record<string, PropertySchemaSpec<any, any>>,
 > implements TypedSchemaElem
 {
-  constructor(public props: Props) {}
+  constructor(public options: EntityOptions, public props: Props) {}
 
   // "null as any as ..." is a TS trick to effectively assign a
   // property's type without actually assigning a value of that type.
@@ -251,7 +254,7 @@ export class EntitySchemaSpec<
   properties<NewProps extends Record<string, PropertySchemaSpec<any, any>>>(
     newProps: NewProps
   ): EntitySchemaSpec<Props & NewProps> {
-    return new EntitySchemaSpec({
+    return new EntitySchemaSpec(this.options, {
       ...this.props,
       ...newProps,
     })
@@ -279,7 +282,7 @@ export class EntitySchemaSpec<
       [K in keyof Computeds]: ComputedPropertySchemaSpec<Computeds[K]>
     }
 
-    return new EntitySchemaSpec({
+    return new EntitySchemaSpec(this.options, {
       ...this.props,
       ...computedProps,
     })
@@ -320,6 +323,6 @@ type DecorateWithNullability<
 
 type ReadonlyProp<T> = {readonly value: T}["value"]
 
-export function entity(): EntitySchemaSpec<{}> {
-  return new EntitySchemaSpec({})
+export function entity(options?: EntityOptions): EntitySchemaSpec<{}> {
+  return new EntitySchemaSpec(options ?? {}, {})
 }
