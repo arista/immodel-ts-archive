@@ -6,8 +6,14 @@ export function tests() {
   describe("Schema", () => {
     describe("string", () => {
       it("should define a string type", () => {
+        const t1s = imm.entity().properties({
+          ids: imm.number(),
+        })
+
         const t1 = imm
-          .entity()
+          //          .entity(t1s)
+          //          .entity()
+          .entity({extends: t1s})
           .properties({
             name: imm.string().optional(),
           })
@@ -21,6 +27,7 @@ export function tests() {
 
         const e1: imm.infer<typeof t1> = {
           //          name: null, //"abc",
+          ids: 19,
           age: 12,
           done: null,
           agePlus2: 8,
