@@ -320,8 +320,6 @@ type DecorateWithNullability<
 
 type ReadonlyProp<T> = {readonly value: T}["value"]
 
-export function entity<
-  Props extends Record<string, PropertySchemaSpec<any, any>>,
->(props: Props): EntitySchemaSpec<Props> {
-  return new EntitySchemaSpec(props)
+export function entity(): EntitySchemaSpec<{}> {
+  return new EntitySchemaSpec({})
 }

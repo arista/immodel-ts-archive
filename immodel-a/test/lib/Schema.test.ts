@@ -7,7 +7,8 @@ export function tests() {
     describe("string", () => {
       it("should define a string type", () => {
         const t1 = imm
-          .entity({
+          .entity()
+          .properties({
             name: imm.string().optional(),
           })
           .properties({
