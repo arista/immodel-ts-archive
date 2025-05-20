@@ -6,16 +6,23 @@ export function tests() {
   describe("Schema", () => {
     describe("string", () => {
       it("should define a string type", () => {
-        const t1 = imm.entity({
-          name: imm.string().optional(),
-          age: imm.number(),
-          done: imm.boolean().nullable(),
-        })
+        const t1 = imm
+          .entity({
+            name: imm.string().optional(),
+          })
+          .properties({
+            age: imm.number(),
+            done: imm.boolean().nullable(),
+          })
+          .computed({
+            agePlus2: (e) => e.age + 2,
+          })
 
         const e1: imm.infer<typeof t1> = {
           //          name: null, //"abc",
-          age: 14,
+          age: 12,
           done: null,
+          agePlus2: 8,
         }
 
         //        const s1 = imm.string()

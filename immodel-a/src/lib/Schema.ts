@@ -1,30 +1,49 @@
+// Functions that the application uses to build up the model schema.
+// Most of the work goes into also carrying type information about the
+// model's values (entities, etc.)
+
+interface TypedSchemaElem {
+  _type: any
+}
+
+export type infer<T extends TypedSchemaElem> = T["_type"]
+
+//--------------------------------------------------
+// Property types
+
+interface TypedPropertySchemaElem extends TypedSchemaElem {
+  _flags: PropertySchemaFlags<any, any, any, any>
+}
+
 type PropertySchemaFlags<
   IsOptional extends boolean = false,
   IsNullable extends boolean = false,
   IsMutable extends boolean = false,
+  IsComputed extends boolean = false,
 > = {
   optional: IsOptional
   nullable: IsNullable
   mutable: IsMutable
+  computed: IsComputed
 }
 
-export interface TypedSchemaElem {
-  _type: any
-}
-
-export interface TypedPropertySchemaElem extends TypedSchemaElem {
-  _flags: PropertySchemaFlags<any, any, any>
-}
-
-export type infer<T extends TypedSchemaElem> = T["_type"]
 type isOptional<T extends TypedPropertySchemaElem> = T["_flags"]["optional"]
 type isNullable<T extends TypedPropertySchemaElem> = T["_flags"]["nullable"]
 type isMutable<T extends TypedPropertySchemaElem> = T["_flags"]["mutable"]
+type isComputed<T extends TypedPropertySchemaElem> = T["_flags"]["computed"]
 
 type PropertySchemaProps = {
-  optional: boolean
-  nullable: boolean
-  mutable: boolean
+  readonly optional: boolean
+  readonly nullable: boolean
+  readonly mutable: boolean
+  readonly computed: boolean
+}
+
+const propertySchemaPropsDefault: PropertySchemaProps = {
+  optional: false,
+  nullable: false,
+  mutable: false,
+  computed: false,
 }
 
 export class PropertySchemaSpec<
@@ -33,14 +52,20 @@ export class PropertySchemaSpec<
     optional: false
     nullable: false
     mutable: false
+    computed: false
   },
 > implements TypedPropertySchemaElem
 {
+  // "null as any as ..." is a TS trick to effectively assign a
+  // property's type without actually assigning a value of that type.
+  // This lets the type be read by type operators such as ["_type"]
+  // and ["_flags"]
   readonly _type = null as any as T
   readonly _flags = null as any as PropertySchemaFlags<
     Props["optional"],
     Props["nullable"],
-    Props["mutable"]
+    Props["mutable"],
+    Props["computed"]
   >
 
   constructor(public props: Props) {}
@@ -79,7 +104,11 @@ export class PropertySchemaSpec<
   }
 }
 
+//--------------------------------------------------
+// String property types
+
 type StringPropertySchemaProps = PropertySchemaProps & {
+  // this is just to show an example of how to set more constraints on a property
   minLength?: number
 }
 
@@ -88,9 +117,10 @@ export class StringSchemaSpec<
     optional: false
     nullable: false
     mutable: false
+    computed: false
   },
 > extends PropertySchemaSpec<string, Props> {
-  constructor(props: Props = {optional: false, nullable: false} as Props) {
+  constructor(props: Props = propertySchemaPropsDefault as Props) {
     super(props)
   }
 
@@ -112,6 +142,9 @@ export function string() {
   return new StringSchemaSpec()
 }
 
+//--------------------------------------------------
+// Number property types
+
 type NumberPropertySchemaProps = PropertySchemaProps & {}
 
 export class NumberSchemaSpec<
@@ -119,9 +152,10 @@ export class NumberSchemaSpec<
     optional: false
     nullable: false
     mutable: false
+    computed: false
   },
 > extends PropertySchemaSpec<number, Props> {
-  constructor(props: Props = {optional: false, nullable: false} as Props) {
+  constructor(props: Props = propertySchemaPropsDefault as Props) {
     super(props)
   }
 
@@ -136,6 +170,9 @@ export function number() {
   return new NumberSchemaSpec()
 }
 
+//--------------------------------------------------
+// Boolean property types
+
 type BooleanPropertySchemaProps = PropertySchemaProps & {}
 
 export class BooleanSchemaSpec<
@@ -143,9 +180,10 @@ export class BooleanSchemaSpec<
     optional: false
     nullable: false
     mutable: false
+    computed: false
   },
 > extends PropertySchemaSpec<boolean, Props> {
-  constructor(props: Props = {optional: false, nullable: false} as Props) {
+  constructor(props: Props = propertySchemaPropsDefault as Props) {
     super(props)
   }
 
@@ -160,13 +198,92 @@ export function boolean() {
   return new BooleanSchemaSpec()
 }
 
+//--------------------------------------------------
+// Computed property types
+
+type ComputedPropertySchemaProps = PropertySchemaProps & {}
+
+export class ComputedPropertySchemaSpec<
+  Fn extends (e: any) => any,
+> extends PropertySchemaSpec<
+  ReturnType<Fn>,
+  {
+    optional: false
+    nullable: false
+    mutable: false
+    computed: true
+  }
+> {
+  constructor(public compute: Fn) {
+    super({
+      optional: false,
+      nullable: false,
+      mutable: false,
+      computed: true,
+    })
+  }
+
+  protected override cloneWithProps<
+    NewProps extends ComputedPropertySchemaProps,
+  >(newProps: NewProps): PropertySchemaSpec<any, any> {
+    throw new Error(`Modifiers are not allowed on computed properties`)
+  }
+}
+
+//--------------------------------------------------
+// Entity types
+
 export class EntitySchemaSpec<
   Props extends Record<string, PropertySchemaSpec<any, any>>,
 > implements TypedSchemaElem
 {
   constructor(public props: Props) {}
 
-  _type = null as any as InferEntityType<Props>
+  // "null as any as ..." is a TS trick to effectively assign a
+  // property's type without actually assigning a value of that type.
+  // This lets the type be read by type operators such as ["_type"]
+  readonly _type = null as any as InferEntityType<Props>
+
+  // Defines a set of named "computed function" properties, where each
+  // function is passed an entity.  The type of the entity only
+  // contains the properties that were defined before this call was
+  // made.
+  properties<NewProps extends Record<string, PropertySchemaSpec<any, any>>>(
+    newProps: NewProps
+  ): EntitySchemaSpec<Props & NewProps> {
+    return new EntitySchemaSpec({
+      ...this.props,
+      ...newProps,
+    })
+  }
+
+  // Defines a set of named "computed function" properties, where each
+  // function is passed an entity.  The type of the entity only
+  // contains the properties that were defined before this call was
+  // made.
+  computed<
+    Computeds extends Record<string, (e: InferEntityType<Props>) => any>,
+  >(
+    computedFns: Computeds
+  ): EntitySchemaSpec<
+    Props & {
+      [K in keyof Computeds]: ComputedPropertySchemaSpec<Computeds[K]>
+    }
+  > {
+    const computedProps = Object.fromEntries(
+      Object.entries(computedFns).map(([k, fn]) => [
+        k,
+        new ComputedPropertySchemaSpec(fn),
+      ])
+    ) as {
+      [K in keyof Computeds]: ComputedPropertySchemaSpec<Computeds[K]>
+    }
+
+    return new EntitySchemaSpec({
+      ...this.props,
+      ...computedProps,
+    })
+  }
 }
 
 type InferEntityType<Props extends Record<string, PropertySchemaSpec<any>>> =
