@@ -7,6 +7,8 @@ interface TypedSchemaElem {
 }
 
 export type infer<T extends TypedSchemaElem> = T["_type"]
+export type entityType<T extends EntitySchemaSpec<any>> = T["_type"]
+export type entitiesType<T extends EntitySchemaSpec<any>> = T["_entitiesType"]
 
 //--------------------------------------------------
 // Property types
@@ -231,12 +233,31 @@ export class ComputedPropertySchemaSpec<
 }
 
 //--------------------------------------------------
+// Index types
+
+type IndexSchemaSpec = UniqueIndexSchemaSpec<any>
+
+type UniqueIndexSchemaSpec<K extends string> = {
+  kind: "UniqueIndex"
+  property: K
+}
+
+export function uniqueIndex<K extends string>(
+  property: K
+): UniqueIndexSchemaSpec<K> {
+  return {
+    kind: "UniqueIndex",
+    property,
+  }
+}
+
+//--------------------------------------------------
 // Entity types
 
 export type EntityOptions<
   BaseProps extends Record<string, PropertySchemaSpec<any, any>>,
 > = {
-  extends?: EntitySchemaSpec<BaseProps>
+  extends?: EntitySchemaSpec<BaseProps, any>
 }
 
 export function entity<
@@ -250,26 +271,34 @@ export function entity<
   if (options?.extends) {
     return new EntitySchemaSpec(
       {extends: options.extends},
-      options.extends.props as any
+      options.extends.props as any,
+      {}
     )
   } else {
-    return new EntitySchemaSpec({}, {} as any) // ← this line will still need a cast
+    return new EntitySchemaSpec(
+      {},
+      {} as any, // cast is still needed here
+      {}
+    )
   }
 }
 
 export class EntitySchemaSpec<
   Props extends Record<string, PropertySchemaSpec<any, any>>,
+  Indexes extends Record<string, IndexSchemaSpec> = {},
 > implements TypedSchemaElem
 {
   constructor(
     public options: EntityOptions<any>,
-    public props: Props
+    public props: Props,
+    public _indexes: Indexes
   ) {}
 
   // "null as any as ..." is a TS trick to effectively assign a
   // property's type without actually assigning a value of that type.
   // This lets the type be read by type operators such as ["_type"]
   readonly _type = null as any as InferEntityType<Props>
+  readonly _entitiesType = null as any as InferEntitiesType<Indexes>
 
   // Defines a set of named "computed function" properties, where each
   // function is passed an entity.  The type of the entity only
@@ -277,11 +306,15 @@ export class EntitySchemaSpec<
   // made.
   properties<NewProps extends Record<string, PropertySchemaSpec<any, any>>>(
     newProps: NewProps
-  ): EntitySchemaSpec<Props & NewProps> {
-    return new EntitySchemaSpec(this.options, {
-      ...this.props,
-      ...newProps,
-    })
+  ): EntitySchemaSpec<Props & NewProps, Indexes> {
+    return new EntitySchemaSpec(
+      this.options,
+      {
+        ...this.props,
+        ...newProps,
+      },
+      this._indexes
+    )
   }
 
   // Defines a set of named "computed function" properties, where each
@@ -295,7 +328,8 @@ export class EntitySchemaSpec<
   ): EntitySchemaSpec<
     Props & {
       [K in keyof Computeds]: ComputedPropertySchemaSpec<Computeds[K]>
-    }
+    },
+    Indexes
   > {
     const computedProps = Object.fromEntries(
       Object.entries(computedFns).map(([k, fn]) => [
@@ -306,9 +340,22 @@ export class EntitySchemaSpec<
       [K in keyof Computeds]: ComputedPropertySchemaSpec<Computeds[K]>
     }
 
-    return new EntitySchemaSpec(this.options, {
-      ...this.props,
-      ...computedProps,
+    return new EntitySchemaSpec(
+      this.options,
+      {
+        ...this.props,
+        ...computedProps,
+      },
+      this._indexes
+    )
+  }
+
+  indexes<NewIndexes extends Record<string, IndexSchemaSpec>>(
+    newIndexes: NewIndexes
+  ): EntitySchemaSpec<Props, Indexes & NewIndexes> {
+    return new EntitySchemaSpec(this.options, this.props, {
+      ...this._indexes,
+      ...newIndexes,
     })
   }
 }
@@ -346,3 +393,11 @@ type DecorateWithNullability<
 > = Nullable extends true ? T | null : T
 
 type ReadonlyProp<T> = {readonly value: T}["value"]
+
+type InferEntitiesType<Indexes extends Record<string, IndexSchemaSpec>> = {
+  [K in keyof Indexes]: InferIndexType<Indexes[K]>
+}
+
+// FIXME - infer the type for real
+type InferIndexType<Index extends IndexSchemaSpec> =
+  Index["kind"] extends "UniqueIndex" ? Set<any> : never

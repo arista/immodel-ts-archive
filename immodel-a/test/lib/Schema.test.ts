@@ -24,13 +24,20 @@ export function tests() {
           .computed({
             agePlus2: (e) => e.age + 2,
           })
+          .indexes({
+            byName: imm.uniqueIndex("name"),
+          })
 
-        const e1: imm.infer<typeof t1> = {
+        const e1: imm.entityType<typeof t1> = {
           //          name: null, //"abc",
           ids: 19,
           age: 12,
           done: null,
           agePlus2: 8,
+        }
+
+        const e1s: imm.entitiesType<typeof t1> = {
+          byName: new Set<imm.entityType<typeof t1>>(),
         }
 
         //        const s1 = imm.string()
