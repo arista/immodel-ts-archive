@@ -1,0 +1,62 @@
+import * as imm from "@lib/Schema2"
+import {describe, it, beforeEach} from "node:test"
+import assert from "node:assert"
+
+export function tests() {
+  describe("Schema2", () => {
+    describe("entity", () => {
+      it("should define an entity type", () => {
+        const es1Super = imm.entity().props({
+          ss1: imm.string(),
+        })
+
+        const es1 = imm.entity({extends: es1Super}).props({
+          s1: imm.string({optional: true, nullable: true}),
+        })
+
+        const ec1: imm.InferConstructProps<typeof es1> = {
+          ss1: "name",
+          s1: "abc",
+          //          s1: null,
+        }
+
+        //   const t1s = imm.entity().properties({
+        //     ids: imm.number(),
+        //   })
+
+        //   const t1 = imm
+        //     //          .entity(t1s)
+        //     //          .entity()
+        //     .entity({extends: t1s})
+        //     .properties({
+        //       name: imm.string().optional(),
+        //     })
+        //     .properties({
+        //       age: imm.number(),
+        //       done: imm.boolean().nullable(),
+        //     })
+        //     .computed({
+        //       agePlus2: (e) => e.age + 2,
+        //     })
+        //     .indexes({
+        //       byName: imm.uniqueIndex("name"),
+        //     })
+
+        //   const e1: imm.entityType<typeof t1> = {
+        //     //          name: null, //"abc",
+        //     ids: 19,
+        //     age: 12,
+        //     done: null,
+        //     agePlus2: 8,
+        //   }
+
+        //   const e1s: imm.entitiesType<typeof t1> = {
+        //     byName: new Set<imm.entityType<typeof t1>>(),
+        //   }
+
+        //   //        const s1 = imm.string()
+        //   //        const s2:imm.infer<typeof s1> = "123"
+      })
+    })
+  })
+}
