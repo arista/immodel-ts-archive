@@ -19,12 +19,14 @@ type PropertySchemaFlags = {
   readonly optional: boolean
   readonly mutable: boolean
   readonly nullable: boolean
+  readonly computed: boolean
 }
 
 type InferPropertySchemaFlags<T extends PropertySchemaOptions> = {
   optional: T["optional"] extends true ? true : false
   mutable: T["mutable"] extends true ? true : false
   nullable: false
+  computed: false
 }
 
 type InferPrimitivePropertySchemaFlags<
@@ -33,11 +35,13 @@ type InferPrimitivePropertySchemaFlags<
   optional: T["optional"] extends true ? true : false
   mutable: T["mutable"] extends true ? true : false
   nullable: T["nullable"] extends true ? true : false
+  computed: false
 }
 
 type IsOptional<T extends PropertySchemaFlags> = T["optional"]
 type IsMutable<T extends PropertySchemaFlags> = T["mutable"]
 type IsNullable<T extends PropertySchemaFlags> = T["nullable"]
+type IsComputed<T extends PropertySchemaFlags> = T["computed"]
 
 type PrimitivePropertySchema =
   | StringPropertySchema<any>
@@ -101,60 +105,32 @@ export function boolean<Options extends BooleanPropertySchemaOptions>(
   }
 }
 
-// type NumberPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
+// computed properties
+type ComputedPropertySchemaOptions = {}
 
-// type NumberPropertySchema<Options extends NumberPropertySchemaOptions = {}> = {
-//   kind: "number"
-//   options: Options
-// }
-
-// export function number<Options extends NumberPropertySchemaOptions>(
-//   options: Options = {} as any
-// ): NumberPropertySchema<Options> {
-//   return {
-//     kind: "number",
-//     options,
-//   }
-// }
-
-// type BooleanPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
-
-// type BooleanPropertySchema<Options extends BooleanPropertySchemaOptions = {}> =
-//   {
-//     kind: "boolean"
-//     options: Options
-//   }
-
-// export function boolean<Options extends BooleanPropertySchemaOptions>(
-//   options: Options = {} as any
-// ): BooleanPropertySchema<Options> {
-//   return {
-//     kind: "boolean",
-//     options,
-//   }
-// }
-
-type ComputedPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
-
-type ComputedPropertySchema<
-  Options extends ComputedPropertySchemaOptions = {},
-> = {
+type ComputedPropertySchema<Flags extends PropertySchemaFlags> = {
   kind: "computed"
   fn: (entity: any) => any
-  options: Options
+  options: ComputedPropertySchemaOptions
+  flags: Flags
 }
 
-export function computed<Options extends ComputedPropertySchemaOptions>(
+export function computed<
+  Flags extends PropertySchemaFlags = {
+    optional: false
+    mutable: false
+    nullable: false
+    computed: true
+  },
+>(
   fn: (entity: any) => any,
-  options: Options = {computed: true} as any
-): ComputedPropertySchema<Options> {
+  options: ComputedPropertySchemaOptions = {}
+): ComputedPropertySchema<Flags> {
   return {
     kind: "computed",
     fn,
-    options: {
-      ...options,
-      computed: true,
-    },
+    options,
+    flags: null as any as Flags,
   }
 }
 
