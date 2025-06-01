@@ -1,14 +1,10 @@
-type PropertySchema = PrimitivePropertySchema
+type PropertySchema = PrimitivePropertySchema | ComputedPropertySchema<any>
 
 type PropertySchemas = Record<string, PropertySchema>
 
 type PropertySchemaOptions = {
   readonly optional?: boolean
   readonly mutable?: boolean
-}
-
-type PrimitivePropertySchemaOptions = PropertySchemaOptions & {
-  readonly nullable?: boolean
 }
 
 // The flags represent the info that we need to carry around in the
@@ -29,15 +25,6 @@ type InferPropertySchemaFlags<T extends PropertySchemaOptions> = {
   computed: false
 }
 
-type InferPrimitivePropertySchemaFlags<
-  T extends PrimitivePropertySchemaOptions,
-> = {
-  optional: T["optional"] extends true ? true : false
-  mutable: T["mutable"] extends true ? true : false
-  nullable: T["nullable"] extends true ? true : false
-  computed: false
-}
-
 type IsOptional<T extends PropertySchemaFlags> = T["optional"]
 type IsMutable<T extends PropertySchemaFlags> = T["mutable"]
 type IsNullable<T extends PropertySchemaFlags> = T["nullable"]
@@ -47,6 +34,19 @@ type PrimitivePropertySchema =
   | StringPropertySchema<any>
   | NumberPropertySchema<any>
   | BooleanPropertySchema<any>
+
+type PrimitivePropertySchemaOptions = PropertySchemaOptions & {
+  readonly nullable?: boolean
+}
+
+type InferPrimitivePropertySchemaFlags<
+  T extends PrimitivePropertySchemaOptions,
+> = {
+  optional: T["optional"] extends true ? true : false
+  mutable: T["mutable"] extends true ? true : false
+  nullable: T["nullable"] extends true ? true : false
+  computed: false
+}
 
 // string property types
 type StringPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
@@ -108,6 +108,14 @@ export function boolean<Options extends BooleanPropertySchemaOptions>(
 // computed properties
 type ComputedPropertySchemaOptions = {}
 
+type InferComputedPropertySchemaFlags<T extends ComputedPropertySchemaOptions> =
+  {
+    optional: false
+    mutable: false
+    nullable: false
+    computed: true
+  }
+
 type ComputedPropertySchema<Flags extends PropertySchemaFlags> = {
   kind: "computed"
   fn: (entity: any) => any
@@ -115,22 +123,15 @@ type ComputedPropertySchema<Flags extends PropertySchemaFlags> = {
   flags: Flags
 }
 
-export function computed<
-  Flags extends PropertySchemaFlags = {
-    optional: false
-    mutable: false
-    nullable: false
-    computed: true
-  },
->(
+export function computed<Options extends ComputedPropertySchemaOptions>(
   fn: (entity: any) => any,
-  options: ComputedPropertySchemaOptions = {}
-): ComputedPropertySchema<Flags> {
+  options: Options = {} as any
+): ComputedPropertySchema<InferComputedPropertySchemaFlags<Options>> {
   return {
     kind: "computed",
     fn,
     options,
-    flags: null as any as Flags,
+    flags: null as any as InferComputedPropertySchemaFlags<Options>,
   }
 }
 
@@ -142,15 +143,19 @@ export type InferEntityConstructType<Props extends PropertySchemas> =
     InferOptionalEntityConstructProps<Props>
 
 type InferRequiredEntityConstructProps<Props extends PropertySchemas> = {
-  [K in keyof Props as IsOptional<Props[K]["flags"]> extends true
+  [K in keyof Props as IsComputed<Props[K]["flags"]> extends true
     ? never
-    : K]: InferEntityPropType<Props[K]>
+    : IsOptional<Props[K]["flags"]> extends true
+      ? never
+      : K]: InferEntityPropType<Props[K]>
 }
 
 type InferOptionalEntityConstructProps<Props extends PropertySchemas> = {
-  [K in keyof Props as IsOptional<Props[K]["flags"]> extends true
-    ? K
-    : never]?: InferEntityPropType<Props[K]>
+  [K in keyof Props as IsComputed<Props[K]["flags"]> extends true
+    ? never
+    : IsOptional<Props[K]["flags"]> extends true
+      ? K
+      : never]?: InferEntityPropType<Props[K]>
 }
 
 // The actual type of an entity instance.  This ignores the optional

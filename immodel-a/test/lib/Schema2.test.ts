@@ -14,6 +14,7 @@ export function tests() {
         const es1 = imm.entity({extends: es1Super}).props({
           //        const es1 = imm.entity().props({
           s1: imm.string({nullable: true}),
+          c1: imm.computed((e) => e.id + 1),
         })
 
         const ec1: imm.InferConstructProps<typeof es1> = {
