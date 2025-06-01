@@ -6,26 +6,20 @@ export function tests() {
   describe("Schema2", () => {
     describe("entity", () => {
       it("should define an entity type", () => {
-        const props = {
-          s1: imm.string({nullable: true})
-        }
-
-        const e1: imm.InferEntityConstructType<typeof props> = {
-          s1: null
-        }
-
-        
         const es1Super = imm.entity().props({
           ss1: imm.string(),
+          id: imm.number(),
         })
 
-//        const es1 = imm.entity({extends: es1Super}).props({
-        const es1 = imm.entity().props({
-          s1: imm.string({optional: true, nullable: true}),
+        const es1 = imm.entity({extends: es1Super}).props({
+          //        const es1 = imm.entity().props({
+          s1: imm.string({nullable: true}),
         })
 
         const ec1: imm.InferConstructProps<typeof es1> = {
-//          ss1: "name",
+          //          ss1: "name",
+          id: 12,
+          ss1: "abc",
           s1: null,
           //          s1: null,
         }

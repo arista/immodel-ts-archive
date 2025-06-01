@@ -5,69 +5,134 @@ type PropertySchemas = Record<string, PropertySchema>
 type PropertySchemaOptions = {
   readonly optional?: boolean
   readonly mutable?: boolean
-  readonly computed?: boolean
 }
-
-type IsOptional<T extends PropertySchemaOptions> = T["optional"]
-type IsMutable<T extends PropertySchemaOptions> = T["mutable"]
-type IsComputed<T extends PropertySchemaOptions> = T["computed"]
 
 type PrimitivePropertySchemaOptions = PropertySchemaOptions & {
   readonly nullable?: boolean
 }
 
-type PrimitivePropertySchema = StringPropertySchema
+// The flags represent the info that we need to carry around in the
+// type system, which can differ slightly from the
+// PropertySchemaOptions.  These flags are used, for example, by
+// InferEntityConstructType, etc.
+type PropertySchemaFlags = {
+  readonly optional: boolean
+  readonly mutable: boolean
+  readonly nullable: boolean
+}
 
-type IsNullable<T extends PrimitivePropertySchemaOptions> = T["nullable"]
+type InferPropertySchemaFlags<T extends PropertySchemaOptions> = {
+  optional: T["optional"] extends true ? true : false
+  mutable: T["mutable"] extends true ? true : false
+  nullable: false
+}
 
+type InferPrimitivePropertySchemaFlags<
+  T extends PrimitivePropertySchemaOptions,
+> = {
+  optional: T["optional"] extends true ? true : false
+  mutable: T["mutable"] extends true ? true : false
+  nullable: T["nullable"] extends true ? true : false
+}
+
+type IsOptional<T extends PropertySchemaFlags> = T["optional"]
+type IsMutable<T extends PropertySchemaFlags> = T["mutable"]
+type IsNullable<T extends PropertySchemaFlags> = T["nullable"]
+
+type PrimitivePropertySchema =
+  | StringPropertySchema<any>
+  | NumberPropertySchema<any>
+  | BooleanPropertySchema<any>
+
+// string property types
 type StringPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
 
-type StringPropertySchema<Options extends StringPropertySchemaOptions = {}> = {
+type StringPropertySchema<Flags extends PropertySchemaFlags> = {
   kind: "string"
-  options: Options
+  options: StringPropertySchemaOptions
+  flags: Flags
 }
 
 export function string<Options extends StringPropertySchemaOptions>(
   options: Options = {} as any
-): StringPropertySchema<Options> {
+): StringPropertySchema<InferPrimitivePropertySchemaFlags<Options>> {
   return {
     kind: "string",
     options,
+    flags: null as any as InferPrimitivePropertySchemaFlags<Options>,
   }
 }
 
+// number property types
 type NumberPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
 
-type NumberPropertySchema<Options extends NumberPropertySchemaOptions = {}> = {
+type NumberPropertySchema<Flags extends PropertySchemaFlags> = {
   kind: "number"
-  options: Options
+  options: NumberPropertySchemaOptions
+  flags: Flags
 }
 
 export function number<Options extends NumberPropertySchemaOptions>(
   options: Options = {} as any
-): NumberPropertySchema<Options> {
+): NumberPropertySchema<InferPrimitivePropertySchemaFlags<Options>> {
   return {
     kind: "number",
     options,
+    flags: null as any as InferPrimitivePropertySchemaFlags<Options>,
   }
 }
 
+// boolean property types
 type BooleanPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
 
-type BooleanPropertySchema<Options extends BooleanPropertySchemaOptions = {}> =
-  {
-    kind: "boolean"
-    options: Options
-  }
+type BooleanPropertySchema<Flags extends PropertySchemaFlags> = {
+  kind: "boolean"
+  options: BooleanPropertySchemaOptions
+  flags: Flags
+}
 
 export function boolean<Options extends BooleanPropertySchemaOptions>(
   options: Options = {} as any
-): BooleanPropertySchema<Options> {
+): BooleanPropertySchema<InferPrimitivePropertySchemaFlags<Options>> {
   return {
     kind: "boolean",
     options,
+    flags: null as any as InferPrimitivePropertySchemaFlags<Options>,
   }
 }
+
+// type NumberPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
+
+// type NumberPropertySchema<Options extends NumberPropertySchemaOptions = {}> = {
+//   kind: "number"
+//   options: Options
+// }
+
+// export function number<Options extends NumberPropertySchemaOptions>(
+//   options: Options = {} as any
+// ): NumberPropertySchema<Options> {
+//   return {
+//     kind: "number",
+//     options,
+//   }
+// }
+
+// type BooleanPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
+
+// type BooleanPropertySchema<Options extends BooleanPropertySchemaOptions = {}> =
+//   {
+//     kind: "boolean"
+//     options: Options
+//   }
+
+// export function boolean<Options extends BooleanPropertySchemaOptions>(
+//   options: Options = {} as any
+// ): BooleanPropertySchema<Options> {
+//   return {
+//     kind: "boolean",
+//     options,
+//   }
+// }
 
 type ComputedPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
 
@@ -101,13 +166,13 @@ export type InferEntityConstructType<Props extends PropertySchemas> =
     InferOptionalEntityConstructProps<Props>
 
 type InferRequiredEntityConstructProps<Props extends PropertySchemas> = {
-  [K in keyof Props as IsOptional<Props[K]["options"]> extends true
+  [K in keyof Props as IsOptional<Props[K]["flags"]> extends true
     ? never
     : K]: InferEntityPropType<Props[K]>
 }
 
 type InferOptionalEntityConstructProps<Props extends PropertySchemas> = {
-  [K in keyof Props as IsOptional<Props[K]["options"]> extends true
+  [K in keyof Props as IsOptional<Props[K]["flags"]> extends true
     ? K
     : never]?: InferEntityPropType<Props[K]>
 }
@@ -128,12 +193,12 @@ type InferEntityPropType<Prop extends PropertySchema> =
         : never
 
 type CheckReadonlyProp<Prop extends PropertySchema, T> =
-  IsMutable<Prop["options"]> extends true ? ToReadonly<T> : T
+  IsMutable<Prop["flags"]> extends true ? ToReadonly<T> : T
 // A TS trick to turn T into readonly T
 type ToReadonly<T> = {readonly value: T}["value"]
 
 type CheckNullableProp<Prop extends PropertySchema, T> =
-  IsNullable<Prop["options"]> extends true ? T | null : T
+  IsNullable<Prop["flags"]> extends true ? T | null : T
 
 export type InferConstructProps<E extends EntitySchemaSpec<any>> =
   E["constructPropsType"]
