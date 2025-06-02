@@ -7,17 +7,18 @@ export function tests() {
     describe("entity", () => {
       it("should define an entity type", () => {
         const es1Super = imm.entity().props((p) => ({
-          ss1: imm.string(),
-          id: imm.number(),
+          ss1: p.string(),
+          id: p.number(),
         }))
 
         const es1 = imm
+          //          .entity({extends: es1Super})
           .entity()
           .props((p) => ({
-            s1: p.string(),
+            s1: p.string({nullable: true}),
           }))
           .props((p) => ({
-            c1: p.computed((e) => e.s1 + e.s1),
+            c1: p.computed((e) => e.s1),
           }))
 
         //         const es1 = imm.entity({extends: es1Super}).props({
