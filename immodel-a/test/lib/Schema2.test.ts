@@ -6,24 +6,35 @@ export function tests() {
   describe("Schema2", () => {
     describe("entity", () => {
       it("should define an entity type", () => {
-        const es1Super = imm.entity().props({
+        const es1Super = imm.entity().props((p) => ({
           ss1: imm.string(),
           id: imm.number(),
-        })
+        }))
 
-        const es1 = imm.entity({extends: es1Super}).props({
-          //        const es1 = imm.entity().props({
-          s1: imm.string({nullable: true}),
-          c1: imm.computed((e) => e.id + 1),
-        })
+        const es1 = imm
+          .entity()
+          .props((p) => ({
+            s1: p.string(),
+          }))
+          .props((p) => ({
+            c1: p.computed((e) => e.s1 + e.s1),
+          }))
 
-        const ec1: imm.InferConstructProps<typeof es1> = {
-          //          ss1: "name",
-          id: 12,
-          ss1: "abc",
-          s1: null,
-          //          s1: null,
-        }
+        //         const es1 = imm.entity({extends: es1Super}).props({
+        //           //        const es1 = imm.entity().props({
+        //           s1: imm.string({nullable: true}),
+        //         }).props({
+        // //          c1: imm.computed((e) => e.id + 1),
+        //           c1: imm.computed((e) => e.s1),
+        //         })
+
+        // const ec1: imm.InferConstructProps<typeof es1> = {
+        //   //          ss1: "name",
+        //   id: 12,
+        //   ss1: "abc",
+        //   s1: null,
+        //   //          s1: null,
+        // }
 
         //   const t1s = imm.entity().properties({
         //     ids: imm.number(),

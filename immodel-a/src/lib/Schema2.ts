@@ -1,4 +1,4 @@
-type PropertySchema = PrimitivePropertySchema | ComputedPropertySchema<any>
+type PropertySchema = PrimitivePropertySchema | ComputedPropertySchema<any, any>
 
 type PropertySchemas = Record<string, PropertySchema>
 
@@ -116,23 +116,49 @@ type InferComputedPropertySchemaFlags<T extends ComputedPropertySchemaOptions> =
     computed: true
   }
 
-type ComputedPropertySchema<Flags extends PropertySchemaFlags> = {
+type ComputedPropertySchema<EntityType, Flags extends PropertySchemaFlags> = {
   kind: "computed"
-  fn: (entity: any) => any
+  fn: (entity: EntityType) => any
   options: ComputedPropertySchemaOptions
   flags: Flags
 }
 
-export function computed<Options extends ComputedPropertySchemaOptions>(
-  fn: (entity: any) => any,
+export function computed<
+  EntityType,
+  Options extends ComputedPropertySchemaOptions,
+>(
+  fn: (entity: EntityType) => any,
   options: Options = {} as any
-): ComputedPropertySchema<InferComputedPropertySchemaFlags<Options>> {
+): ComputedPropertySchema<
+  EntityType,
+  InferComputedPropertySchemaFlags<Options>
+> {
   return {
     kind: "computed",
     fn,
     options,
     flags: null as any as InferComputedPropertySchemaFlags<Options>,
   }
+}
+
+type ValidateComputedProps<BaseEntityType, P extends PropertySchemas> = {
+  [K in keyof P]: P[K] extends ComputedPropertySchema<infer InputType, any>
+    ? InputType extends BaseEntityType
+      ? P[K]
+      : //      : `⚠️ Invalid input to computed property '${Extract<K, string>}': expected ${stringify<BaseEntityType>}, got ${stringify<InputType>}`
+        never
+    : P[K]
+}
+
+type CheckComputedPropInput<BaseEntityType, P extends PropertySchema> =
+  P extends ComputedPropertySchema<infer ActualEntityType, any>
+    ? [ActualEntityType] extends [BaseEntityType]
+      ? P
+      : never
+    : P
+
+type CheckAllComputedProps<BaseEntityType, P extends PropertySchemas> = {
+  [K in keyof P]: CheckComputedPropInput<BaseEntityType, P[K]>
 }
 
 // The type passed in by the application when constructing a new
@@ -171,7 +197,9 @@ type InferEntityPropType<Prop extends PropertySchema> =
       ? CheckNullableProp<Prop, number>
       : Prop["kind"] extends "boolean"
         ? CheckNullableProp<Prop, boolean>
-        : never
+        : Prop extends {kind: "computed"; fn: (entity: any) => any}
+          ? ReturnType<Prop["fn"]>
+          : never
 
 type CheckReadonlyProp<Prop extends PropertySchema, T> =
   IsMutable<Prop["flags"]> extends true ? ToReadonly<T> : T
@@ -196,12 +224,46 @@ export class EntitySchemaSpec<EntityProps extends PropertySchemas> {
     public instanceProps: EntityProps
   ) {}
 
-  props<P extends PropertySchemas>(p: P): EntitySchemaSpec<EntityProps & P> {
+  props<P extends PropertySchemas>(
+    fn: (ctx: PropertyBuilder<InferEntityInstanceType<EntityProps>>) => P
+  ): EntitySchemaSpec<EntityProps & P> {
+    const builder: PropertyBuilder<InferEntityInstanceType<EntityProps>> = {
+      string: (options = {} as any) => string(options),
+      number: (options = {} as any) => number(options),
+      boolean: (options = {} as any) => boolean(options),
+      computed: (fn) => computed(fn),
+    }
+
+    const p = fn(builder)
     return new EntitySchemaSpec(this.opts, {
       ...this.instanceProps,
       ...p,
     })
   }
+}
+
+type PropertyBuilder<EntityInstance> = {
+  string: <Options extends StringPropertySchemaOptions>(
+    options?: Options
+  ) => StringPropertySchema<InferPrimitivePropertySchemaFlags<Options>>
+
+  number: <Options extends NumberPropertySchemaOptions>(
+    options?: Options
+  ) => NumberPropertySchema<InferPrimitivePropertySchemaFlags<Options>>
+
+  boolean: <Options extends BooleanPropertySchemaOptions>(
+    options?: Options
+  ) => BooleanPropertySchema<InferPrimitivePropertySchemaFlags<Options>>
+
+  computed: <R>(fn: (e: EntityInstance) => R) => ComputedPropertySchema<
+    EntityInstance,
+    {
+      optional: false
+      mutable: false
+      nullable: false
+      computed: true
+    }
+  >
 }
 
 export type EntityOptions<BaseProps extends PropertySchemas> = {
@@ -222,73 +284,3 @@ export function entity<
     return new EntitySchemaSpec(options ?? {}, {} as any)
   }
 }
-
-// type PropertySchemaSpec = StringPropertySchemaSpec<any, any, any>
-// //  | NumberPropertySchemaSpec
-// //  | BooleanPropertySchemaSpec
-
-// type PrimitivePropertySchemaOptions<
-//   Optional extends boolean,
-//   Nullable extends boolean,
-//   Mutable extends boolean,
-// > = {
-//   optional?: Optional
-//   nullable?: Nullable
-//   mutable?: Mutable
-// }
-
-// type StringPropertySchemaOptions<
-//   Optional extends boolean,
-//   Nullable extends boolean,
-//   Mutable extends boolean,
-// > = PrimitivePropertySchemaOptions<Optional, Nullable, Mutable> & {}
-
-// type StringPropertySchemaSpec<
-//   Optional extends boolean,
-//   Nullable extends boolean,
-//   Mutable extends boolean,
-// > = {
-//   kind: "string"
-//   options: StringPropertySchemaOptions<Optional, Nullable, Mutable>
-// }
-
-// export function string<
-//   Optional extends boolean,
-//   Nullable extends boolean,
-//   Mutable extends boolean,
-// >(
-//   options: StringPropertySchemaOptions<Optional, Nullable, Mutable> = {}
-// ): StringPropertySchemaSpec<Optional, Nullable, Mutable> {
-//   return {
-//     kind: "string",
-//     options,
-//   }
-// }
-
-// export function number(options: NumberPropertySchemaOptions = {}): NumberPropertySchemaSpec {
-//   return {
-//     kind: "number",
-//     options
-//   }
-// }
-
-// type NumberPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
-
-// type NumberPropertySchemaSpec = {
-//   kind: "number"
-//   options: NumberPropertySchemaOptions
-// }
-
-// export function boolean(options: BooleanPropertySchemaOptions = {}): BooleanPropertySchemaSpec {
-//   return {
-//     kind: "boolean",
-//     options
-//   }
-// }
-
-// type BooleanPropertySchemaOptions = PrimitivePropertySchemaOptions & {}
-
-// type BooleanPropertySchemaSpec = {
-//   kind: "boolean"
-//   options: BooleanPropertySchemaOptions
-// }
