@@ -221,16 +221,15 @@ export type EntityOptions<BaseProps extends PropertySchemas> = {
   extends?: EntitySchemaSpec<BaseProps>
 }
 
-export function entity<
-  BaseProps extends PropertySchemas = {},
-  Opts extends EntityOptions<BaseProps> = EntityOptions<BaseProps>,
->(
-  options?: Opts
-): EntitySchemaSpec<
-  Opts extends {extends: EntitySchemaSpec<infer P>} ? P : {}
-> {
+export function entity(): EntitySchemaSpec<{}>
+
+export function entity<Extends extends EntitySchemaSpec<any>>(options: {
+  extends: Extends
+}): EntitySchemaSpec<Extends extends EntitySchemaSpec<infer P> ? P : {}>
+
+export function entity(options?: EntityOptions<any>) {
   if (options?.extends) {
-    return new EntitySchemaSpec(options, options.extends.props as any)
+    return new EntitySchemaSpec(options, options.extends.instanceProps)
   } else {
     return new EntitySchemaSpec(options ?? {}, {} as any)
   }

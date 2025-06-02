@@ -12,13 +12,12 @@ export function tests() {
         }))
 
         const es1 = imm
-          //          .entity({extends: es1Super})
-          .entity()
+          .entity({extends: es1Super})
           .props((p) => ({
             s1: p.string({nullable: true}),
           }))
           .props((p) => ({
-            c1: p.computed((e) => e.s1),
+            c1: p.computed((e) => (e.s1 ?? "abc") + (e.s1 ?? "def") + e.ss1),
           }))
 
         //         const es1 = imm.entity({extends: es1Super}).props({
