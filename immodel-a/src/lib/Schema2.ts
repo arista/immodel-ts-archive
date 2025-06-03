@@ -1,3 +1,5 @@
+import * as I from "./IndexTypes"
+
 type PropertySchema = PrimitivePropertySchema | ComputedPropertySchema<any, any>
 
 type PropertySchemas = Record<string, PropertySchema>
@@ -118,7 +120,7 @@ type InferOptionalEntityConstructProps<Props extends PropertySchemas> = {
 
 // The actual type of an entity instance.  This ignores the optional
 // declaration, and respects the mutable declaration
-export type InferEntityInstanceType<Props extends PropertySchemas> = {
+type InferEntityInstanceType<Props extends PropertySchemas> = {
   [K in keyof Props]: CheckReadonlyProp<Props[K], InferEntityPropType<Props[K]>>
 }
 
@@ -145,20 +147,32 @@ export type InferConstructProps<E extends EntitySchemaSpec<any, any>> =
   E["constructPropsType"]
 export type InferInstanceType<E extends EntitySchemaSpec<any, any>> =
   E["instanceType"]
+export type InferClassType<E extends EntitySchemaSpec<any, any>> =
+  E["classType"]
 
 // Class-level properties (indexes, etc.)
-type ClassPropertySchema = UniqueIndexPropertySchema
+type ClassPropertySchema = UniqueIndexPropertySchema<any>
 
 type ClassPropertySchemas = Record<string, ClassPropertySchema>
 
 type UniqueIndexPropertySchemaOptions = {}
 
-type UniqueIndexPropertySchema = {
+type UniqueIndexPropertySchema<T> = {
   kind: "uniqueIndex"
   key: string
   options: UniqueIndexPropertySchemaOptions
+  indexType: T
 }
 
+export type InferEntityClassType<Props extends ClassPropertySchemas> = {
+  [K in keyof Props]: ToReadonly<InferEntityClassPropType<Props[K]>>
+}
+
+type InferEntityClassPropType<Prop extends ClassPropertySchema> =
+  Prop["kind"] extends "uniqueIndex" ? Prop["indexType"] : never
+
+// The EntitySchemaSpec, storing the schema configuration for an
+// entity type
 export class EntitySchemaSpec<
   EntityProps extends PropertySchemas,
   EntityClassProps extends ClassPropertySchemas,
@@ -166,7 +180,7 @@ export class EntitySchemaSpec<
   readonly constructPropsType =
     null as any as InferEntityConstructType<EntityProps>
   readonly instanceType = null as any as InferEntityInstanceType<EntityProps>
-  // FIXME - do the same for classType
+  readonly classType = null as any as InferEntityClassType<EntityClassProps>
 
   constructor(
     public opts: EntityOptions<any, any>,
@@ -189,6 +203,25 @@ export class EntitySchemaSpec<
       },
       this.classProps
     )
+  }
+
+  indexes<P extends ClassPropertySchemas>(
+    fn: (
+      ctx: EntityIndexesBuilder<
+        EntityProps,
+        InferEntityInstanceType<EntityProps>
+      >
+    ) => P
+  ): EntitySchemaSpec<EntityProps, EntityClassProps & P> {
+    const builder = new EntityIndexesBuilder<
+      EntityProps,
+      InferEntityInstanceType<EntityProps>
+    >()
+    const p = fn(builder)
+    return new EntitySchemaSpec(this.opts, this.instanceProps, {
+      ...this.classProps,
+      ...p,
+    })
   }
 }
 
@@ -235,6 +268,33 @@ export class EntityPropertyBuilder<EntityInstance> {
       fn,
       options,
       flags: null as any as InferComputedPropertySchemaFlags<Options>,
+    }
+  }
+}
+
+export class EntityIndexesBuilder<
+  EntityProps extends PropertySchemas,
+  EntityInstance,
+> {
+  uniqueIndex<K extends string>(
+    key: K,
+    options: UniqueIndexPropertySchemaOptions = {}
+  ): UniqueIndexPropertySchema<
+    I.MapIndex<
+      EntityInstance,
+      InferEntityPropType<EntityProps[K]>,
+      EntityInstance
+    >
+  > {
+    return {
+      kind: "uniqueIndex",
+      key,
+      options,
+      indexType: null as any as I.MapIndex<
+        EntityInstance,
+        InferEntityPropType<EntityProps[K]>,
+        EntityInstance
+      >,
     }
   }
 }
