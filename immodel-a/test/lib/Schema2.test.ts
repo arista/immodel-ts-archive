@@ -21,14 +21,24 @@ export function tests() {
             c1: p.computed((e) => (e.s1 ?? "abc") + (e.s1 ?? "def") + e.ss1),
           }))
           .indexes((p) => ({
-            byS1: p.uniqueIndex("s1"),
+            byS1: p.manyIndex("s1", {
+              subindexes: {
+                bySs1: p.uniqueIndex("ss1"),
+              },
+            }),
           }))
 
         const e1: imm.InferClassType<typeof es1>["byS1"] =
           null as any as I.MapIndex<
             imm.InferInstanceType<typeof es1>,
             string,
-            imm.InferInstanceType<typeof es1>
+            {
+              bySs1: I.MapIndex<
+                imm.InferInstanceType<typeof es1>,
+                string,
+                imm.InferInstanceType<typeof es1>
+              >
+            }
           >
 
         //         const es1 = imm.entity({extends: es1Super}).props({
