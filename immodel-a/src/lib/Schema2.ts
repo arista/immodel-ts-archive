@@ -141,32 +141,54 @@ type ToReadonly<T> = {readonly value: T}["value"]
 type CheckNullableProp<Prop extends PropertySchema, T> =
   IsNullable<Prop["flags"]> extends true ? T | null : T
 
-export type InferConstructProps<E extends EntitySchemaSpec<any>> =
+export type InferConstructProps<E extends EntitySchemaSpec<any, any>> =
   E["constructPropsType"]
-export type InferInstanceType<E extends EntitySchemaSpec<any>> =
+export type InferInstanceType<E extends EntitySchemaSpec<any, any>> =
   E["instanceType"]
 
-export class EntitySchemaSpec<EntityProps extends PropertySchemas> {
+// Class-level properties (indexes, etc.)
+type ClassPropertySchema = UniqueIndexPropertySchema
+
+type ClassPropertySchemas = Record<string, ClassPropertySchema>
+
+type UniqueIndexPropertySchemaOptions = {}
+
+type UniqueIndexPropertySchema = {
+  kind: "uniqueIndex"
+  key: string
+  options: UniqueIndexPropertySchemaOptions
+}
+
+export class EntitySchemaSpec<
+  EntityProps extends PropertySchemas,
+  EntityClassProps extends ClassPropertySchemas,
+> {
   readonly constructPropsType =
     null as any as InferEntityConstructType<EntityProps>
   readonly instanceType = null as any as InferEntityInstanceType<EntityProps>
+  // FIXME - do the same for classType
 
   constructor(
-    public opts: EntityOptions<any>,
-    public instanceProps: EntityProps
+    public opts: EntityOptions<any, any>,
+    public instanceProps: EntityProps,
+    public classProps: EntityClassProps
   ) {}
 
   props<P extends PropertySchemas>(
     fn: (ctx: EntityPropertyBuilder<InferEntityInstanceType<EntityProps>>) => P
-  ): EntitySchemaSpec<EntityProps & P> {
+  ): EntitySchemaSpec<EntityProps & P, EntityClassProps> {
     const builder = new EntityPropertyBuilder<
       InferEntityInstanceType<EntityProps>
     >()
     const p = fn(builder)
-    return new EntitySchemaSpec(this.opts, {
-      ...this.instanceProps,
-      ...p,
-    })
+    return new EntitySchemaSpec(
+      this.opts,
+      {
+        ...this.instanceProps,
+        ...p,
+      },
+      this.classProps
+    )
   }
 }
 
@@ -217,20 +239,26 @@ export class EntityPropertyBuilder<EntityInstance> {
   }
 }
 
-export type EntityOptions<BaseProps extends PropertySchemas> = {
-  extends?: EntitySchemaSpec<BaseProps>
+export type EntityOptions<
+  BaseProps extends PropertySchemas,
+  BaseClassProps extends ClassPropertySchemas,
+> = {
+  extends?: EntitySchemaSpec<BaseProps, BaseClassProps>
 }
 
-export function entity(): EntitySchemaSpec<{}>
+export function entity(): EntitySchemaSpec<{}, {}>
 
-export function entity<Extends extends EntitySchemaSpec<any>>(options: {
+export function entity<Extends extends EntitySchemaSpec<any, any>>(options: {
   extends: Extends
-}): EntitySchemaSpec<Extends extends EntitySchemaSpec<infer P> ? P : {}>
+}): EntitySchemaSpec<
+  Extends extends EntitySchemaSpec<infer P, infer C> ? P : {},
+  {}
+>
 
-export function entity(options?: EntityOptions<any>) {
+export function entity(options?: EntityOptions<any, any>) {
   if (options?.extends) {
-    return new EntitySchemaSpec(options, options.extends.instanceProps)
+    return new EntitySchemaSpec(options, options.extends.instanceProps, {})
   } else {
-    return new EntitySchemaSpec(options ?? {}, {} as any)
+    return new EntitySchemaSpec(options ?? {}, {}, {})
   }
 }
