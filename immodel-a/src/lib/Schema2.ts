@@ -276,7 +276,7 @@ export class EntityIndexesBuilder<
   EntityProps extends PropertySchemas,
   EntityInstance,
 > {
-  uniqueIndex<K extends string>(
+  uniqueIndex<K extends string & keyof EntityProps>(
     key: K,
     options: UniqueIndexPropertySchemaOptions = {}
   ): UniqueIndexPropertySchema<
