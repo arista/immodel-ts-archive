@@ -151,7 +151,9 @@ export type InferClassType<E extends EntitySchemaSpec<any, any>> =
   E["classType"]
 
 // Class-level properties (indexes, etc.)
-type ClassPropertySchema = UniqueIndexPropertySchema<any>
+type ClassPropertySchema =
+  | UniqueIndexPropertySchema<any>
+  | ManyIndexPropertySchema<any>
 
 type ClassPropertySchemas = Record<string, ClassPropertySchema>
 
@@ -164,12 +166,29 @@ type UniqueIndexPropertySchema<T> = {
   indexType: T
 }
 
+type ManyIndexPropertySchemaOptions<
+  Subindexes extends ClassPropertySchemas = {},
+> = {
+  subindexes?: Subindexes
+}
+
+type ManyIndexPropertySchema<T> = {
+  kind: "manyIndex"
+  key: string
+  options: ManyIndexPropertySchemaOptions
+  indexType: T
+}
+
 export type InferEntityClassType<Props extends ClassPropertySchemas> = {
   [K in keyof Props]: ToReadonly<InferEntityClassPropType<Props[K]>>
 }
 
 type InferEntityClassPropType<Prop extends ClassPropertySchema> =
-  Prop["kind"] extends "uniqueIndex" ? Prop["indexType"] : never
+  Prop["kind"] extends "uniqueIndex"
+    ? Prop["indexType"]
+    : Prop["kind"] extends "manyIndex"
+      ? Prop["indexType"]
+      : never
 
 // The EntitySchemaSpec, storing the schema configuration for an
 // entity type
@@ -297,7 +316,35 @@ export class EntityIndexesBuilder<
       >,
     }
   }
+
+  manyIndex<
+    K extends string & keyof EntityProps,
+    Subindexes extends ClassPropertySchemas = {},
+  >(
+    key: K,
+    options: ManyIndexPropertySchemaOptions<Subindexes> = {}
+  ): ManyIndexPropertySchema<
+    I.MapIndex<
+      EntityInstance,
+      InferEntityPropType<EntityProps[K]>,
+      InferSubindexAccessors<Subindexes>
+    >
+  > {
+    return {
+      kind: "manyIndex",
+      key,
+      options,
+      indexType: null as any as I.MapIndex<
+        EntityInstance,
+        InferEntityPropType<EntityProps[K]>,
+        InferSubindexAccessors<Subindexes>
+      >,
+    }
+  }
 }
+
+type InferSubindexAccessors<Subindexes extends ClassPropertySchemas> =
+  InferEntityClassType<Subindexes>
 
 export type EntityOptions<
   BaseProps extends PropertySchemas,
