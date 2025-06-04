@@ -340,7 +340,7 @@ export class EntityPropertyBuilder<EntityInstance> {
     S extends EntitySchemaSpec<any, any>,
   >(
     entityFn: () => S,
-    options: Options = {} as any
+    options: Options
   ): HasOneSchema<Options, InferHasOneSchemaFlags<Options>, S> {
     return {
       kind: "hasOne",
