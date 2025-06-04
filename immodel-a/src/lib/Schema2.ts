@@ -110,7 +110,7 @@ type HasOneSchemaOptions = {
 type InferHasOneSchemaFlags<T extends HasOneSchemaOptions> = {
   optional: false
   mutable: true
-  nullable: HasOneSchemaOptions["required"] extends true ? false : true
+  nullable: T["required"] extends true ? false : true
   computed: true
 }
 
@@ -336,7 +336,7 @@ export class EntityPropertyBuilder<EntityInstance> {
   }
 
   hasOne<
-    Options extends HasOneSchemaOptions,
+    const Options extends HasOneSchemaOptions,
     S extends EntitySchemaSpec<any, any>,
   >(
     entityFn: () => S,

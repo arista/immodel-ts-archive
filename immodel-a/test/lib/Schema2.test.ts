@@ -78,7 +78,7 @@ export function tests() {
         const r2i1: imm.InferInstanceType<typeof r2>["rel1"] = null as any as {
           r1v1: string
           r1v2: number
-        } | null
+        } // | null
 
         //        const e1: imm.InferIndexKeyType<{s1: {kind: "string", options: {}, flags: {}}, s2: {kind: "number", options: {}, flags: {}}}, ["s1", "s2"]> = null as any as [string, number]
 
