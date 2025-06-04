@@ -116,8 +116,8 @@ type InferHasOneSchemaFlags<T extends HasOneSchemaOptions> = {
 
 type HasOneSchema<
   Opts extends HasOneSchemaOptions,
-Flags extends PropertySchemaFlags,
-S extends EntitySchemaSpec<any, any>
+  Flags extends PropertySchemaFlags,
+  S extends EntitySchemaSpec<any, any>,
 > = {
   kind: "hasOne"
   entityFn: () => S
@@ -164,7 +164,10 @@ type InferEntityPropType<Prop extends PropertySchema> =
         : Prop extends {kind: "computed"; fn: (entity: any) => any}
           ? ReturnType<Prop["fn"]>
           : Prop extends {kind: "hasOne"; entityFn: () => any}
-            ? CheckNullableProp<Prop, InferInstanceType<ReturnType<Prop["entityFn"]>>>
+            ? CheckNullableProp<
+                Prop,
+                InferInstanceType<ReturnType<Prop["entityFn"]>>
+              >
             : never
 
 type CheckReadonlyProp<Prop extends PropertySchema, T> =
@@ -332,7 +335,10 @@ export class EntityPropertyBuilder<EntityInstance> {
     }
   }
 
-  hasOne<Options extends HasOneSchemaOptions, S extends EntitySchemaSpec<any, any>>(
+  hasOne<
+    Options extends HasOneSchemaOptions,
+    S extends EntitySchemaSpec<any, any>,
+  >(
     entityFn: () => S,
     options: Options = {} as any
   ): HasOneSchema<Options, InferHasOneSchemaFlags<Options>, S> {

@@ -37,7 +37,7 @@ export function tests() {
           .props((p) => ({
             n1: p.string(),
             n2: p.number(),
-            es1: p.hasOne(()=>es1, {whose: "s1", equals: "n1"}),
+            es1: p.hasOne(() => es1, {whose: "s1", equals: "n1"}),
           }))
           .indexes((p) => ({
             byN1: p.uniqueIndex(["n1", "n2"]),
@@ -58,23 +58,28 @@ export function tests() {
             imm.InferInstanceType<typeof es2>
           >
 
-//        const e2es1: imm.InferInstanceType<typeof es2>["es1"] = null as any as string
+        //        const e2es1: imm.InferInstanceType<typeof es2>["es1"] = null as any as string
 
-        const r1 = imm.entity()
-          .props(p => ({
-            r1v1: p.string(),
-            r1v2: p.number(),
-          }))
+        const r1 = imm.entity().props((p) => ({
+          r1v1: p.string(),
+          r1v2: p.number(),
+        }))
 
-        const r2 = imm.entity()
-          .props(p => ({
-            r2v1: p.string(),
-            r2v2: p.number(),
-            rel1: p.hasOne(()=>r1, {whose: "r1v1", equals: "r2v1", required: true}),
-          }))
+        const r2 = imm.entity().props((p) => ({
+          r2v1: p.string(),
+          r2v2: p.number(),
+          rel1: p.hasOne(() => r1, {
+            whose: "r1v1",
+            equals: "r2v1",
+            required: true,
+          }),
+        }))
 
-        const r2i1: imm.InferInstanceType<typeof r2>["rel1"] = null as any as ({r1v1: string, r1v2: number} | null)
-        
+        const r2i1: imm.InferInstanceType<typeof r2>["rel1"] = null as any as {
+          r1v1: string
+          r1v2: number
+        } | null
+
         //        const e1: imm.InferIndexKeyType<{s1: {kind: "string", options: {}, flags: {}}, s2: {kind: "number", options: {}, flags: {}}}, ["s1", "s2"]> = null as any as [string, number]
 
         //        const e1: imm.ExtractIndexKeyPropNames<["abc"]> = null as any as ["abc"]
