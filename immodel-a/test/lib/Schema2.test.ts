@@ -15,31 +15,71 @@ export function tests() {
         const es1 = imm
           .entity({extends: es1Super})
           .props((p) => ({
-            s1: p.string({nullable: true}),
+            //            s1: p.string({nullable: true}),
+            s1: p.string(),
+            s2: p.number(),
           }))
           .props((p) => ({
             c1: p.computed((e) => (e.s1 ?? "abc") + (e.s1 ?? "def") + e.ss1),
           }))
           .indexes((p) => ({
-            byS1: p.manyIndex("s1", {
-              subindexes: {
-                bySs1: p.uniqueIndex("ss1"),
-              },
-            }),
+            byS1: p.uniqueIndex(["s1", "s2"]),
+
+            // byS1: p.manyIndex(["s1"], {
+            //   subindexes: {
+            //     bySs1: p.uniqueIndex("ss1"),
+            //   },
+            // }),
           }))
 
-        const e1: imm.InferClassType<typeof es1>["byS1"] =
+        const es2 = imm
+          .entity()
+          .props((p) => ({
+            n1: p.string(),
+            n2: p.number(),
+          }))
+          .indexes((p) => ({
+            byN1: p.uniqueIndex(["n1", "n2"]),
+            byN1s: p.manyIndex(["n1", "n2"]),
+          }))
+
+        const e2: imm.InferClassType<typeof es2>["byN1"] =
           null as any as I.MapIndex<
-            imm.InferInstanceType<typeof es1>,
-            string,
-            {
-              bySs1: I.MapIndex<
-                imm.InferInstanceType<typeof es1>,
-                string,
-                imm.InferInstanceType<typeof es1>
-              >
-            }
+            imm.InferInstanceType<typeof es2>,
+            [string, number],
+            imm.InferInstanceType<typeof es2>
           >
+
+        const e22: imm.InferClassType<typeof es2>["byN1s"] =
+          null as any as I.MapIndex<
+            imm.InferInstanceType<typeof es2>,
+            [string, number],
+            imm.InferInstanceType<typeof es2>
+          >
+
+        //        const e1: imm.InferIndexKeyType<{s1: {kind: "string", options: {}, flags: {}}, s2: {kind: "number", options: {}, flags: {}}}, ["s1", "s2"]> = null as any as [string, number]
+
+        //        const e1: imm.ExtractIndexKeyPropNames<["abc"]> = null as any as ["abc"]
+
+        // const e1: imm.InferClassType<typeof es1>["byS1"] =
+        //   null as any as I.MapIndex<
+        //     imm.InferInstanceType<typeof es1>,
+        // string,
+        //     imm.InferInstanceType<typeof es1>
+        //   >
+
+        // const e1: imm.InferClassType<typeof es1>["byS1"] =
+        //   null as any as I.MapIndex<
+        //     imm.InferInstanceType<typeof es1>,
+        //     string[],
+        //     {
+        //       bySs1: I.MapIndex<
+        //         imm.InferInstanceType<typeof es1>,
+        //         string,
+        //         imm.InferInstanceType<typeof es1>
+        //       >
+        //     }
+        //   >
 
         //         const es1 = imm.entity({extends: es1Super}).props({
         //           //        const es1 = imm.entity().props({

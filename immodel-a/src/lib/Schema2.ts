@@ -157,11 +157,21 @@ type ClassPropertySchema =
 
 type ClassPropertySchemas = Record<string, ClassPropertySchema>
 
+type IndexKey = IndexKeyProperty | readonly IndexKeyProperty[]
+
+type IndexKeyProperty = string | IndexKeyWithProperties
+
+type IndexKeyWithProperties = {
+  property: string
+  includeNull?: boolean
+  direction?: "ascending" | "descending"
+}
+
 type UniqueIndexPropertySchemaOptions = {}
 
 type UniqueIndexPropertySchema<T> = {
   kind: "uniqueIndex"
-  key: string
+  key: IndexKey
   options: UniqueIndexPropertySchemaOptions
   indexType: T
 }
@@ -174,7 +184,7 @@ type ManyIndexPropertySchemaOptions<
 
 type ManyIndexPropertySchema<T> = {
   kind: "manyIndex"
-  key: string
+  key: IndexKey
   options: ManyIndexPropertySchemaOptions
   indexType: T
 }
@@ -295,52 +305,132 @@ export class EntityIndexesBuilder<
   EntityProps extends PropertySchemas,
   EntityInstance,
 > {
-  uniqueIndex<K extends string & keyof EntityProps>(
+  // Each of the index types requires overloads to handle the array
+  // and non-array cases for the key.  Otherwise TS loses the
+  // specific property names in the array
+
+  uniqueIndex<
+    K extends IndexKeyProperty,
+    Subindexes extends ClassPropertySchemas = {},
+  >(
     key: K,
-    options: UniqueIndexPropertySchemaOptions = {}
+    options?: UniqueIndexPropertySchemaOptions
   ): UniqueIndexPropertySchema<
     I.MapIndex<
       EntityInstance,
-      InferEntityPropType<EntityProps[K]>,
+      InferIndexKeyType<EntityProps, K>,
       EntityInstance
     >
-  > {
+  >
+
+  uniqueIndex<
+    const K extends readonly IndexKeyProperty[],
+    Subindexes extends ClassPropertySchemas = {},
+  >(
+    key: K,
+    options?: UniqueIndexPropertySchemaOptions
+  ): UniqueIndexPropertySchema<
+    I.MapIndex<
+      EntityInstance,
+      InferIndexKeyType<EntityProps, K>,
+      EntityInstance
+    >
+  >
+
+  // Generic implementation
+  uniqueIndex(
+    key: IndexKey,
+    options: UniqueIndexPropertySchemaOptions = {}
+  ): UniqueIndexPropertySchema<any> {
     return {
       kind: "uniqueIndex",
       key,
       options,
-      indexType: null as any as I.MapIndex<
-        EntityInstance,
-        InferEntityPropType<EntityProps[K]>,
-        EntityInstance
-      >,
+      indexType: null as any,
     }
   }
 
+  // Overloads for array and non-array key cases
   manyIndex<
-    K extends string & keyof EntityProps,
+    K extends IndexKeyProperty,
     Subindexes extends ClassPropertySchemas = {},
   >(
     key: K,
-    options: ManyIndexPropertySchemaOptions<Subindexes> = {}
+    options?: ManyIndexPropertySchemaOptions
   ): ManyIndexPropertySchema<
     I.MapIndex<
       EntityInstance,
-      InferEntityPropType<EntityProps[K]>,
+      InferIndexKeyType<EntityProps, K>,
       InferSubindexAccessors<Subindexes>
     >
-  > {
+  >
+
+  // Generic implementation
+  manyIndex<
+    const K extends readonly IndexKeyProperty[],
+    Subindexes extends ClassPropertySchemas = {},
+  >(
+    key: K,
+    options?: ManyIndexPropertySchemaOptions
+  ): ManyIndexPropertySchema<
+    I.MapIndex<
+      EntityInstance,
+      InferIndexKeyType<EntityProps, K>,
+      InferSubindexAccessors<Subindexes>
+    >
+  >
+
+  manyIndex(
+    key: IndexKey,
+    options: ManyIndexPropertySchemaOptions<any> = {}
+  ): ManyIndexPropertySchema<any> {
     return {
       kind: "manyIndex",
       key,
       options,
-      indexType: null as any as I.MapIndex<
-        EntityInstance,
-        InferEntityPropType<EntityProps[K]>,
-        InferSubindexAccessors<Subindexes>
-      >,
+      indexType: null as any,
     }
   }
+}
+
+// Convert all the various forms of key specifiers into their actual
+// key types
+
+export type InferIndexKeyType<
+  EntityProps extends PropertySchemas,
+  K extends IndexKey,
+> = InferIndexKeyTypeFromNames<EntityProps, ExtractIndexKeyPropNames<K>>
+
+export type InferIndexKeyTypeFromNames<
+  EntityProps extends PropertySchemas,
+  Names,
+> = Names extends readonly (keyof EntityProps)[]
+  ? {
+      [I in keyof Names]: Names[I] extends keyof EntityProps
+        ? InferEntityPropType<EntityProps[Names[I]]>
+        : never
+    }
+  : Names extends keyof EntityProps
+    ? InferEntityPropType<EntityProps[Names]>
+    : never
+
+type ExtractIndexKeyPropName<KP extends IndexKeyProperty> = KP extends string
+  ? KP
+  : KP extends {property: infer P}
+    ? P
+    : never
+
+export type ExtractIndexKeyPropNames<K extends IndexKey> =
+  K extends readonly IndexKeyProperty[]
+    ? ExtractIndexKeyPropNamesFromArray<K>
+    : K extends IndexKeyProperty
+      ? ExtractIndexKeyPropName<K>
+      : never
+
+export type ExtractIndexKeyPropNamesFromArray<
+  K extends readonly IndexKeyProperty[],
+> = {
+  [I in keyof K]: ExtractIndexKeyPropName<K[I]>
 }
 
 type InferSubindexAccessors<Subindexes extends ClassPropertySchemas> =
