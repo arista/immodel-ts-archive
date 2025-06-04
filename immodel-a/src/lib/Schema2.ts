@@ -1,6 +1,9 @@
 import * as I from "./IndexTypes"
 
-type PropertySchema = PrimitivePropertySchema | ComputedPropertySchema<any, any>
+type PropertySchema =
+  | PrimitivePropertySchema
+  | ComputedPropertySchema<any, any>
+  | RelationshipPropertySchema
 
 type PropertySchemas = Record<string, PropertySchema>
 
@@ -95,6 +98,33 @@ type ComputedPropertySchema<EntityType, Flags extends PropertySchemaFlags> = {
   flags: Flags
 }
 
+// relationship properties
+type RelationshipPropertySchema = HasOneSchema<any, any, any>
+
+type HasOneSchemaOptions = {
+  whose: string
+  equals: string
+  required?: boolean
+}
+
+type InferHasOneSchemaFlags<T extends HasOneSchemaOptions> = {
+  optional: false
+  mutable: true
+  nullable: HasOneSchemaOptions["required"] extends true ? false : true
+  computed: true
+}
+
+type HasOneSchema<
+  Opts extends HasOneSchemaOptions,
+Flags extends PropertySchemaFlags,
+S extends EntitySchemaSpec<any, any>
+> = {
+  kind: "hasOne"
+  entityFn: () => S
+  options: Opts
+  flags: Flags
+}
+
 // The type passed in by the application when constructing a new
 // entity.  This respects the optional declaration, and ignores the
 // mutable declaration
@@ -133,7 +163,9 @@ type InferEntityPropType<Prop extends PropertySchema> =
         ? CheckNullableProp<Prop, boolean>
         : Prop extends {kind: "computed"; fn: (entity: any) => any}
           ? ReturnType<Prop["fn"]>
-          : never
+          : Prop extends {kind: "hasOne"; entityFn: () => any}
+            ? CheckNullableProp<Prop, InferInstanceType<ReturnType<Prop["entityFn"]>>>
+            : never
 
 type CheckReadonlyProp<Prop extends PropertySchema, T> =
   IsMutable<Prop["flags"]> extends true ? ToReadonly<T> : T
@@ -297,6 +329,18 @@ export class EntityPropertyBuilder<EntityInstance> {
       fn,
       options,
       flags: null as any as InferComputedPropertySchemaFlags<Options>,
+    }
+  }
+
+  hasOne<Options extends HasOneSchemaOptions, S extends EntitySchemaSpec<any, any>>(
+    entityFn: () => S,
+    options: Options = {} as any
+  ): HasOneSchema<Options, InferHasOneSchemaFlags<Options>, S> {
+    return {
+      kind: "hasOne",
+      entityFn,
+      options,
+      flags: null as any as InferHasOneSchemaFlags<Options>,
     }
   }
 }
