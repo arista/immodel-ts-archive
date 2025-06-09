@@ -325,6 +325,125 @@ export class IndexBuilder implements S.EntityIndex {
       {...this._subindexes, ...newItems}
     )
   }
+
+  if(expSpec: FilterExpSpec): IndexBuilder {
+    const exp = _toFilterExp(expSpec)
+    const filter: S.IndexFilter = {
+      _filterType: "if",
+      _exp: exp,
+    }
+    return new IndexBuilder(
+      this._indexType,
+      this._properties,
+      this._indexTypeOptions,
+      filter,
+      this._subindexes
+    )
+  }
+
+  unless(expSpec: FilterExpSpec): IndexBuilder {
+    const exp = _toFilterExp(expSpec)
+    const filter: S.IndexFilter = {
+      _filterType: "unless",
+      _exp: exp,
+    }
+    return new IndexBuilder(
+      this._indexType,
+      this._properties,
+      this._indexTypeOptions,
+      filter,
+      this._subindexes
+    )
+  }
+}
+
+export type FilterExpSpec = string | FilterExpSpecFunc | S.IndexFilterExpression
+
+export type FilterExpSpecFunc = (b: FilterExpBuilder) => S.IndexFilterExpression
+
+export type FilterExpBuilder = FilterExpBuilderFunc & FilterExpBuilderMethods
+
+export type FilterExpBuilderFunc = (
+  property: string
+) => PropertyFilterExpBuilder
+
+export type FilterExpBuilderMethods = {
+  and(...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder
+  or(...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder
+  not(expSpec: FilterExpSpec): NotFilterExpBuilder
+}
+
+export class NotFilterExpBuilder implements S.NotIndexFilterExpression {
+  _kind = "NotIndexFilterExpression" as const
+  constructor(public _exp: S.IndexFilterExpression) {}
+
+  and(...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder {
+    const e = _toAnd(expSpec)
+    return new AndFilterExpBuilder([this, e])
+  }
+
+  or(...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder {
+    const e = _toOr(expSpec)
+    return new OrFilterExpBuilder([this, e])
+  }
+}
+
+export class AndFilterExpBuilder implements S.AndIndexFilterExpression {
+  _kind = "AndIndexFilterExpression" as const
+  constructor(public _exps: Array<S.IndexFilterExpression> = []) {}
+
+  and(...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder {
+    const e = _toAnd(expSpec)
+    return new AndFilterExpBuilder([this, e])
+  }
+
+  or(...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder {
+    const e = _toOr(expSpec)
+    return new OrFilterExpBuilder([this, e])
+  }
+}
+
+export class OrFilterExpBuilder implements S.OrIndexFilterExpression {
+  _kind = "OrIndexFilterExpression" as const
+  constructor(public _exps: Array<S.IndexFilterExpression> = []) {}
+
+  and(...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder {
+    const e = _toAnd(expSpec)
+    if (this._exps.length === 1) {
+      return new AndFilterExpBuilder([this._exps[0], e])
+    } else if (this._exps.length > 1) {
+      const last = this._exps[this._exps.length - 1]
+      const rest = this._exps.slice(0, this._exps.length - 1)
+      return new AndFilterExpBuilder([
+        new OrFilterExpBuilder(rest),
+        new AndFilterExpBuilder([last, e]),
+      ])
+    } else {
+      return e
+    }
+  }
+
+  or(...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder {
+    const e = _toOr(expSpec)
+    return new OrFilterExpBuilder([this, e])
+  }
+}
+
+export class PropertyFilterExpBuilder
+  implements S.PropertyIndexFilterExpression
+{
+  _kind = "PropertyIndexFilterExpression" as const
+  constructor(public _property: string) {}
+
+  and(...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder {
+    const e = _toAnd(expSpec)
+    return new AndFilterExpBuilder([this, e])
+  }
+
+  or(...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder {
+    const e = _toOr(expSpec)
+    return new OrFilterExpBuilder([this, e])
+  }
 }
 
 function _toImports(spec: ImportSpec): Array<S.Imported> {
@@ -421,6 +540,56 @@ function _toName(name: string): S.Name {
   }
 }
 
+function _toFilterExp(exp: FilterExpSpec): S.IndexFilterExpression {
+  if (typeof exp === "string") {
+    return {
+      _kind: "PropertyIndexFilterExpression",
+      _property: exp,
+    }
+  } else if (typeof exp === "function") {
+    const b: FilterExpBuilder = Object.assign(
+      (name: string) => {
+        return new PropertyFilterExpBuilder(name)
+      },
+      {
+        and: (...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder => {
+          const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
+          return new AndFilterExpBuilder(exps)
+        },
+        or: (...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder => {
+          const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
+          return new OrFilterExpBuilder(exps)
+        },
+        not: (expSpec: FilterExpSpec): NotFilterExpBuilder => {
+          const exp = _toFilterExp(expSpec)
+          return new NotFilterExpBuilder(exp)
+        },
+      }
+    )
+
+    //{new FilterExpBuilder()
+    return exp(b)
+  } else {
+    return exp
+  }
+}
+
+function _toFilterExps(
+  exps: Array<FilterExpSpec>
+): Array<S.IndexFilterExpression> {
+  return exps.map((exp) => _toFilterExp(exp))
+}
+
+function _toAnd(expSpec: Array<FilterExpSpec>): AndFilterExpBuilder {
+  const exps = _toFilterExps(expSpec)
+  return new AndFilterExpBuilder(exps)
+}
+
+function _toOr(expSpec: Array<FilterExpSpec>): OrFilterExpBuilder {
+  const exps = _toFilterExps(expSpec)
+  return new OrFilterExpBuilder(exps)
+}
+
 const s2 = buildSchema((b) =>
   b.entities((e) => ({
     User: e.entity
@@ -434,7 +603,9 @@ const s2 = buildSchema((b) =>
           .hashMap("name", (p) => [p("age").asc, p("birthday").nullFirst])
           .subindexes((i) => ({
             byAge: i.hashMap((p) => p.asc("age"), "date"),
-          })),
+          }))
+          .if((f) => f.and("a", "b", f.or("d", "e")))
+          .unless((f) => f("a").or("b").and("c").and("d")),
       })),
   }))
 )

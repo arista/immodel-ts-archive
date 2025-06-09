@@ -105,7 +105,7 @@ export interface QualifiedName {
 }
 
 export interface IndexFilter {
-  filterType: IndexFilterType
+  _filterType: IndexFilterType
   _exp: IndexFilterExpression
 }
 
