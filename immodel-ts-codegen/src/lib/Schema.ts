@@ -140,10 +140,9 @@ export interface PropertyIndexFilterExpression {
 export interface EntityRelationship {
   _kind: "EntityRelationship"
   _relationshipType: RelationshipType
-  _name: string
   _optional: boolean
   _conditions: RelationshipConditions
-  _subindexes: Array<EntityIndex> | null
+  _subindexes: Subindexes
 }
 
 export interface RelationshipConditions {

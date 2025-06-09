@@ -86,6 +86,16 @@ export class EntityBuilder implements S.Entity {
     )
   }
 
+  relationships(fn: (b: RelationshipsBuilder) => S.EntityInstanceItems) {
+    const b = new RelationshipsBuilder()
+    const newItems = fn(b)
+    return new EntityBuilder(
+      this._entityExtends,
+      {...this._instanceItems, ...newItems},
+      this._classItems
+    )
+  }
+
   indexes(fn: (b: IndexesBuilder) => S.EntityClassItems) {
     const b = new IndexesBuilder()
     const newItems = fn(b)
@@ -446,6 +456,74 @@ export class PropertyFilterExpBuilder
   }
 }
 
+export class RelationshipsBuilder {
+  hasMany(entity: string) {
+    return new RelationshipBuilderStart("has-many", _toName(entity))
+  }
+}
+
+export class RelationshipBuilderStart {
+  constructor(
+    public _relationshipType: S.RelationshipType,
+    public _otherEntity: S.Name
+  ) {}
+
+  whose(key: RelationshipKey): RelationshipBuilderWhose {
+    return new RelationshipBuilderWhose(
+      this._relationshipType,
+      this._otherEntity,
+      _toRelationshipKey(key)
+    )
+  }
+}
+
+export class RelationshipBuilderWhose {
+  constructor(
+    public _relationshipType: S.RelationshipType,
+    public _otherEntity: S.Name,
+    public _otherKey: S.RelationshipKey
+  ) {}
+
+  equals(key: RelationshipKey): RelationshipBuilder {
+    return new RelationshipBuilder(this._relationshipType, {
+      _otherEntity: this._otherEntity,
+      _otherKey: this._otherKey,
+      _ourKey: _toRelationshipKey(key),
+    })
+  }
+}
+
+export class RelationshipBuilder implements S.EntityRelationship {
+  _kind = "EntityRelationship" as const
+
+  constructor(
+    public _relationshipType: S.RelationshipType,
+    public _conditions: S.RelationshipConditions,
+    public _optional: boolean = false,
+    public _subindexes: S.Subindexes = {}
+  ) {}
+
+  get optional(): RelationshipBuilder {
+    return new RelationshipBuilder(
+      this._relationshipType,
+      this._conditions,
+      true,
+      this._subindexes
+    )
+  }
+
+  subindexes(fn: (b: IndexesBuilder) => S.Subindexes): RelationshipBuilder {
+    const b = new IndexesBuilder()
+    const newItems = fn(b)
+    return new RelationshipBuilder(
+      this._relationshipType,
+      this._conditions,
+      this._optional,
+      {...this._subindexes, ...newItems}
+    )
+  }
+}
+
 function _toImports(spec: ImportSpec): Array<S.Imported> {
   if (typeof spec === "string") {
     return [
@@ -590,12 +668,31 @@ function _toOr(expSpec: Array<FilterExpSpec>): OrFilterExpBuilder {
   return new OrFilterExpBuilder(exps)
 }
 
+export type RelationshipKey = string | Array<string>
+
+function _toRelationshipKey(key: RelationshipKey): S.RelationshipKey {
+  if (Array.isArray(key)) {
+    return {
+      _kind: "MultiRelationshipKey",
+      _names: key,
+    }
+  } else {
+    return {
+      _kind: "SingleRelationshipKey",
+      _name: key,
+    }
+  }
+}
+
 const s2 = buildSchema((b) =>
   b.entities((e) => ({
     User: e.entity
       .properties((p) => ({
         name: p.string,
         age: p.number.orNull.optional,
+      }))
+      .relationships((r) => ({
+        users: r.hasMany("User").whose("id").equals("user_id"),
       }))
       .indexes((i) => ({
         all: i.hashSet,
