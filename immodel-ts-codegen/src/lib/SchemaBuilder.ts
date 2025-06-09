@@ -1,39 +1,40 @@
 import * as S from "./Schema.js"
 
-export function buildSchema(fn: (b: SchemaBuilder)=>S.Schema): S.Schema {
+export function buildSchema(fn: (b: SchemaBuilder) => S.Schema): S.Schema {
   const b = new SchemaBuilder()
   return fn(b)
 }
 
 export class SchemaBuilder implements S.Schema {
-  constructor(public _imports:Array<S.ImportDeclaration> = [],
-              public _domain: S.Domain = {
-                _kind: "Domain",
-                _items: {},
-              }) {}
+  constructor(
+    public _imports: Array<S.ImportDeclaration> = [],
+    public _domain: S.Domain = {
+      _kind: "Domain",
+      _items: {},
+    }
+  ) {}
 
   import(spec: ImportSpec, moduleName: string): SchemaBuilder {
     const imports = _toImports(spec)
     if (imports.length > 0) {
-      const newImports:Array<S.ImportDeclaration> = imports.map(i => ({
+      const newImports: Array<S.ImportDeclaration> = imports.map((i) => ({
         _kind: "Import",
         _imported: i,
         _moduleName: moduleName,
       }))
       return new SchemaBuilder([...this._imports, ...newImports], this._domain)
-    }
-    else {
+    } else {
       return this
     }
   }
 
-  domain(fn: (b:DomainBuilder)=>S.Domain): SchemaBuilder {
+  domain(fn: (b: DomainBuilder) => S.Domain): SchemaBuilder {
     const b = new DomainBuilder()
     const newDomain = fn(b)
     return new SchemaBuilder(this._imports, newDomain)
   }
 
-  entities(fn: (b: DomainItemBuilder)=>S.DomainItems): SchemaBuilder {
+  entities(fn: (b: DomainItemBuilder) => S.DomainItems): SchemaBuilder {
     const newDomain = new DomainBuilder().entities(fn)
     return new SchemaBuilder(this._imports, newDomain)
   }
@@ -50,7 +51,7 @@ export class DomainBuilder implements S.Domain {
 
   constructor(public _items: S.DomainItems = {}) {}
 
-  entities(fn: (b: DomainItemBuilder)=>S.DomainItems): DomainBuilder {
+  entities(fn: (b: DomainItemBuilder) => S.DomainItems): DomainBuilder {
     const b = new DomainItemBuilder()
     const newItems = fn(b)
     return new DomainBuilder({...this._items, ...newItems})
@@ -69,20 +70,29 @@ export class DomainItemBuilder {
 
 export class EntityBuilder implements S.Entity {
   _kind = "Entity" as const
-  constructor(public _entityExtends: S.Name|null = null,
-              public _instanceItems: S.EntityInstanceItems = {},
-              public _classItems:S.EntityClassItems = {}) {}
+  constructor(
+    public _entityExtends: S.Name | null = null,
+    public _instanceItems: S.EntityInstanceItems = {},
+    public _classItems: S.EntityClassItems = {}
+  ) {}
 
-  properties(fn: (b: PropertiesBuilder)=>S.EntityInstanceItems) {
+  properties(fn: (b: PropertiesBuilder) => S.EntityInstanceItems) {
     const b = new PropertiesBuilder()
     const newItems = fn(b)
-    return new EntityBuilder(this._entityExtends, {...this._instanceItems, ...newItems}, this._classItems)
+    return new EntityBuilder(
+      this._entityExtends,
+      {...this._instanceItems, ...newItems},
+      this._classItems
+    )
   }
 
-  indexes(fn: (b: IndexesBuilder)=>S.EntityClassItems) {
+  indexes(fn: (b: IndexesBuilder) => S.EntityClassItems) {
     const b = new IndexesBuilder()
     const newItems = fn(b)
-    return new EntityBuilder(this._entityExtends, this._instanceItems, {...this._classItems, ...newItems})
+    return new EntityBuilder(this._entityExtends, this._instanceItems, {
+      ...this._classItems,
+      ...newItems,
+    })
   }
 }
 
@@ -126,53 +136,64 @@ export class PropertiesBuilder {
 export class PropertyBuilder implements S.EntityProperty {
   _kind = "EntityProperty" as const
 
-  constructor(public _propertyType: S.Type, public _options:Array<S.PropertyOption> = []) {}
+  constructor(
+    public _propertyType: S.Type,
+    public _options: Array<S.PropertyOption> = []
+  ) {}
 
   _addOption(option: S.PropertyOption): Array<S.PropertyOption> {
     return [...this._options, option]
   }
-  
+
   get orNull() {
     return new PropertyBuilder(this._propertyType, this._addOption("nullable"))
   }
-  
+
   get optional() {
     return new PropertyBuilder(this._propertyType, this._addOption("optional"))
   }
 
   get assertNotNull() {
-    return new PropertyBuilder(this._propertyType, this._addOption("nonNullAssertion"))
+    return new PropertyBuilder(
+      this._propertyType,
+      this._addOption("nonNullAssertion")
+    )
   }
 
   get mutable() {
     return new PropertyBuilder(this._propertyType, this._addOption("mutable"))
   }
-  
+
   get computed() {
     return new PropertyBuilder(this._propertyType, this._addOption("computed"))
   }
-  
+
   get auto() {
     return new PropertyBuilder(this._propertyType, this._addOption("auto"))
   }
-  
+
   get autoIncrement() {
-    return new PropertyBuilder(this._propertyType, this._addOption("auto-increment"))
+    return new PropertyBuilder(
+      this._propertyType,
+      this._addOption("auto-increment")
+    )
   }
-  
+
   get autoUuid() {
     return new PropertyBuilder(this._propertyType, this._addOption("auto-uuid"))
   }
-  
+
   get autoShortUuid() {
-    return new PropertyBuilder(this._propertyType, this._addOption("auto-shortuuid"))
+    return new PropertyBuilder(
+      this._propertyType,
+      this._addOption("auto-shortuuid")
+    )
   }
-  
+
   get autoDate() {
     return new PropertyBuilder(this._propertyType, this._addOption("auto-date"))
   }
 }
-
 
 export class IndexesBuilder {
   get hashSet() {
@@ -219,19 +240,25 @@ export class IndexesBuilder {
 
 export type IndexKeysSpec = string | IndexKeySpecFunc
 
-export type IndexKeySpecFunc = (b:IndexPropertiesBuilder)=>S.IndexProperty | Array<S.IndexProperty>
+export type IndexKeySpecFunc = (
+  b: IndexPropertiesBuilder
+) => S.IndexProperty | Array<S.IndexProperty>
 
-export type IndexPropertiesBuilder = IndexPropertiesBuilderFunc & IndexPropertiesBuilderMethods
+export type IndexPropertiesBuilder = IndexPropertiesBuilderFunc &
+  IndexPropertiesBuilderMethods
 
-export type IndexPropertiesBuilderFunc = (name: string)=>IndexPropertyBuilder
+export type IndexPropertiesBuilderFunc = (name: string) => IndexPropertyBuilder
 
 export type IndexPropertiesBuilderMethods = {
-  asc: (name: string)=>IndexPropertyBuilder,
-  desc: (name: string)=>IndexPropertyBuilder,
+  asc: (name: string) => IndexPropertyBuilder
+  desc: (name: string) => IndexPropertyBuilder
 }
 
 export class IndexPropertyBuilder implements S.IndexProperty {
-  constructor(public _name: string, public _options: Array<S.IndexPropertyOption> = []) {}
+  constructor(
+    public _name: string,
+    public _options: Array<S.IndexPropertyOption> = []
+  ) {}
 
   _addOption(option: S.IndexPropertyOption): Array<S.IndexPropertyOption> {
     return [...this._options, option]
@@ -265,54 +292,71 @@ export class IndexPropertyBuilder implements S.IndexProperty {
 export class IndexBuilder implements S.EntityIndex {
   _kind = "EntityIndex" as const
 
-  constructor(public _indexType: S.IndexType, public _properties: Array<S.IndexProperty> = [], public _indexTypeOptions: Array<S.IndexTypeOption> = [], public _filter: S.IndexFilter|null = null, public _subindexes: S.Subindexes = {}) {}
+  constructor(
+    public _indexType: S.IndexType,
+    public _properties: Array<S.IndexProperty> = [],
+    public _indexTypeOptions: Array<S.IndexTypeOption> = [],
+    public _filter: S.IndexFilter | null = null,
+    public _subindexes: S.Subindexes = {}
+  ) {}
 
   _addOption(option: S.IndexTypeOption): Array<S.IndexTypeOption> {
     return [...this._indexTypeOptions, option]
   }
 
   get unique() {
-    return new IndexBuilder(this._indexType, this._properties, this._addOption("unique"), this._filter, this._subindexes)
+    return new IndexBuilder(
+      this._indexType,
+      this._properties,
+      this._addOption("unique"),
+      this._filter,
+      this._subindexes
+    )
   }
 
-  subindexes(fn: (b: IndexesBuilder)=>S.Subindexes) {
+  subindexes(fn: (b: IndexesBuilder) => S.Subindexes) {
     const b = new IndexesBuilder()
     const newItems = fn(b)
-    return new IndexBuilder(this._indexType, this._properties, this._indexTypeOptions, this._filter, {...this._subindexes, ...newItems})
+    return new IndexBuilder(
+      this._indexType,
+      this._properties,
+      this._indexTypeOptions,
+      this._filter,
+      {...this._subindexes, ...newItems}
+    )
   }
 }
 
-function _toImports(spec: ImportSpec): Array < S.Imported > {
-  if (typeof (spec) === "string") {
-    return [{
-      _kind: "DefaultImported",
-      _name: spec
-    }]
-  }
-  else {
+function _toImports(spec: ImportSpec): Array<S.Imported> {
+  if (typeof spec === "string") {
+    return [
+      {
+        _kind: "DefaultImported",
+        _name: spec,
+      },
+    ]
+  } else {
     const ret: Array<S.Imported> = []
     const named: Array<S.NamedImported> = []
     for (const [key, val] of Object.entries(spec)) {
       if (key === "*") {
-        if (typeof (val) !== "string") {
+        if (typeof val !== "string") {
           throw new Error(`Import declaration for "*" must have a string alias`)
         }
         ret.push({
           _kind: "AllImported",
-          _alias: val
+          _alias: val,
         })
-      }
-      else {
-        if (typeof (val) !== "string") {
+      } else {
+        if (typeof val !== "string") {
           named.push({
             name: key,
-            _alias: null
+            _alias: null,
           })
-        }
-        else {
+        } else {
           named.push({
             name: key,
-            _alias: val
+            _alias: val,
           })
         }
       }
@@ -320,27 +364,29 @@ function _toImports(spec: ImportSpec): Array < S.Imported > {
     if (named.length > 0) {
       ret.push({
         _kind: "NamedImporteds",
-        _importeds: named
+        _importeds: named,
       })
     }
     return ret
   }
 }
 
-function _toIndexProperties(keys: Array<IndexKeysSpec>): Array<S.IndexProperty> {
-  const ret:Array<S.IndexProperty> = []
-  for(const key of keys) {
+function _toIndexProperties(
+  keys: Array<IndexKeysSpec>
+): Array<S.IndexProperty> {
+  const ret: Array<S.IndexProperty> = []
+  for (const key of keys) {
     if (typeof key === "string") {
       ret.push({
         _name: key,
-        _options: []
+        _options: [],
       })
-    }
-    else {
-      const b:IndexPropertiesBuilder = Object.assign(
-        (name: string)=>{
+    } else {
+      const b: IndexPropertiesBuilder = Object.assign(
+        (name: string) => {
           return new IndexPropertyBuilder(name)
-        }, {
+        },
+        {
           asc: (name: string) => {
             return new IndexPropertyBuilder(name, ["asc"])
           },
@@ -352,8 +398,7 @@ function _toIndexProperties(keys: Array<IndexKeysSpec>): Array<S.IndexProperty> 
       const newKeys = key(b)
       if (Array.isArray(newKeys)) {
         ret.push(...newKeys)
-      }
-      else {
+      } else {
         ret.push(newKeys)
       }
     }
@@ -366,29 +411,30 @@ function _toName(name: string): S.Name {
   if (parts.length > 1) {
     return {
       _kind: "UnqualifiedName",
-      _name: parts[0]
+      _name: parts[0],
     }
-  }
-  else {
+  } else {
     return {
       _kind: "QualifiedName",
-      _name: parts
+      _name: parts,
     }
   }
 }
 
-
-
-const s2 = buildSchema(b=>b.entities(e=>({
-  User: e.entity
-    .properties(p => ({
-      name: p.string,
-      age: p.number.orNull.optional
-    }))
-    .indexes(i=>({
-      all: i.hashSet,
-      byName: i.hashMap("name", p=>[p("age").asc, p("birthday").nullFirst]).subindexes(i=>({
-        byAge: i.hashMap(p=>p.asc("age"), "date")
+const s2 = buildSchema((b) =>
+  b.entities((e) => ({
+    User: e.entity
+      .properties((p) => ({
+        name: p.string,
+        age: p.number.orNull.optional,
       }))
-    }))
-})))
+      .indexes((i) => ({
+        all: i.hashSet,
+        byName: i
+          .hashMap("name", (p) => [p("age").asc, p("birthday").nullFirst])
+          .subindexes((i) => ({
+            byAge: i.hashMap((p) => p.asc("age"), "date"),
+          })),
+      })),
+  }))
+)

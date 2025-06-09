@@ -45,7 +45,6 @@ export type PropertyOption =
   | "auto-shortuuid"
   | "auto-date"
 
-
 export interface EntityIndex {
   _kind: "EntityIndex"
   _indexType: IndexType
