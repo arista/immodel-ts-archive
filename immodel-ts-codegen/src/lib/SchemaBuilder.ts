@@ -159,10 +159,6 @@ export class PropertyBuilder implements S.EntityProperty {
     return new PropertyBuilder(this._propertyType, this._addOption("nullable"))
   }
 
-  get optional() {
-    return new PropertyBuilder(this._propertyType, this._addOption("optional"))
-  }
-
   get assertNotNull() {
     return new PropertyBuilder(
       this._propertyType,
@@ -689,7 +685,7 @@ const s2 = buildSchema((b) =>
     User: e.entity
       .properties((p) => ({
         name: p.string,
-        age: p.number.orNull.optional,
+        age: p.number.orNull,
       }))
       .relationships((r) => ({
         users: r.hasMany("User").whose("id").equals("user_id"),

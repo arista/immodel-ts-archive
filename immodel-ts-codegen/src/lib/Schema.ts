@@ -34,7 +34,6 @@ export interface EntityProperty {
 }
 
 export type PropertyOption =
-  | "optional"
   | "nullable"
   | "nonNullAssertion"
   | "mutable"
