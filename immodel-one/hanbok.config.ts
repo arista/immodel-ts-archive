@@ -8,6 +8,9 @@ export default defineConfig({
       {name: "lib"},
       {name: "cli"},
     ],
+    parser: [
+      {dir: "lib/peg", name: "ModelFileGrammar"}
+    ],
     test: true,
   },
 })
