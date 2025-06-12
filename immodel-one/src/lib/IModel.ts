@@ -1,0 +1,633 @@
+// Abstract model declared by the model file
+
+export class Model {
+  topLevelDomain = new TopLevelDomain()
+  entities = new Array<Entity>()
+  entitiesByFullName = new Map<string, Entity>()
+  domains = new Array<Domain>()
+  importDeclarations: Array<ImportDeclaration> = []
+  importDeclarationsByName = new Map<string, ImportDeclaration>()
+
+  constructor() {
+    this.domains.push(this.topLevelDomain)
+  }
+}
+
+export type ModelNamespaceItem = Domain | Entity | ImportDeclaration
+
+export class Domain {
+  entities = new Array<Entity>()
+  entitiesByName = new Map<string, Entity>()
+  domains = new Array<NamedDomain>()
+  namespaceItemsByName = new Map<string, ModelNamespaceItem>()
+
+  get requiresConfiguration() {
+    for (const entity of this.entities) {
+      if (entity.requiresConfiguration) {
+        return true
+      }
+    }
+    for (const domain of this.domains) {
+      if (domain.requiresConfiguration) {
+        return true
+      }
+    }
+    return false
+  }
+}
+
+export class TopLevelDomain extends Domain {}
+
+export class NamedDomain extends Domain {
+  constructor(public name: string, public fullName: string) {
+    super()
+  }
+}
+
+export type DomainNamespaceItem = NamedDomain | Entity
+
+export class Entity {
+  extendsEntity: Entity | null = null
+  ancestors!: Array<Entity>
+  descendants!: Array<Entity>
+  ancestorsSet = new Set<Entity>()
+  descendantsSet = new Set<Entity>()
+
+  properties: Array<Property> = []
+  propertiesByName = new Map<string, Property>()
+  declaredProperties: Array<Property> = []
+  declaredPropertiesByName = new Map<string, Property>()
+
+  indexes: Array<EntityIndex> = []
+  indexesByName = new Map<string, EntityIndex>()
+  declaredIndexes: Array<EntityIndex> = []
+  declaredIndexesByName = new Map<string, EntityIndex>()
+
+  relationships: Array<Relationship> = []
+  relationshipsByName = new Map<string, Relationship>()
+  declaredRelationships: Array<Relationship> = []
+  declaredRelationshipsByName = new Map<string, Relationship>()
+
+  items: Array<EntityItem> = []
+  itemsByName = new Map<string, EntityItem>()
+  declaredItems: Array<EntityItem> = []
+  declaredItemsByName = new Map<string, EntityItem>()
+
+  constructor(public name: string, public fullName: string) {}
+
+  get hasAncestors() {
+    return this.ancestors.length > 0
+  }
+
+  isAncestorOf(entity: Entity) {
+    return this.descendantsSet.has(entity)
+  }
+
+  isOrIsAncestorOf(entity: Entity) {
+    return entity === this || this.isAncestorOf(entity)
+  }
+
+  isDescendantOf(entity: Entity) {
+    return this.ancestorsSet.has(entity)
+  }
+
+  isOrIsDescendantOf(entity: Entity) {
+    return entity === this || this.isDescendantOf(entity)
+  }
+
+  get requiresConfiguration() {
+    for (const property of this.declaredProperties) {
+      if (property.requiresConfiguration) {
+        return true
+      }
+    }
+    return false
+  }
+
+  get hasComputedProperties() {
+    for (const property of this.declaredProperties) {
+      if (property.computed) {
+        return true
+      }
+    }
+    return false
+  }
+
+  get hasAutoProperties() {
+    for (const property of this.declaredProperties) {
+      if (property.auto === "auto") {
+        return true
+      }
+    }
+    return false
+  }
+}
+
+export type EntityItem = Property | EntityIndex | Relationship
+
+export class Property {
+  // The list of indexes affected by this property
+  indexes: Array<EntityIndex> = []
+  indexesSet = new Set<EntityIndex>()
+
+  constructor(
+    public name: string,
+    public fullName: string,
+    public declaringEntity: Entity,
+    public type: Type,
+    public mutable: boolean,
+    public requirement: PropertyRequirement,
+    public computed: boolean,
+    public auto: AutoType | null
+  ) {}
+
+  // Returns the set of indexes affected by the given property, but
+  // only those declared in the given entity.
+  indexesAccessibleBy(entity: Entity) {
+    return this.indexes.filter((index) => index.declaringEntity === entity)
+  }
+
+  // Returns true if there are any indexes dependent on this property.
+  // Note that those indexes might be declared on descendants
+  get hasDependentIndexes() {
+    return this.indexes.length > 0
+  }
+
+  // Returns true if there are any indexes declared by the given
+  // Entity that depend on this property
+  hasDependentIndexesForEntity(entity: Entity) {
+    return this.indexesAccessibleBy(entity).length > 0
+  }
+
+  get readonly() {
+    return !this.mutable || this.computed
+  }
+
+  get requiresConfiguration() {
+    return this.computed || this.auto === "auto"
+  }
+}
+
+export type AutoType =
+  | "auto"
+  | "auto-increment"
+  | "auto-uuid"
+  | "auto-shortuuid"
+  | "auto-date"
+
+export type PropertyRequirement = "nonNull" | "nullable" | "nonNullAssertion"
+
+// Superclass for indexes named in either an Entity or as a SubIndex
+// of another Index
+export abstract class NamedIndex {
+  constructor(
+    public name: string,
+    public fullName: string,
+    public index: Index
+  ) {}
+
+  abstract get indexPathName(): string
+  abstract get isDefaultSubindex(): boolean
+  abstract get siblingSubindexes(): Array<SubIndex>
+}
+
+// An index declared directly on an Entity
+export class EntityIndex extends NamedIndex {
+  constructor(
+    name: string,
+    fullName: string,
+    index: Index,
+    public declaringEntity: Entity
+  ) {
+    super(name, fullName, index)
+  }
+
+  get indexPathName() {
+    return this.name
+  }
+
+  get isDefaultSubindex(): boolean {
+    return false
+  }
+
+  get siblingSubindexes(): Array<SubIndex> {
+    return []
+  }
+}
+
+// An index declared as a SubIndex of another Index
+export class SubIndex extends NamedIndex {
+  constructor(
+    name: string,
+    fullName: string,
+    index: Index,
+    public parentIndex: NamedIndex,
+    public isDefault: boolean
+  ) {
+    super(name, fullName, index)
+  }
+
+  get indexPathName() {
+    return `${this.parentIndex.indexPathName}.${this.name}`
+  }
+
+  get isDefaultSubindex(): boolean {
+    return this.isDefault
+  }
+
+  get siblingSubindexes(): Array<SubIndex> {
+    const parentIx = this.parentIndex.index
+    if (parentIx instanceof KeyedIndex) {
+      return parentIx.subindexes.filter((subIx) => subIx !== this)
+    } else {
+      return []
+    }
+  }
+}
+
+// Superclass for indexes
+export abstract class Index {
+  filter: IndexFilter | null = null
+}
+
+// Indexes that can't access their elements by a key
+export abstract class UnkeyedIndex extends Index {}
+
+// Index that is just a Set of its Entities
+export class HashSetIndex extends UnkeyedIndex {
+  constructor() {
+    super()
+  }
+}
+
+// Index that is just a list of its Entities
+export class ListSetIndex extends UnkeyedIndex {
+  constructor() {
+    super()
+  }
+}
+
+// Index that maps Entities by a key.  If declared as "unique", then
+// each key must map to exactly one Entity.  Otherwise, a key may map
+// to multiple Entities, and subindexes can be used to index the
+// collection of Entities associated with that key.
+export abstract class KeyedIndex extends Index {
+  subindexes: Array<SubIndex> = []
+  subindexesByName = new Map<String, SubIndex>()
+
+  constructor(public unique: boolean) {
+    super()
+  }
+
+  abstract get keyProperties(): Array<KeyProperty>
+
+  get defaultSubindex(): SubIndex {
+    for (const subindex of this.subindexes) {
+      if (subindex.isDefault) {
+        return subindex
+      }
+    }
+    throw new Error(
+      `Assertion failed: KeyedIndex is expected to have a subindex named "default"`
+    )
+  }
+}
+
+export interface KeyProperty {
+  property: Property
+  includeNull: boolean
+}
+
+// Index that only allows lookup by the key.  Iterating over the keys
+// yields an unspecified order
+export abstract class MapIndex extends KeyedIndex {
+  properties: Array<MapIndexProperty> = []
+
+  constructor(unique: boolean) {
+    super(unique)
+  }
+
+  get keyProperties(): Array<KeyProperty> {
+    return this.properties
+  }
+}
+
+export class MapIndexProperty {
+  constructor(public property: Property, public includeNull: boolean) {}
+}
+
+// A MapIndex implemented as a HashMap
+export class HashMapIndex extends MapIndex {
+  constructor(unique: boolean) {
+    super(unique)
+  }
+}
+
+// Index that sorts its keys, and allows for the keys to be queried or
+// traversed based on that sorting
+export abstract class SortIndex extends KeyedIndex {
+  properties: Array<SortIndexProperty> = []
+
+  constructor(unique: boolean) {
+    super(unique)
+  }
+
+  get keyProperties(): Array<KeyProperty> {
+    return this.properties
+  }
+}
+
+export class SortIndexProperty {
+  constructor(
+    public property: Property,
+    public includeNull: boolean,
+    public nullSortOrder: NullSortOrder,
+    public sortDirection: SortDirection
+  ) {}
+}
+
+export type NullSortOrder = "nullFirst" | "nullLast"
+
+export type SortDirection = "ascending" | "descending"
+
+// SortIndex implemented as a BTree
+export class BTreeIndex extends SortIndex {
+  constructor(unique: boolean) {
+    super(unique)
+  }
+}
+
+// SortIndex implemented as a sorted list
+export class SortedListIndex extends SortIndex {
+  constructor(unique: boolean) {
+    super(unique)
+  }
+}
+
+export abstract class IndexFilter {}
+
+export class OrIndexFilter extends IndexFilter {
+  constructor(public expressions: Array<IndexFilter>) {
+    super()
+  }
+}
+
+export class AndIndexFilter extends IndexFilter {
+  constructor(public expressions: Array<IndexFilter>) {
+    super()
+  }
+}
+
+export class NotIndexFilter extends IndexFilter {
+  constructor(public expression: IndexFilter) {
+    super()
+  }
+}
+
+export class PropertyIndexFilter extends IndexFilter {
+  constructor(public property: Property) {
+    super()
+  }
+}
+
+export class Relationship {
+  constructor(
+    public name: string,
+    public fullName: string,
+    public declaringEntity: Entity,
+    public relationshipType: RelationshipType,
+    public optional: boolean,
+    public index: EntityIndex,
+    public relationshipKey: Array<RelationshipKeyProperty>
+  ) {}
+
+  get otherEntity() {
+    return this.index.declaringEntity
+  }
+
+  get isManyType(): boolean {
+    switch (this.relationshipType) {
+      case "has-many":
+      case "owns-many":
+        return true
+      case "has-one":
+      case "owns-one":
+      case "belongs-to":
+        return false
+      default:
+        const unexpected: never = this.relationshipType
+        throw new Error(`Unexpected relationshipType`)
+    }
+  }
+
+  get isOwning(): boolean {
+    switch (this.relationshipType) {
+      case "owns-many":
+      case "owns-one":
+        return true
+      case "has-many":
+      case "has-one":
+      case "belongs-to":
+        return false
+      default:
+        const unexpected: never = this.relationshipType
+        throw new Error(`Unexpected relationshipType`)
+    }
+  }
+
+  get isHas(): boolean {
+    switch (this.relationshipType) {
+      case "owns-many":
+      case "owns-one":
+      case "has-many":
+      case "has-one":
+        return true
+      case "belongs-to":
+        return false
+      default:
+        const unexpected: never = this.relationshipType
+        throw new Error(`Unexpected relationshipType`)
+    }
+  }
+
+  // True if the relationship's implementation on an Entity should
+  // have a setter as well as a getter.  This is only true for
+  // non-many relationships where all the key's properties are mutable
+  get isSettable(): boolean {
+    switch (this.relationshipType) {
+      case "owns-many":
+      case "has-many":
+        return false
+      case "owns-one":
+      case "has-one": {
+        for (const prop of this.relationshipKey) {
+          if (!prop.otherProperty.mutable) {
+            return false
+          }
+        }
+        return true
+      }
+      case "belongs-to": {
+        for (const prop of this.relationshipKey) {
+          if (!prop.ourProperty.mutable) {
+            return false
+          }
+        }
+        return true
+      }
+      default:
+        const unexpected: never = this.relationshipType
+        throw new Error(`Unexpected relationshipType`)
+    }
+  }
+}
+
+export class RelationshipKeyProperty {
+  constructor(public otherProperty: Property, public ourProperty: Property) {}
+}
+
+export type RelationshipType =
+  | "has-many"
+  | "has-one"
+  | "owns-many"
+  | "owns-one"
+  | "belongs-to"
+
+export class ImportDeclaration {
+  constructor(public imported: Imported, public moduleName: string) {}
+}
+
+export type ImportedType = "DefaultImported" | "AllImported" | "NamedImporteds"
+
+export abstract class Imported {
+  abstract importedNames(): IterableIterator<string>
+  abstract get importedType(): ImportedType
+
+  get asDefaultImported(): DefaultImported {
+    throw new Error(`Type mismatch - not a DefaultImported`)
+  }
+
+  get asAllImported(): AllImported {
+    throw new Error(`Type mismatch - not an AllImported`)
+  }
+
+  get asNamedImporteds(): NamedImporteds {
+    throw new Error(`Type mismatch - not a NamedImported`)
+  }
+}
+
+export class DefaultImported extends Imported {
+  constructor(public name: string) {
+    super()
+  }
+
+  *importedNames(): IterableIterator<string> {
+    yield this.name
+  }
+
+  get importedType(): ImportedType {
+    return "DefaultImported"
+  }
+
+  override get asDefaultImported(): DefaultImported {
+    return this
+  }
+}
+
+export class AllImported extends Imported {
+  constructor(public alias: string) {
+    super()
+  }
+
+  *importedNames(): IterableIterator<string> {
+    yield this.alias
+  }
+
+  get importedType(): ImportedType {
+    return "AllImported"
+  }
+
+  override get asAllImported(): AllImported {
+    return this
+  }
+}
+
+export class NamedImporteds extends Imported {
+  constructor(public importeds: Array<NamedImported>) {
+    super()
+  }
+
+  *importedNames(): IterableIterator<string> {
+    for (const imported of this.importeds) {
+      yield imported.importedName
+    }
+  }
+
+  get importedType(): ImportedType {
+    return "NamedImporteds"
+  }
+
+  override get asNamedImporteds(): NamedImporteds {
+    return this
+  }
+}
+
+export class NamedImported {
+  constructor(public name: string, public alias: string | null) {}
+
+  get importedName() {
+    return this.alias ?? this.name
+  }
+}
+
+export abstract class Type {
+  abstract get isNumber(): boolean
+  abstract get isString(): boolean
+  abstract get isDate(): boolean
+}
+
+export class PrimitiveType extends Type {
+  constructor(public typeName: PrimitiveTypeName) {
+    super()
+  }
+
+  get isNumber(): boolean {
+    return this.typeName === "number"
+  }
+
+  get isString(): boolean {
+    return this.typeName === "string"
+  }
+
+  get isDate(): boolean {
+    return this.typeName === "Date"
+  }
+}
+
+export type PrimitiveTypeName = "number" | "boolean" | "string" | "Date"
+
+export class NamedType extends Type {
+  constructor(public nameParts: Array<string>) {
+    super()
+  }
+
+  get isNumber(): boolean {
+    return false
+  }
+
+  get isString(): boolean {
+    return false
+  }
+
+  get isDate(): boolean {
+    return false
+  }
+
+  get first(): string {
+    return this.nameParts[0]!
+  }
+
+  get rest(): Array<string> {
+    return this.nameParts.slice(1)
+  }
+}
