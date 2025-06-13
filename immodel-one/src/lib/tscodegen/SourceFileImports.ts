@@ -198,7 +198,10 @@ class FileImports {
 }
 
 class FileImport {
-  constructor(public exportedName: string, public importedName: string) {}
+  constructor(
+    public exportedName: string,
+    public importedName: string
+  ) {}
 }
 
 class FileAllImport {
@@ -237,7 +240,10 @@ class ExternalImports {
 }
 
 class ExternalImport {
-  constructor(public exportedName: string, public importedName: string) {}
+  constructor(
+    public exportedName: string,
+    public importedName: string
+  ) {}
 }
 
 class ExternalAllImport {

@@ -10,7 +10,7 @@ export interface MapIndexImplConfig<E, K> extends IndexImplConfig<E> {
 export abstract class MapIndexImpl<
   E,
   K,
-  C extends MapIndexImplConfig<E, K>
+  C extends MapIndexImplConfig<E, K>,
 > extends IndexImpl<E, C> {
   constructor(config: C) {
     super(config)

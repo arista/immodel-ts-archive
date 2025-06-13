@@ -11,7 +11,7 @@ export interface UniqueMapIndexImplConfig<E, K>
 export abstract class UniqueMapIndexImpl<
   E,
   K,
-  C extends UniqueMapIndexImplConfig<E, K>
+  C extends UniqueMapIndexImplConfig<E, K>,
 > extends MapIndexImpl<E, K, C> {
   constructor(config: C) {
     super(config)
@@ -149,5 +149,8 @@ export class Entry<E, K> {
   // The entity might be null if the entry was created while searching
   // for an item while a ValueConsumer was active, in which case we'd
   // need a place to put the ValueSupplier.
-  constructor(public key: K, public entity: E | null) {}
+  constructor(
+    public key: K,
+    public entity: E | null
+  ) {}
 }

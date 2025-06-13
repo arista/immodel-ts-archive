@@ -1,2 +1,1 @@
-export function thelib() {
-}
+export function thelib() {}

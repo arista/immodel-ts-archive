@@ -12,7 +12,7 @@ export interface UniqueHashMapIndexImplConfig<E, K, MK extends AllowedMapKeys>
 export class UniqueHashMapIndexImpl<
   E,
   K,
-  MK extends AllowedMapKeys
+  MK extends AllowedMapKeys,
 > extends UniqueMapIndexImpl<E, K, UniqueHashMapIndexImplConfig<E, K, MK>> {
   entries = new Map<MK, Entry<E, K>>()
 

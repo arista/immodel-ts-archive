@@ -32,7 +32,7 @@ export abstract class ManyMapIndexImpl<
   K,
   IK,
   S,
-  C extends ManyMapIndexImplConfig<E, K, IK, S>
+  C extends ManyMapIndexImplConfig<E, K, IK, S>,
 > extends MapIndexImpl<E, K, C> {
   constructor(config: C) {
     super(config)
@@ -241,5 +241,8 @@ export abstract class ManyMapIndexImpl<
 export class Entry<S, IK> {
   entryDependents: ValueSupplier | null = null
 
-  constructor(public key: IK, public subindexes: S | null) {}
+  constructor(
+    public key: IK,
+    public subindexes: S | null
+  ) {}
 }

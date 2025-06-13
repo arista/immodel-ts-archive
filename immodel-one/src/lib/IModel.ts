@@ -39,7 +39,10 @@ export class Domain {
 export class TopLevelDomain extends Domain {}
 
 export class NamedDomain extends Domain {
-  constructor(public name: string, public fullName: string) {
+  constructor(
+    public name: string,
+    public fullName: string
+  ) {
     super()
   }
 }
@@ -73,7 +76,10 @@ export class Entity {
   declaredItems: Array<EntityItem> = []
   declaredItemsByName = new Map<string, EntityItem>()
 
-  constructor(public name: string, public fullName: string) {}
+  constructor(
+    public name: string,
+    public fullName: string
+  ) {}
 
   get hasAncestors() {
     return this.ancestors.length > 0
@@ -313,7 +319,10 @@ export abstract class MapIndex extends KeyedIndex {
 }
 
 export class MapIndexProperty {
-  constructor(public property: Property, public includeNull: boolean) {}
+  constructor(
+    public property: Property,
+    public includeNull: boolean
+  ) {}
 }
 
 // A MapIndex implemented as a HashMap
@@ -483,7 +492,10 @@ export class Relationship {
 }
 
 export class RelationshipKeyProperty {
-  constructor(public otherProperty: Property, public ourProperty: Property) {}
+  constructor(
+    public otherProperty: Property,
+    public ourProperty: Property
+  ) {}
 }
 
 export type RelationshipType =
@@ -494,7 +506,10 @@ export type RelationshipType =
   | "belongs-to"
 
 export class ImportDeclaration {
-  constructor(public imported: Imported, public moduleName: string) {}
+  constructor(
+    public imported: Imported,
+    public moduleName: string
+  ) {}
 }
 
 export type ImportedType = "DefaultImported" | "AllImported" | "NamedImporteds"
@@ -573,7 +588,10 @@ export class NamedImporteds extends Imported {
 }
 
 export class NamedImported {
-  constructor(public name: string, public alias: string | null) {}
+  constructor(
+    public name: string,
+    public alias: string | null
+  ) {}
 
   get importedName() {
     return this.alias ?? this.name

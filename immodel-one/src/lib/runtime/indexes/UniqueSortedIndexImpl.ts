@@ -13,7 +13,7 @@ export interface UniqueSortedIndexImplConfig<E, K>
 export abstract class UniqueSortedIndexImpl<
   E,
   K,
-  C extends UniqueSortedIndexImplConfig<E, K>
+  C extends UniqueSortedIndexImplConfig<E, K>,
 > extends UniqueMapIndexImpl<E, K, C> {
   constructor(config: C) {
     super(config)

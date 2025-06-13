@@ -7,7 +7,7 @@ import {Command as TestCommand} from "./cli/commands/test"
 export const COMMANDS = {
   sample: SampleCommand,
   "generate-ts-model": GenerateTsModelCommand,
-  "generate": GenerateCommand,
+  generate: GenerateCommand,
   "parse-to-ast": ParseToASTCommand,
   test: TestCommand,
 }

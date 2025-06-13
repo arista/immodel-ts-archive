@@ -3,7 +3,10 @@ import {Filenames} from "./Filenames"
 import * as IM from "../IModel"
 
 export class EntitiesImplSourceFile extends SourceFile {
-  constructor(public entity: IM.Entity, model: IM.Model) {
+  constructor(
+    public entity: IM.Entity,
+    model: IM.Model
+  ) {
     super("EntitiesImplSourceFile.ts", Filenames.entitiesImpl(entity), model)
   }
 

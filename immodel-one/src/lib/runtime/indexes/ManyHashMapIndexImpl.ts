@@ -10,7 +10,7 @@ export interface ManyHashMapIndexImplConfig<
   K,
   IK,
   MK extends AllowedMapKeys,
-  S
+  S,
 > extends ManyMapIndexImplConfig<E, K, IK, S> {
   toMapKey(key: IK): MK
 }
@@ -20,7 +20,7 @@ export class ManyHashMapIndexImpl<
   K,
   IK,
   MK extends AllowedMapKeys,
-  S
+  S,
 > extends ManyMapIndexImpl<
   E,
   K,

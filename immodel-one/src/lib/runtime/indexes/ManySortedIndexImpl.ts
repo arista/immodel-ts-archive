@@ -16,7 +16,7 @@ export abstract class ManySortedIndexImpl<
   K,
   IK,
   S,
-  C extends ManySortedIndexImplConfig<E, K, IK, S>
+  C extends ManySortedIndexImplConfig<E, K, IK, S>,
 > extends ManyMapIndexImpl<E, K, IK, S, C> {
   entries: Array<Entry<S, IK>> = []
   getKey = (ix: Integer) => this.entries[ix]!.key

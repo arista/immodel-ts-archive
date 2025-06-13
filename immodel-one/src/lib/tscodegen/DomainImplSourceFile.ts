@@ -5,7 +5,10 @@ import {Filenames} from "./Filenames"
 import * as IM from "../IModel"
 
 export class DomainImplSourceFile extends SourceFile {
-  constructor(public domain: IM.Domain, model: IM.Model) {
+  constructor(
+    public domain: IM.Domain,
+    model: IM.Model
+  ) {
     super("DomainImplSourceFile.ts", Filenames.domainImpl(domain), model)
   }
 

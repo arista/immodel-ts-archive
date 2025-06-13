@@ -7,7 +7,7 @@ export interface SetIndexImplConfig<E> extends IndexImplConfig<E> {}
 
 export abstract class SetIndexImpl<
   E,
-  C extends SetIndexImplConfig<E>
+  C extends SetIndexImplConfig<E>,
 > extends IndexImpl<E, C> {
   constructor(config: C) {
     super(config)

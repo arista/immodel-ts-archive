@@ -5,7 +5,10 @@ import * as cg from "./tscodegen/index"
 export class IModelToTSCode {
   sourceFiles: Array<cg.SourceFile> = []
 
-  constructor(public model: IM.Model, public outputDirectory: string) {}
+  constructor(
+    public model: IM.Model,
+    public outputDirectory: string
+  ) {}
 
   run() {
     this.createSourceFiles()

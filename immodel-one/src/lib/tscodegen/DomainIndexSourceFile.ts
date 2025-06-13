@@ -4,7 +4,10 @@ import {Filenames} from "./Filenames"
 import * as IM from "../IModel"
 
 export class DomainIndexSourceFile extends SourceFile {
-  constructor(public domain: IM.Domain, model: IM.Model) {
+  constructor(
+    public domain: IM.Domain,
+    model: IM.Model
+  ) {
     super("DomainIndexSourceFile.ts", Filenames.domainIndex(domain), model)
   }
 
