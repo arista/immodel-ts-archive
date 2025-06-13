@@ -6,7 +6,6 @@ import {
 } from "../../src/lib/tscodegen/Utils.js"
 
 export async function test() {
-  console.log(`*** etnering test!!!`)
   await describe("Utils", async () => {
     describe("relativizeFilename", () => {
       it("should handle a name with some parts in common", () => {
@@ -61,5 +60,4 @@ export async function test() {
       })
     })
   })
-  console.log(`*** exitting test!!!`)
 }
