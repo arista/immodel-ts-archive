@@ -1,22 +1,47 @@
 import * as IM from "../IModel"
 import * as IRT from "../runtime/index"
 
+//--------------------------------------------------
+// ModelFactory
+
 export type ModelFactory<
-  C extends IRT.ModelConfigBase,
-  M extends IRT.ModelBase<C>,
+  C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
+  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
 > = (config: C) => M
 
 export function createModelFactory<
   C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
   M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
 >(model: IM.Model): ModelFactory<C, M> {
-  class ModelImpl extends IRT.ModelBase<C> {
+  const modelImpl = createModelImpl<C>(model)
+  return (config: C) => new modelImpl(config) as any as M
+}
+
+//--------------------------------------------------
+// ModelImpl
+
+type ModelImplType<
+  C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
+  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
+> = new (config: C) => M
+
+function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
+  model: IM.Model
+): ModelImplType<C> {
+  const entityImpls = createEntityImpls(model)
+  const entitiesImpls = createEntitiesImpls(model, entityImpls)
+  const domainImpl = createDomainImpl(
+    model,
+    model.topLevelDomain,
+    entitiesImpls
+  )
+
+  const clazz = class ModelImpl extends IRT.ModelBase<C> {
     entities: any
 
     constructor(config: C) {
       super(config)
-      // FIXME - implement this
-      this.entities = null
+      this.entities = new domainImpl(this)
     }
 
     entityFromJson(json: any): any {
@@ -28,16 +53,22 @@ export function createModelFactory<
     }
   }
 
-  return (config: C) => new ModelImpl(config) as any as M
+  // Assign a name that may help with error messages
+  Object.defineProperty(clazz, "name", {value: `ModelImpl`})
+
+  return clazz
 }
+
+//--------------------------------------------------
+// EntityImpl
 
 type EntityImplType<T extends IRT.EntityBase = IRT.EntityBase> = new (
   __model: IRT.ModelBase<any>,
   props: any
 ) => T
-type EntityImplsByName = Map<IM.Entity, EntityImplType>
+type EntityImpls = Map<IM.Entity, EntityImplType>
 
-function createEntityImpls(model: IM.Model): EntityImplsByName {
+function createEntityImpls(model: IM.Model): EntityImpls {
   const {entities} = model
   const ret = new Map<IM.Entity, EntityImplType>()
   for (const entity of entities) {
@@ -49,7 +80,7 @@ function createEntityImpls(model: IM.Model): EntityImplsByName {
 function createEntityImpl(
   model: IM.Model,
   entity: IM.Entity,
-  entityImpls: EntityImplsByName
+  entityImpls: EntityImpls
 ): EntityImplType {
   // See if the entity class has already been created.  This can
   // happen if createEntityImpl is called recurisvely when getting the
@@ -59,7 +90,7 @@ function createEntityImpl(
     return existing
   }
 
-  const {name, extendsEntity} = entity
+  const {name, extendsEntity, declaredProperties} = entity
 
   // Get the superclass, if any
   const extendsClass = extendsEntity
@@ -68,11 +99,164 @@ function createEntityImpl(
 
   // Create the class
   const clazz: EntityImplType = class EntityImpl extends extendsClass {
-    // FIXME - implement this
+    constructor(
+      public __model: IRT.ModelBase<any>,
+      props: any
+    ) {
+      super(__model, props)
+      for (const property of declaredProperties) {
+        if (!property.computed) {
+          assignConstructorProperty(property, props, __model, this)
+        }
+      }
+    }
   }
 
-  Object.defineProperty(clazz, "name", {value: `${name}Impl`}) // Helps with error messages
+  // Assign a name that may help with error messages
+  Object.defineProperty(clazz, "name", {value: `${name}Impl`})
 
   entityImpls.set(entity, clazz)
   return clazz
+}
+
+function assignConstructorProperty<E extends IRT.EntityBase>(
+  property: IM.Property,
+  props: any,
+  __model: IRT.ModelBase<any>,
+  entity: E
+) {
+  const varName = `_${property.name}`
+  const value = getConstructorPropertyValue(property, props, __model)
+  switch (property.requirement) {
+    case "nonNull":
+      ;(entity as any)[varName] = value
+      break
+    case "nullable":
+    case "nonNullAssertion":
+      ;(entity as any)[varName] = value ?? null
+      break
+    default:
+      const unexpected: never = property.requirement
+      throw new Error(`Unexpected property.requirement`)
+  }
+}
+
+function getConstructorPropertyValue<E extends IRT.EntityBase>(
+  property: IM.Property,
+  props: any,
+  __model: IRT.ModelBase<any>
+): any {
+  if (property.auto == null) {
+    return props[property.name]
+  } else {
+    switch (property.auto) {
+      // FIXME - implement this
+      //      case "auto":
+      //        return `__model.config.entities.${this.entity.fullName}.auto.${property.name}(props, this)`
+      case "auto-increment":
+        return __model.generateAutoIncrement()
+      case "auto-uuid":
+        return __model.generateAutoUuid()
+      case "auto-shortuuid":
+        return __model.generateAutoShortuuid()
+      case "auto-date":
+        return __model.generateAutoDate()
+    }
+  }
+}
+
+//--------------------------------------------------
+// EntitiesImpl
+
+type EntitiesImplType<T = any> = new (__model: IRT.ModelBase<any>) => T
+type EntitiesImpls = Map<IM.Entity, EntitiesImplType>
+
+function createEntitiesImpls(
+  model: IM.Model,
+  entityImpls: EntityImpls
+): EntitiesImpls {
+  const {entities} = model
+  const ret = new Map<IM.Entity, EntitiesImplType>()
+  for (const entity of entities) {
+    createEntitiesImpl(model, entity, ret, entityImpls)
+  }
+  return ret
+}
+
+function createEntitiesImpl(
+  model: IM.Model,
+  entity: IM.Entity,
+  entitiesImpls: EntitiesImpls,
+  entityImpls: EntityImpls
+): EntitiesImplType {
+  const {name} = entity
+
+  const entityImpl = entityImpls.get(entity)!
+
+  // Create the class
+  const clazz: EntitiesImplType = class EntitiesImpl {
+    constructor(public __model: IRT.ModelBase<any>) {
+      // FIXME - implement this
+    }
+
+    add(props: any) {
+      const entity = new entityImpl(this.__model, props)
+      this.__model.withTransaction((t) => {
+        entity.__initialAddToIndexes()
+      })
+      return entity
+    }
+  }
+
+  // Assign a name that may help with error messages
+  Object.defineProperty(clazz, "name", {value: `${name}EntitiesImpl`})
+
+  entitiesImpls.set(entity, clazz)
+  return clazz
+}
+
+//--------------------------------------------------
+// DomainImpl
+
+type DomainImplType<
+  C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
+  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
+  T = any,
+> = new (__model: M) => T
+
+function createDomainImpl<
+  C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
+  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
+  T = any,
+>(
+  model: IM.Model,
+  domain: IM.Domain,
+  entitiesImpls: EntitiesImpls
+): DomainImplType<C, M, T> {
+  const {domains, entities} = domain
+
+  const clazz = class DomainImpl {
+    constructor(public __model: M) {
+      for (const d of domains) {
+        const {name} = d
+        const domainImpl = createDomainImpl(model, d, entitiesImpls)
+        ;(this as any)[name] = new domainImpl(__model)
+      }
+
+      for (const e of entities) {
+        const {name} = e
+        const entitiesImpl = entitiesImpls.get(e)!
+        ;(this as any)[name] = new entitiesImpl(__model)
+      }
+    }
+  }
+
+  // Assign a name that may help with error messages
+  if (domain instanceof IM.NamedDomain) {
+    Object.defineProperty(clazz, "name", {value: `${domain.name}Impl`})
+  } else {
+    Object.defineProperty(clazz, "name", {value: `ModelEntitiesImpl`})
+  }
+
+  return clazz as any as DomainImplType<C, M, T>
 }

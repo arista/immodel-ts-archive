@@ -39,5 +39,11 @@ export class Command extends OC.Command {
     const ast = schemaToAST(schema)
     const imodel = ASTToIModel.run(ast)
     const modelFactory = createModelFactory(imodel)
+    const model: any = modelFactory({})
+
+    const u1 = model.entities.User.add({name: "Nate"})
+
+    console.log(`model`, model)
+    console.log(`u1`, u1)
   }
 }

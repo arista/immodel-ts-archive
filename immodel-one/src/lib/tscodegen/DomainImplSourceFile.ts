@@ -33,20 +33,20 @@ export class DomainImplSourceFile extends SourceFile {
         }
         this.p()
         const modelName = this.importFrom(Filenames.modelImpl, "ModelImpl")
-        this.b(`constructor(public model: ${modelName}) {`, `}`, () => {
+        this.b(`constructor(public __model: ${modelName}) {`, `}`, () => {
           for (const entity of this.domain.entities) {
             const entitiesName = this.importFrom(
               Filenames.entitiesImpl(entity),
               `${entity.name}EntitiesImpl`
             )
-            this.p(`this.${entity.name} = new ${entitiesName}(this.model)`)
+            this.p(`this.${entity.name} = new ${entitiesName}(this.__model)`)
           }
           for (const domain of this.domain.domains) {
             const domainName = this.importFrom(
               Filenames.domainImpl(domain),
               `${domain.name}Impl`
             )
-            this.p(`this.${domain.name} = new ${domainName}(this.model)`)
+            this.p(`this.${domain.name} = new ${domainName}(this.__model)`)
           }
         })
       }
