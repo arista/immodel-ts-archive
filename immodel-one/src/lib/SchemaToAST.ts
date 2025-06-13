@@ -1,11 +1,9 @@
 import * as S from "./Schema"
 import * as AST from "./AST"
 
-export function schemaToAST(src: S.Schema): AST.GrammarRoot {
+export function schemaToAST(src: S.Schema): AST.ModelFile {
   return {
-    root: {
-      items: toModelFileItems(src),
-    },
+    items: toModelFileItems(src),
   }
 }
 

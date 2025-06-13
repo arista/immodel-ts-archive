@@ -1,4 +1,8 @@
 import * as OC from "@oclif/core"
+import {buildSchema} from "../../lib/SchemaBuilder"
+import {schemaToAST} from "../../lib/SchemaToAST"
+import {ASTToIModel} from "../../lib/ASTToIModel"
+import {createModelFactory} from "../../lib/dyn/ModelFactory"
 
 export class Command extends OC.Command {
   static override description = "A test command"
@@ -23,5 +27,17 @@ export class Command extends OC.Command {
   async run(): Promise<void> {
     const {args, flags} = await this.parse(Command)
     this.log(JSON.stringify({args, flags}))
+
+    const schema = buildSchema((b) =>
+      b.entities((d) => ({
+        User: d.entity.properties((e) => ({
+          id: e.string.autoShortUuid,
+          name: e.string,
+        })),
+      }))
+    )
+    const ast = schemaToAST(schema)
+    const imodel = ASTToIModel.run(ast)
+    const modelFactory = createModelFactory(imodel)
   }
 }

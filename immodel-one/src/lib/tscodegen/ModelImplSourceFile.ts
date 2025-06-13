@@ -29,7 +29,6 @@ export class ModelImplSourceFile extends SourceFile {
       `}`,
       () => {
         this.p(`entities: ${modelEntitiesImplName}`)
-        this.p(`dependencyTracker = new ${irt}.DependencyTracker()`)
         this.p()
         this.b(`constructor(config: ${modelConfigName}) {`, `}`, () => {
           this.p(`super(config)`)
