@@ -32,7 +32,7 @@ export class Command extends OC.Command {
       b.entities((d) => ({
         User: d.entity.properties((e) => ({
           id: e.string.autoShortUuid,
-          name: e.string,
+          name: e.string.mutable,
         })),
       }))
     )
@@ -45,5 +45,10 @@ export class Command extends OC.Command {
 
     console.log(`model`, model)
     console.log(`u1`, u1)
+
+    console.log(`u1.id: ${u1.id}`)
+    console.log(`u1.name: ${u1.name}`)
+    u1.name = "George"
+    console.log(`u1.name: ${u1.name}`)
   }
 }

@@ -112,6 +112,15 @@ function createEntityImpl(
     }
   }
 
+  generateProperties(entity, clazz.prototype)
+
+  // this.generateRemoveFromIndexes()
+  // this.generateAddToIndexes()
+  // this.generatePropertyIndexUpdaters()
+  // this.generateRelationships()
+  // this.generateRemoveCascades()
+  // this.generateToJson()
+
   // Assign a name that may help with error messages
   Object.defineProperty(clazz, "name", {value: `${name}Impl`})
 
@@ -161,6 +170,105 @@ function getConstructorPropertyValue<E extends IRT.EntityBase>(
         return __model.generateAutoShortuuid()
       case "auto-date":
         return __model.generateAutoDate()
+    }
+  }
+}
+
+function generateProperties(entity: IM.Entity, clazzProto: any) {
+  for (const property of entity.declaredProperties) {
+    if (property.computed) {
+      generateComputedProperty(property, clazzProto)
+    } else if (property.mutable) {
+      generateMutableProperty(property, clazzProto)
+    } else {
+      generateImmutableProperty(property, clazzProto)
+    }
+  }
+}
+
+function generateComputedProperty(property: IM.Property, clazzProto: any) {
+  // FIXME - implement this
+  // this.generateComputedPropertyFields(property)
+  // this.generateComputedPropertyGetter(property)
+  // this.generateComputedPropertySetter(property)
+  // this.generatePropertyValueSupplier(property)
+}
+
+function generateMutableProperty(property: IM.Property, clazzProto: any) {
+  const {name} = property
+
+  // add getter/setter
+  Object.defineProperty(clazzProto, name, {
+    get: generatePropertyGetter(property),
+    set: generatePropertySetter(property),
+    enumerable: true,
+  })
+
+  // add notifyValueSupplier
+  generateNotifyPropertyValueSupplier(property, clazzProto)
+}
+
+function generateImmutableProperty(property: IM.Property, clazzProto: any) {
+  const {name} = property
+
+  // add getter
+  Object.defineProperty(clazzProto, name, {
+    get: generatePropertyGetter(property),
+    enumerable: true,
+  })
+}
+
+function generatePropertyGetter(property: IM.Property) {
+  const {name, fullName, requirement} = property
+  const valueField = `_${name}`
+  return function (this: any) {
+    this.__checkRemoved()
+    const value = this[valueField]
+    if (requirement === "nonNullAssertion" && value == null) {
+      throw new Error(
+        `${fullName} must be set to a non-null value before calling its getter`
+      )
+    }
+    return value
+  }
+}
+
+function generatePropertySetter(property: IM.Property) {
+  const {name} = property
+  const valueField = `_${name}`
+  const whileUpdatingIndexesMethod = `_whileUpdating${name}Indexes`
+  const notifyValueSupplierMethod = `_notify${name}ValueSupplier`
+  return function (this: any, value: any) {
+    this.__checkRemoved()
+    const currentValue = this[valueField]
+    if (value !== currentValue) {
+      if (property.hasDependentIndexes) {
+        const model = this.__model as IRT.ModelBase<any>
+        model.withTransaction((t) => {
+          this[whileUpdatingIndexesMethod](() => {
+            this[valueField] = value
+          })
+        })
+      } else {
+        this[valueField] = value
+      }
+      this[notifyValueSupplierMethod]()
+    }
+  }
+}
+
+function generateNotifyPropertyValueSupplier(
+  property: IM.Property,
+  clazzProto: any
+) {
+  const {name} = property
+
+  const notifyValueSupplierMethod = `_notify${name}ValueSupplier`
+  const valueSupplierField = `_${name}ValueSupplier`
+  clazzProto[notifyValueSupplierMethod] = function (this: any) {
+    const valueSupplier = this[valueSupplierField]
+    if (valueSupplier != null) {
+      valueSupplier.notifyValueChanged()
     }
   }
 }
