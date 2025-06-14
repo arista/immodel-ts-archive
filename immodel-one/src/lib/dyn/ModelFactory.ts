@@ -114,6 +114,7 @@ function createEntityImpl(
 
   generateProperties(entity, clazz.prototype)
 
+  // FIXME - implement this
   // this.generateRemoveFromIndexes()
   // this.generateAddToIndexes()
   // this.generatePropertyIndexUpdaters()
@@ -177,7 +178,7 @@ function getConstructorPropertyValue<E extends IRT.EntityBase>(
 function generateProperties(entity: IM.Entity, clazzProto: any) {
   for (const property of entity.declaredProperties) {
     if (property.computed) {
-      generateComputedProperty(property, clazzProto)
+      generateComputedProperty(entity, property, clazzProto)
     } else if (property.mutable) {
       generateMutableProperty(property, clazzProto)
     } else {
@@ -186,12 +187,127 @@ function generateProperties(entity: IM.Entity, clazzProto: any) {
   }
 }
 
-function generateComputedProperty(property: IM.Property, clazzProto: any) {
-  // FIXME - implement this
-  // this.generateComputedPropertyFields(property)
-  // this.generateComputedPropertyGetter(property)
-  // this.generateComputedPropertySetter(property)
-  // this.generatePropertyValueSupplier(property)
+function generateComputedProperty(
+  entity: IM.Entity,
+  property: IM.Property,
+  clazzProto: any
+) {
+  const {name} = property
+  Object.defineProperty(clazzProto, name, {
+    get: generateComputedPropertyGetter(property),
+    enumerable: true,
+  })
+  clazzProto[`_compute${name}`] = generateComputeProperty(entity, property)
+  clazzProto[`_on${name}DependencyChange`] =
+    generateOnDependencyChange(property)
+  clazzProto[`_set${name}`] = generateComputedPropertySetter(property)
+  clazzProto[`_notify${name}ValueSupplier`] =
+    generateNotifyPropertyValueSupplier(property)
+}
+
+function generateComputedPropertyGetter(property: IM.Property) {
+  const {name} = property
+  const valueField = `_${name}`
+  const validField = `_${name}Valid`
+  const computeMethod = `_compute${name}`
+
+  return function (this: any) {
+    if (!this[validField]) {
+      this[computeMethod]()
+      const value = this[valueField]
+      if (value === undefined) {
+        throw new Error(`Assertion failed: value not expected to be undefined`)
+      }
+      return value
+    } else {
+      return this[valueField]
+    }
+  }
+}
+
+function generateComputeProperty(entity: IM.Entity, property: IM.Property) {
+  const {name} = property
+  const valueConsumerField = `_${name}ValueConsumer`
+  const valueField = `_${name}`
+  const validField = `_${name}Valid`
+  const computingField = `_${name}Computing`
+  const computeMethod = `_compute${name}`
+  const setMethod = `_set${name}`
+  const onDependencyChangeMethod = `_on${name}DependencyChange`
+
+  return function (this: any) {
+    if (this[valueConsumerField] == null) {
+      this[valueConsumerField] = new IRT.ValueConsumer(() =>
+        this[onDependencyChangeMethod]()
+      )
+    }
+    if (this[computingField]) {
+      ;`throw new Error("Circular dependency detected for computed property ${property.fullName}")`
+    }
+    this[computingField] = true
+    const model = this.__model as IRT.ModelBase<any>
+    const newValue = model.withValueConsumer(this[valueConsumerField], () => {
+      // Navigate to the compute function in the config and call it
+      const computeFunc = navigate(model.config.entities, entity.fullNameParts)
+        .computed[name]
+      return computeFunc(this)
+    })
+    this[computingField] = false
+    this[validField] = true
+    // Call the _set method instead of the setter
+    this[setMethod](newValue)
+    return this[valueField]
+  }
+}
+
+function navigate(start: any, nameParts: Array<string>) {
+  let ret = start
+  for (const name of nameParts) {
+    ret = ret[name]
+  }
+  return ret
+}
+
+function generateComputedPropertySetter(property: IM.Property) {
+  const {name} = property
+  const valueField = `_${name}`
+  const notifyValueSupplierMethod = `_notify${name}ValueSupplier`
+  const removeFromIndexesMethod = `_removeFrom${name}Indexes`
+  const addToIndexesMethod = `_addTo${name}Indexes`
+  return function (this: any, value: any) {
+    if (!this.__removed && value !== this[valueField]) {
+      // Only call removeFrom/addTo...Indexes if there are indexes
+      // that actually depend on this property
+      if (property.hasDependentIndexes) {
+        this[removeFromIndexesMethod]()
+        this[valueField] = value
+        this[addToIndexesMethod]()
+      } else {
+        this[valueField] = value
+      }
+      this[notifyValueSupplierMethod]()
+    }
+  }
+}
+
+function generateOnDependencyChange(property: IM.Property) {
+  const {name} = property
+  const valueField = `_${name}`
+  const validField = `_${name}Valid`
+  const computeMethod = `_compute${name}`
+  return function (this: any) {
+    if (this[validField]) {
+      this[validField] = false
+      this[valueField] = undefined
+
+      // If there are any indexes depending on this property, then
+      // queue up a post-transaction step to recompute the value
+      if (property.indexes.length > 0) {
+        const model = this.__model as IRT.ModelBase<any>
+        model.addPostTransactionStep(() => this[computeMethod]())
+      }
+    }
+  }
 }
 
 function generateMutableProperty(property: IM.Property, clazzProto: any) {
@@ -205,7 +321,8 @@ function generateMutableProperty(property: IM.Property, clazzProto: any) {
   })
 
   // add notifyValueSupplier
-  generateNotifyPropertyValueSupplier(property, clazzProto)
+  clazzProto[`_notify${name}ValueSupplier`] =
+    generateNotifyPropertyValueSupplier(property)
 }
 
 function generateImmutableProperty(property: IM.Property, clazzProto: any) {
@@ -257,15 +374,10 @@ function generatePropertySetter(property: IM.Property) {
   }
 }
 
-function generateNotifyPropertyValueSupplier(
-  property: IM.Property,
-  clazzProto: any
-) {
+function generateNotifyPropertyValueSupplier(property: IM.Property) {
   const {name} = property
-
-  const notifyValueSupplierMethod = `_notify${name}ValueSupplier`
   const valueSupplierField = `_${name}ValueSupplier`
-  clazzProto[notifyValueSupplierMethod] = function (this: any) {
+  return function (this: any) {
     const valueSupplier = this[valueSupplierField]
     if (valueSupplier != null) {
       valueSupplier.notifyValueChanged()

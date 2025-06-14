@@ -92,7 +92,8 @@ export class ASTToIModel {
 
   addDomainEntity(src: AST.Entity, domain: IM.Domain) {
     const fullName = this.toFullName(domain, src.name)
-    const newEntity = new IM.Entity(src.name, fullName)
+    const fullNameParts = this.toFullNameParts(domain, src.name)
+    const newEntity = new IM.Entity(src.name, fullName, fullNameParts)
     this.entityAstsByEntity.set(newEntity, src)
     this.entityDomainsByEntity.set(newEntity, domain)
     this.addDomainNamespaceItem(newEntity, domain)
@@ -105,7 +106,8 @@ export class ASTToIModel {
 
   addDomainDomain(src: AST.Domain, domain: IM.Domain) {
     const fullName = this.toFullName(domain, src.name)
-    const newDomain = new IM.NamedDomain(src.name, fullName)
+    const fullNameParts = this.toFullNameParts(domain, src.name)
+    const newDomain = new IM.NamedDomain(src.name, fullName, fullNameParts)
     this.addDomainNamespaceItem(newDomain, domain)
     domain.domains.push(newDomain)
     this.model.domains.push(newDomain)
@@ -118,6 +120,16 @@ export class ASTToIModel {
       return `${domain.fullName}.${name}`
     } else if (domain instanceof IM.TopLevelDomain) {
       return name
+    } else {
+      throw new Error(`Unexpected domain type`)
+    }
+  }
+
+  toFullNameParts(domain: IM.Domain, name: string): Array<string> {
+    if (domain instanceof IM.NamedDomain) {
+      return [...domain.fullNameParts, name]
+    } else if (domain instanceof IM.TopLevelDomain) {
+      return [name]
     } else {
       throw new Error(`Unexpected domain type`)
     }

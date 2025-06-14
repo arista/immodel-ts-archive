@@ -33,13 +33,25 @@ export class Command extends OC.Command {
         User: d.entity.properties((e) => ({
           id: e.string.autoShortUuid,
           name: e.string.mutable,
+          name2: e.string.computed,
         })),
       }))
     )
     const ast = schemaToAST(schema)
     const imodel = ASTToIModel.run(ast)
     const modelFactory = createModelFactory(imodel)
-    const model: any = modelFactory({})
+    const model: any = modelFactory({
+      entities: {
+        User: {
+          computed: {
+            name2: (e: any) => {
+              console.log(`running computed`)
+              return `${e.name}${e.name}`
+            },
+          },
+        },
+      },
+    } as any)
 
     const u1 = model.entities.User.add({name: "Nate"})
 
@@ -50,5 +62,7 @@ export class Command extends OC.Command {
     console.log(`u1.name: ${u1.name}`)
     u1.name = "George"
     console.log(`u1.name: ${u1.name}`)
+    console.log(`u1.name2: ${u1.name2}`)
+    console.log(`u1.name2: ${u1.name2}`)
   }
 }

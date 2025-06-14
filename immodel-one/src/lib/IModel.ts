@@ -41,7 +41,8 @@ export class TopLevelDomain extends Domain {}
 export class NamedDomain extends Domain {
   constructor(
     public name: string,
-    public fullName: string
+    public fullName: string,
+    public fullNameParts: Array<string>
   ) {
     super()
   }
@@ -78,7 +79,8 @@ export class Entity {
 
   constructor(
     public name: string,
-    public fullName: string
+    public fullName: string,
+    public fullNameParts: Array<string>
   ) {}
 
   get hasAncestors() {
