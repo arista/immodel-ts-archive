@@ -110,17 +110,36 @@ function createEntityImpl(
         }
       }
     }
+
+    override __addToIndexes() {
+      super.__addToIndexes()
+      // FIXME
+      // this.generateAddToIndexes()
+    }
+
+    override __removeFromIndexes() {
+      super.__removeFromIndexes()
+      // FIXME
+      // this.generateRemoveFromIndexes()
+    }
+
+    override __removeCascades() {
+      super.__removeCascades()
+      // FIXME
+      // this.generateRemoveCascades()
+    }
+
+    toJson() {
+      // FIXME
+      // this.generateToJson()
+    }
   }
 
   generateProperties(entity, clazz.prototype)
 
   // FIXME - implement this
-  // this.generateRemoveFromIndexes()
-  // this.generateAddToIndexes()
   // this.generatePropertyIndexUpdaters()
   // this.generateRelationships()
-  // this.generateRemoveCascades()
-  // this.generateToJson()
 
   // Assign a name that may help with error messages
   Object.defineProperty(clazz, "name", {value: `${name}Impl`})
@@ -247,6 +266,7 @@ function generateComputeProperty(entity: IM.Entity, property: IM.Property) {
     this[computingField] = true
     const model = this.__model as IRT.ModelBase<any>
     const newValue = model.withValueConsumer(this[valueConsumerField], () => {
+      // FIXME - just pass the entity's config into the constructor
       // Navigate to the compute function in the config and call it
       const computeFunc = navigate(model.config.entities, entity.fullNameParts)
         .computed[name]
@@ -479,4 +499,50 @@ function createDomainImpl<
   }
 
   return clazz as any as DomainImplType<C, M, T>
+}
+
+//--------------------------------------------------
+// IndexImpl
+
+function createIndexImpl(
+  model: IM.Model,
+  entity: IM.Entity,
+  namedIndex: IM.NamedIndex
+) {
+  const baseClass = indexBaseClass(namedIndex.index)
+
+  const clazz = class IndexImpl extends baseClass {
+    constructor(config: any) {
+      super(config)
+    }
+    // FIXME - implement this
+  }
+  // FIXME - implement this
+
+  // Assign a name that may help with error messages
+  Object.defineProperty(clazz, "name", {value: `${namedIndex.name}Impl`})
+
+  return clazz
+}
+
+function indexBaseClass(index: IM.Index) {
+  if (index instanceof IM.HashSetIndex) {
+    return IRT.indexes.HashSetIndexImpl<any>
+  } else if (index instanceof IM.ListSetIndex) {
+    return IRT.indexes.ListSetIndexImpl<any>
+  } else if (index instanceof IM.HashMapIndex) {
+    return index.unique
+      ? IRT.indexes.UniqueHashMapIndexImpl<any, any, any>
+      : IRT.indexes.ManyHashMapIndexImpl<any, any, any, any, any>
+  } else if (index instanceof IM.SortedListIndex) {
+    return index.unique
+      ? IRT.indexes.UniqueSortedListIndexImpl<any, any>
+      : IRT.indexes.ManySortedListIndexImpl<any, any, any, any>
+  } else if (index instanceof IM.BTreeIndex) {
+    return index.unique
+      ? IRT.indexes.UniqueBTreeIndexImpl<any, any>
+      : IRT.indexes.ManyBTreeIndexImpl<any, any, any, any>
+  } else {
+    throw new Error(`Unknown index class`)
+  }
 }
