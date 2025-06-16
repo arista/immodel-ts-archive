@@ -28,8 +28,13 @@ type ModelImplClass<
 function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
   model: IM.Model
 ): ModelImplClass<C> {
+  const indexModules = createIndexModules(model)
   const entityImpls = createEntityImplClasses(model)
-  const entitiesImpls = createEntitiesImplClasses(model, entityImpls)
+  const entitiesImpls = createEntitiesImplClasses(
+    model,
+    entityImpls,
+    indexModules
+  )
   const domainImpl = createDomainImpl(
     model,
     model.topLevelDomain,
@@ -113,20 +118,49 @@ function createEntityImpl(
 
     override __addToIndexes() {
       super.__addToIndexes()
-      // FIXME
-      // this.generateAddToIndexes()
+
+      if (entity.declaredIndexes.length > 0) {
+        // FIXME - memoize entities or pass it in to the entity
+        const model = this.__model as IRT.ModelBase<any>
+        const entities = navigate((model as any).entities, entity.fullNameParts)
+        for (const index of entity.declaredIndexes) {
+          const ix = entities[index.name]
+          ix.addEntity(this)
+        }
+      }
     }
 
     override __removeFromIndexes() {
       super.__removeFromIndexes()
-      // FIXME
-      // this.generateRemoveFromIndexes()
+
+      if (entity.declaredIndexes.length > 0) {
+        // FIXME - memoize entities or pass it in to the entity
+        const model = this.__model as IRT.ModelBase<any>
+        const entities = navigate((model as any).entities, entity.fullNameParts)
+        for (const index of entity.declaredIndexes) {
+          const ix = entities[index.name]
+          ix.removeEntity(this)
+        }
+      }
     }
 
     override __removeCascades() {
       super.__removeCascades()
       // FIXME
       // this.generateRemoveCascades()
+    }
+
+    _removeFromPropertyIndexes(property: IM.Property) {
+      // FIXME - implement this
+    }
+
+    _addToPropertyIndexes(property: IM.Property) {
+      // FIXME - implement this
+    }
+
+    _whileUpdatingPropertyIndexes(property: IM.Property, f: () => void) {
+      // FIXME - implement this
+      f()
     }
 
     toJson() {
@@ -138,7 +172,6 @@ function createEntityImpl(
   generateProperties(entity, clazz.prototype)
 
   // FIXME - implement this
-  // this.generatePropertyIndexUpdaters()
   // this.generateRelationships()
 
   // Assign a name that may help with error messages
@@ -146,6 +179,18 @@ function createEntityImpl(
 
   entityImpls.set(entity, clazz)
   return clazz
+}
+
+// Returns true if the property has dependent indexes that need to be
+// updated if the property's value changes
+function hasDependentIndexes(property: IM.Property, entity: IM.Entity) {
+  return (
+    (property.mutable || property.computed) &&
+    ((property.hasDependentIndexes && property.declaringEntity === entity) ||
+      // The property might be declared in a superclass, but this
+      // entity declares new indexes that involve this property
+      property.hasDependentIndexesForEntity(entity))
+  )
 }
 
 function assignConstructorProperty<E extends IRT.EntityBase>(
@@ -292,16 +337,14 @@ function generateComputedPropertySetter(property: IM.Property) {
   const {name} = property
   const valueField = `_${name}`
   const notifyValueSupplierMethod = `_notify${name}ValueSupplier`
-  const removeFromIndexesMethod = `_removeFrom${name}Indexes`
-  const addToIndexesMethod = `_addTo${name}Indexes`
   return function (this: any, value: any) {
     if (!this.__removed && value !== this[valueField]) {
       // Only call removeFrom/addTo...Indexes if there are indexes
       // that actually depend on this property
       if (property.hasDependentIndexes) {
-        this[removeFromIndexesMethod]()
+        this.removeFromPropertyIndexes(property)
         this[valueField] = value
-        this[addToIndexesMethod]()
+        this.addToPropertyIndexes(property)
       } else {
         this[valueField] = value
       }
@@ -373,7 +416,6 @@ function generatePropertyGetter(property: IM.Property) {
 function generatePropertySetter(property: IM.Property) {
   const {name} = property
   const valueField = `_${name}`
-  const whileUpdatingIndexesMethod = `_whileUpdating${name}Indexes`
   const notifyValueSupplierMethod = `_notify${name}ValueSupplier`
   return function (this: any, value: any) {
     this.__checkRemoved()
@@ -382,7 +424,7 @@ function generatePropertySetter(property: IM.Property) {
       if (property.hasDependentIndexes) {
         const model = this.__model as IRT.ModelBase<any>
         model.withTransaction((t) => {
-          this[whileUpdatingIndexesMethod](() => {
+          this._whileUpdatingPropertyIndexes(property, () => {
             this[valueField] = value
           })
         })
@@ -413,12 +455,13 @@ type EntitiesImplClasses = Map<IM.Entity, EntitiesImplClass>
 
 function createEntitiesImplClasses(
   model: IM.Model,
-  entityImpls: EntityImplClasses
+  entityImpls: EntityImplClasses,
+  indexModules: IndexModules
 ): EntitiesImplClasses {
   const {entities} = model
   const ret = new Map<IM.Entity, EntitiesImplClass>()
   for (const entity of entities) {
-    createEntitiesImpl(model, entity, ret, entityImpls)
+    createEntitiesImpl(model, entity, ret, entityImpls, indexModules)
   }
   return ret
 }
@@ -427,7 +470,8 @@ function createEntitiesImpl(
   model: IM.Model,
   entity: IM.Entity,
   entitiesImpls: EntitiesImplClasses,
-  entityImpls: EntityImplClasses
+  entityImpls: EntityImplClasses,
+  indexModules: IndexModules
 ): EntitiesImplClass {
   const {name} = entity
 
@@ -436,7 +480,13 @@ function createEntitiesImpl(
   // Create the class
   const clazz: EntitiesImplClass = class EntitiesImpl {
     constructor(public __model: IRT.ModelBase<any>) {
-      // FIXME - implement this
+      // Create the indexes
+      for (const index of entity.declaredIndexes) {
+        const indexModule = indexModules.get(index)
+        ;(this as any)[index.name] = indexModule?.createIndexImpl(
+          this.__model.indexImplContext
+        )
+      }
     }
 
     add(props: any) {
@@ -531,9 +581,10 @@ type ToIndexKeyFn<E extends IRT.EntityBase = IRT.EntityBase> = (
 type ToSubindexKeysFn<E extends IRT.EntityBase = IRT.EntityBase> = (
   entity: E
 ) => SubindexKeys
-type ToMapKeyFn<E extends IRT.EntityBase = IRT.EntityBase> = (
-  entity: E
-) => MapKey
+type ToMapKeyFn<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  IK extends IndexKey = IndexKey,
+> = (key: IK) => MapKey
 type ShouldIncludeFn<E extends IRT.EntityBase = IRT.EntityBase> = (
   entity: E
 ) => boolean
@@ -562,15 +613,52 @@ type IndexModule<
 > = {
   IndexImplClass: IndexImplClass<E, C, IX>
   IndexImplConfigClass: IndexImplConfigClass<E, C>
-  createIndexImpl: CreateIndexImplFn
-  shouldInclude: ShouldIncludeFn
-  toKey?: ToKeyFn
-  toSubindexKeys?: ToSubindexKeysFn
-  toIndexKey?: ToIndexKeyFn
-  toMapKey?: ToMapKeyFn
+  createIndexImpl: CreateIndexImplFn<E, C, IX>
+  shouldInclude: ShouldIncludeFn<E>
+  toKey?: ToKeyFn<E>
+  toSubindexKeys?: ToSubindexKeysFn<E>
+  toIndexKey?: ToIndexKeyFn<E>
+  toMapKey?: ToMapKeyFn<E>
 }
 
-function createIndexImpl<
+type IndexModules = Map<IM.NamedIndex, IndexModule>
+
+function createIndexModules(model: IM.Model): IndexModules {
+  const ret: IndexModules = new Map()
+  for (const entity of model.entities) {
+    createEntityIndexModules(model, entity, ret)
+  }
+  return ret
+}
+
+function createEntityIndexModules(
+  model: IM.Model,
+  entity: IM.Entity,
+  modules: IndexModules
+) {
+  for (const entityIndex of entity.declaredIndexes) {
+    createNamedIndexModules(model, entity, entityIndex, modules)
+  }
+}
+
+function createNamedIndexModules(
+  model: IM.Model,
+  entity: IM.Entity,
+  namedIndex: IM.NamedIndex,
+  modules: IndexModules
+) {
+  const m = createIndexModule(model, entity, namedIndex)
+  modules.set(namedIndex, m)
+
+  const {index} = namedIndex
+  if (index instanceof IM.KeyedIndex) {
+    for (const subindex of index.subindexes) {
+      createNamedIndexModules(model, entity, subindex, modules)
+    }
+  }
+}
+
+function createIndexModule<
   E extends IRT.EntityBase = IRT.EntityBase,
   C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
   IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
@@ -580,9 +668,14 @@ function createIndexImpl<
   namedIndex: IM.NamedIndex
 ): IndexModule<E, C, IX> {
   const {index} = namedIndex
-  let indexModule!: IndexModule<E, C, IX>
+  let indexModule: IndexModule<E, C, IX> = {} as IndexModule<E, C, IX>
 
-  const indexImpl = createIndexImplClass<E, C, IX>(model, entity, namedIndex)
+  const indexImpl = createIndexImplClass<E, C, IX>(
+    model,
+    entity,
+    namedIndex,
+    indexModule
+  )
   const indexImplConfig = createIndexImplConfigClass<E, C>(
     model,
     entity,
@@ -590,12 +683,12 @@ function createIndexImpl<
     indexModule
   )
 
-  const createIndexImpl: CreateIndexImplFn = (context) => {
+  const createIndexImpl: CreateIndexImplFn<E, C, IX> = (context) => {
     const config = new indexImplConfig(context)
     return new indexImpl(config)
   }
 
-  const shouldIncludeDefault = (entity: any): boolean => {
+  const shouldIncludeDefault = (entity: E): boolean => {
     if (index.filter == null) {
       return true
     } else {
@@ -605,29 +698,26 @@ function createIndexImpl<
     }
   }
 
-  const shouldInclude: ShouldIncludeFn = (entity) => {
-    const entityProps = entity as any
+  const shouldInclude: ShouldIncludeFn<E> = (entity) => {
     if (index instanceof IM.KeyedIndex) {
       for (const p of index.keyProperties) {
         const {property, includeNull} = p
         if (property.requirement == "nullable" && !includeNull) {
-          if (entityProps[property.name] == null) {
+          if (propertyValue(entity, property) == null) {
             return false
           }
         }
       }
-      return shouldIncludeDefault(entityProps)
+      return shouldIncludeDefault(entity)
     } else {
-      return shouldIncludeDefault(entityProps)
+      return shouldIncludeDefault(entity)
     }
   }
 
-  indexModule = {
-    IndexImplClass: indexImpl,
-    IndexImplConfigClass: indexImplConfig,
-    createIndexImpl,
-    shouldInclude,
-  }
+  indexModule.IndexImplClass = indexImpl
+  indexModule.IndexImplConfigClass = indexImplConfig
+  indexModule.createIndexImpl = createIndexImpl
+  indexModule.shouldInclude = shouldInclude
 
   return indexModule
 }
@@ -639,8 +729,10 @@ function createIndexImplClass<
 >(
   model: IM.Model,
   entity: IM.Entity,
-  namedIndex: IM.NamedIndex
+  namedIndex: IM.NamedIndex,
+  indexModule: IndexModule<E, C, IX>
 ): IndexImplClass<E, C, IX> {
+  const {index} = namedIndex
   const baseClass = indexBaseClass(namedIndex.index)
 
   const clazz = class IndexImpl extends baseClass {
@@ -656,17 +748,12 @@ function createIndexImplClass<
     }
   }
 
-  // FIXME - implement this
-  //this.generateShouldIncludeFunction(index)
-
-  // FIXME - implement this
-  // if (index instanceof IM.KeyedIndex) {
-  //   if (index instanceof IM.MapIndex) {
-  //     this.generateMapKey(index)
-  //     this.p()
-  //   }
-  //   this.generateKey(index)
-  // }
+  if (index instanceof IM.KeyedIndex) {
+    if (index instanceof IM.MapIndex) {
+      generateMapKey(index, indexModule)
+    }
+    generateKey(index, indexModule)
+  }
 
   // Assign a name that may help with error messages
   Object.defineProperty(clazz, "name", {value: `${namedIndex.name}Impl`})
@@ -726,6 +813,7 @@ function createIndexImplConfigClass<
       }
     }
     if (index instanceof IM.SortIndex) {
+      // FIXME - implement this
       //     this.generateConfigCompareKeys(index)
     }
     if (!index.unique) {
@@ -750,6 +838,7 @@ function createIndexImplConfigClass<
         }
         return true
       }
+      // FIXME - implement this
       //     this.generateConfigCreateSubindexes(index)
       //     this.generateConfigAddEntityToSubindexes(index)
       //     this.generateConfigRemoveEntityFromSubindexes(index)
@@ -763,4 +852,92 @@ function createIndexImplConfigClass<
   Object.defineProperty(clazz, "name", {value: `${namedIndex.name}ImplConfig`})
 
   return clazz as any as IndexImplConfigClass<E, C>
+}
+
+function generateKey<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+>(index: IM.KeyedIndex, indexModule: IndexModule<E, C, IX>) {
+  if (index.unique) {
+    generateUniqueKey(index, indexModule)
+  } else {
+    generateManyKey(index, indexModule)
+  }
+}
+
+function generateUniqueKey<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+>(index: IM.KeyedIndex, indexModule: IndexModule<E, C, IX>) {
+  generateIndexKey(index, indexModule)
+  indexModule.toKey = function (entity) {
+    return indexModule.toIndexKey!(entity)
+  }
+}
+
+function generateManyKey<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+>(index: IM.KeyedIndex, indexModule: IndexModule<E, C, IX>) {
+  // FIXME - implement this
+}
+
+function generateIndexKey<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+>(index: IM.KeyedIndex, indexModule: IndexModule<E, C, IX>) {
+  const {keyProperties} = index
+  indexModule.toIndexKey = function (entity) {
+    if (keyProperties.length === 1) {
+      const p = keyProperties[0]!
+      return keyPropertyValue(entity, p)
+    } else {
+      const ret: {[name: string]: any} = {}
+      for (const p of keyProperties) {
+        ret[p.property.name] = keyPropertyValue(entity, p)
+      }
+      return ret
+    }
+  }
+}
+
+function generateMapKey<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+>(index: IM.MapIndex, indexModule: IndexModule<E, C, IX>) {
+  const keyProperties = index.keyProperties
+  indexModule.toMapKey = function (key) {
+    if (keyProperties.length === 1) {
+      return key
+    } else {
+      const keyVals = keyProperties.map((p) => key[p.property.name])
+      return JSON.stringify(keyVals)
+    }
+  }
+}
+
+function propertyValue<E extends IRT.EntityBase = IRT.EntityBase>(
+  entity: E,
+  property: IM.Property
+) {
+  const entityProps = entity as {[name: string]: any}
+  return entityProps[property.name]
+}
+
+function keyPropertyValue<E extends IRT.EntityBase = IRT.EntityBase>(
+  entity: E,
+  keyProperty: IM.KeyProperty
+) {
+  const {property, includeNull} = keyProperty
+  const entityProps = entity as any
+  if (property.requirement == "nullable" && !includeNull) {
+    return IRT.assertNonNull(propertyValue(entity, property))
+  } else {
+    return propertyValue(entity, property)
+  }
 }

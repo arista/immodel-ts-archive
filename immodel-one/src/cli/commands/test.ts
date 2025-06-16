@@ -30,11 +30,15 @@ export class Command extends OC.Command {
 
     const schema = buildSchema((b) =>
       b.entities((d) => ({
-        User: d.entity.properties((e) => ({
-          id: e.string.autoShortUuid,
-          name: e.string.mutable,
-          name2: e.string.computed,
-        })),
+        User: d.entity
+          .properties((e) => ({
+            id: e.string.autoShortUuid,
+            name: e.string.mutable,
+            name2: e.string.computed,
+          }))
+          .indexes((i) => ({
+            byName: i.hashMap("name").unique,
+          })),
       }))
     )
     const ast = schemaToAST(schema)
