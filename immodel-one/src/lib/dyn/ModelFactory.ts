@@ -20,16 +20,16 @@ export function createModelFactory<
 //--------------------------------------------------
 // ModelImpl
 
-type ModelImplType<
+type ModelImplClass<
   C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
   M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
 > = new (config: C) => M
 
 function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
   model: IM.Model
-): ModelImplType<C> {
-  const entityImpls = createEntityImpls(model)
-  const entitiesImpls = createEntitiesImpls(model, entityImpls)
+): ModelImplClass<C> {
+  const entityImpls = createEntityImplClasses(model)
+  const entitiesImpls = createEntitiesImplClasses(model, entityImpls)
   const domainImpl = createDomainImpl(
     model,
     model.topLevelDomain,
@@ -62,15 +62,15 @@ function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
 //--------------------------------------------------
 // EntityImpl
 
-type EntityImplType<T extends IRT.EntityBase = IRT.EntityBase> = new (
+type EntityImplClass<T extends IRT.EntityBase = IRT.EntityBase> = new (
   __model: IRT.ModelBase<any>,
   props: any
 ) => T
-type EntityImpls = Map<IM.Entity, EntityImplType>
+type EntityImplClasses = Map<IM.Entity, EntityImplClass>
 
-function createEntityImpls(model: IM.Model): EntityImpls {
+function createEntityImplClasses(model: IM.Model): EntityImplClasses {
   const {entities} = model
-  const ret = new Map<IM.Entity, EntityImplType>()
+  const ret = new Map<IM.Entity, EntityImplClass>()
   for (const entity of entities) {
     createEntityImpl(model, entity, ret)
   }
@@ -80,8 +80,8 @@ function createEntityImpls(model: IM.Model): EntityImpls {
 function createEntityImpl(
   model: IM.Model,
   entity: IM.Entity,
-  entityImpls: EntityImpls
-): EntityImplType {
+  entityImpls: EntityImplClasses
+): EntityImplClass {
   // See if the entity class has already been created.  This can
   // happen if createEntityImpl is called recurisvely when getting the
   // superclass
@@ -98,7 +98,7 @@ function createEntityImpl(
     : IRT.EntityBase
 
   // Create the class
-  const clazz: EntityImplType = class EntityImpl extends extendsClass {
+  const clazz: EntityImplClass = class EntityImpl extends extendsClass {
     constructor(
       public __model: IRT.ModelBase<any>,
       props: any
@@ -408,15 +408,15 @@ function generateNotifyPropertyValueSupplier(property: IM.Property) {
 //--------------------------------------------------
 // EntitiesImpl
 
-type EntitiesImplType<T = any> = new (__model: IRT.ModelBase<any>) => T
-type EntitiesImpls = Map<IM.Entity, EntitiesImplType>
+type EntitiesImplClass<T = any> = new (__model: IRT.ModelBase<any>) => T
+type EntitiesImplClasses = Map<IM.Entity, EntitiesImplClass>
 
-function createEntitiesImpls(
+function createEntitiesImplClasses(
   model: IM.Model,
-  entityImpls: EntityImpls
-): EntitiesImpls {
+  entityImpls: EntityImplClasses
+): EntitiesImplClasses {
   const {entities} = model
-  const ret = new Map<IM.Entity, EntitiesImplType>()
+  const ret = new Map<IM.Entity, EntitiesImplClass>()
   for (const entity of entities) {
     createEntitiesImpl(model, entity, ret, entityImpls)
   }
@@ -426,15 +426,15 @@ function createEntitiesImpls(
 function createEntitiesImpl(
   model: IM.Model,
   entity: IM.Entity,
-  entitiesImpls: EntitiesImpls,
-  entityImpls: EntityImpls
-): EntitiesImplType {
+  entitiesImpls: EntitiesImplClasses,
+  entityImpls: EntityImplClasses
+): EntitiesImplClass {
   const {name} = entity
 
   const entityImpl = entityImpls.get(entity)!
 
   // Create the class
-  const clazz: EntitiesImplType = class EntitiesImpl {
+  const clazz: EntitiesImplClass = class EntitiesImpl {
     constructor(public __model: IRT.ModelBase<any>) {
       // FIXME - implement this
     }
@@ -458,7 +458,7 @@ function createEntitiesImpl(
 //--------------------------------------------------
 // DomainImpl
 
-type DomainImplType<
+type DomainImplClass<
   C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
   M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
   T = any,
@@ -471,8 +471,8 @@ function createDomainImpl<
 >(
   model: IM.Model,
   domain: IM.Domain,
-  entitiesImpls: EntitiesImpls
-): DomainImplType<C, M, T> {
+  entitiesImpls: EntitiesImplClasses
+): DomainImplClass<C, M, T> {
   const {domains, entities} = domain
 
   const clazz = class DomainImpl {
@@ -498,31 +498,180 @@ function createDomainImpl<
     Object.defineProperty(clazz, "name", {value: `ModelEntitiesImpl`})
   }
 
-  return clazz as any as DomainImplType<C, M, T>
+  return clazz as any as DomainImplClass<C, M, T>
 }
 
 //--------------------------------------------------
 // IndexImpl
 
-function createIndexImpl(
+// Keys are normally primitive types, but could in theory be any
+// imported type
+type KeyPropertyType = number | boolean | string | Date | null | any
+
+// Keys can be a single value, or a set of values
+type IndexKey = KeyPropertyType | {[prop: string]: KeyPropertyType}
+
+type SubindexKeys = {[subindex: string]: IndexKey}
+
+type Key =
+  | IndexKey
+  | {
+      indexKey: IndexKey
+      subindexKeys: SubindexKeys
+    }
+
+// Map keys can only be a single value, so a multi-valued key is just
+// collapsed to a string
+type MapKey = KeyPropertyType | string
+
+type ToKeyFn<E extends IRT.EntityBase = IRT.EntityBase> = (entity: E) => Key
+type ToIndexKeyFn<E extends IRT.EntityBase = IRT.EntityBase> = (
+  entity: E
+) => IndexKey
+type ToSubindexKeysFn<E extends IRT.EntityBase = IRT.EntityBase> = (
+  entity: E
+) => SubindexKeys
+type ToMapKeyFn<E extends IRT.EntityBase = IRT.EntityBase> = (
+  entity: E
+) => MapKey
+type ShouldIncludeFn<E extends IRT.EntityBase = IRT.EntityBase> = (
+  entity: E
+) => boolean
+
+type IndexImplClass<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+> = new (config: C) => IX
+
+type IndexImplConfigClass<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+> = new (context: IRT.indexes.IndexImplContext) => C
+
+type CreateIndexImplFn<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+> = (context: IRT.indexes.IndexImplContext) => IX
+
+type IndexModule<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+> = {
+  IndexImplClass: IndexImplClass<E, C, IX>
+  IndexImplConfigClass: IndexImplConfigClass<E, C>
+  createIndexImpl: CreateIndexImplFn
+  shouldInclude: ShouldIncludeFn
+  toKey?: ToKeyFn
+  toSubindexKeys?: ToSubindexKeysFn
+  toIndexKey?: ToIndexKeyFn
+  toMapKey?: ToMapKeyFn
+}
+
+function createIndexImpl<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+>(
   model: IM.Model,
   entity: IM.Entity,
   namedIndex: IM.NamedIndex
-) {
+): IndexModule<E, C, IX> {
+  const {index} = namedIndex
+  let indexModule!: IndexModule<E, C, IX>
+
+  const indexImpl = createIndexImplClass<E, C, IX>(model, entity, namedIndex)
+  const indexImplConfig = createIndexImplConfigClass<E, C>(
+    model,
+    entity,
+    namedIndex,
+    indexModule
+  )
+
+  const createIndexImpl: CreateIndexImplFn = (context) => {
+    const config = new indexImplConfig(context)
+    return new indexImpl(config)
+  }
+
+  const shouldIncludeDefault = (entity: any): boolean => {
+    if (index.filter == null) {
+      return true
+    } else {
+      // FIXME - implement this
+      //this.p(`return ${this.filterExpression(index.filter)}`)
+      throw new Error(`FIXME - implement this`)
+    }
+  }
+
+  const shouldInclude: ShouldIncludeFn = (entity) => {
+    const entityProps = entity as any
+    if (index instanceof IM.KeyedIndex) {
+      for (const p of index.keyProperties) {
+        const {property, includeNull} = p
+        if (property.requirement == "nullable" && !includeNull) {
+          if (entityProps[property.name] == null) {
+            return false
+          }
+        }
+      }
+      return shouldIncludeDefault(entityProps)
+    } else {
+      return shouldIncludeDefault(entityProps)
+    }
+  }
+
+  indexModule = {
+    IndexImplClass: indexImpl,
+    IndexImplConfigClass: indexImplConfig,
+    createIndexImpl,
+    shouldInclude,
+  }
+
+  return indexModule
+}
+
+function createIndexImplClass<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+>(
+  model: IM.Model,
+  entity: IM.Entity,
+  namedIndex: IM.NamedIndex
+): IndexImplClass<E, C, IX> {
   const baseClass = indexBaseClass(namedIndex.index)
 
   const clazz = class IndexImpl extends baseClass {
     constructor(config: any) {
       super(config)
+
+      if (namedIndex.isDefaultSubindex) {
+        // FIXME - implement this
+        //this.generateSiblingSubindexes()
+      }
+      // FIXME - implement this
+      // this.generateConstructor()
     }
-    // FIXME - implement this
   }
+
   // FIXME - implement this
+  //this.generateShouldIncludeFunction(index)
+
+  // FIXME - implement this
+  // if (index instanceof IM.KeyedIndex) {
+  //   if (index instanceof IM.MapIndex) {
+  //     this.generateMapKey(index)
+  //     this.p()
+  //   }
+  //   this.generateKey(index)
+  // }
 
   // Assign a name that may help with error messages
   Object.defineProperty(clazz, "name", {value: `${namedIndex.name}Impl`})
 
-  return clazz
+  return clazz as any as IndexImplClass<E, C, IX>
 }
 
 function indexBaseClass(index: IM.Index) {
@@ -545,4 +694,73 @@ function indexBaseClass(index: IM.Index) {
   } else {
     throw new Error(`Unknown index class`)
   }
+}
+
+function createIndexImplConfigClass<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+>(
+  model: IM.Model,
+  entity: IM.Entity,
+  namedIndex: IM.NamedIndex,
+  indexModule: IndexModule<E, C, IX>
+): IndexImplConfigClass<E, C> {
+  const {index} = namedIndex
+  const clazz = class IndexImplConfig {
+    constructor(public context: IRT.indexes.IndexImplContext) {}
+
+    shouldInclude(entity: E): boolean {
+      return indexModule.shouldInclude(entity)
+    }
+  }
+
+  const clazzProto = clazz.prototype as any
+  if (index instanceof IM.KeyedIndex) {
+    clazzProto.toKey = function (entity: E): Key {
+      return indexModule.toKey!(entity)
+    }
+    if (index instanceof IM.MapIndex) {
+      clazzProto.toMapKey = function (entity: E): MapKey {
+        return indexModule.toMapKey!(entity)
+      }
+    }
+    if (index instanceof IM.SortIndex) {
+      //     this.generateConfigCompareKeys(index)
+    }
+    if (!index.unique) {
+      clazzProto.toIKey = function (key: Key): IndexKey {
+        return key.indexKey
+      }
+      clazzProto.iKeysEqual = function (
+        key1: IndexKey,
+        key2: IndexKey
+      ): boolean {
+        if (index.keyProperties.length === 1) {
+          if (key1 !== key2) {
+            return false
+          }
+        } else {
+          for (const property of index.keyProperties) {
+            const name = property.property.name
+            if (key1[name] !== key2[name]) {
+              return false
+            }
+          }
+        }
+        return true
+      }
+      //     this.generateConfigCreateSubindexes(index)
+      //     this.generateConfigAddEntityToSubindexes(index)
+      //     this.generateConfigRemoveEntityFromSubindexes(index)
+      //     this.generateConfigEntityKeyChangedInSubindexes(index)
+      //     this.generateConfigAreSubindexesEmpty(index)
+      //     this.generateConfigGetSubindexesEntities(index)
+    }
+  }
+
+  // Assign a name that may help with error messages
+  Object.defineProperty(clazz, "name", {value: `${namedIndex.name}ImplConfig`})
+
+  return clazz as any as IndexImplConfigClass<E, C>
 }
