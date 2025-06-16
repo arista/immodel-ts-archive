@@ -37,7 +37,8 @@ export class Command extends OC.Command {
             name2: e.string.computed,
           }))
           .indexes((i) => ({
-            byName: i.hashMap("name").unique,
+            byId: i.hashMap("id"),
+            byName: i.hashMap("name"),
           })),
       }))
     )
@@ -64,9 +65,11 @@ export class Command extends OC.Command {
 
     console.log(`u1.id: ${u1.id}`)
     console.log(`u1.name: ${u1.name}`)
-    console.log(`get Nate = ${model.entities.User.byName.get("Nate").id}`)
+    console.log(`get Nate = ${model.entities.User.byName.tryGet("Nate")}`)
+    console.log(`get George = ${model.entities.User.byName.tryGet("George")}`)
     u1.name = "George"
-    console.log(`get George = ${model.entities.User.byName.get("George").id}`)
+    console.log(`get Nate = ${model.entities.User.byName.tryGet("Nate")}`)
+    console.log(`get George = ${model.entities.User.byName.tryGet("George")}`)
     console.log(`u1.name: ${u1.name}`)
     console.log(`u1.name2: ${u1.name2}`)
     console.log(`u1.name2: ${u1.name2}`)

@@ -764,7 +764,7 @@ function createNamedIndexModules(
   namedIndex: IM.NamedIndex,
   modules: IndexModules
 ) {
-  const m = createIndexModule(model, entity, namedIndex)
+  const m = createIndexModule(model, entity, namedIndex, modules)
   modules.set(namedIndex, m)
 
   const {index} = namedIndex
@@ -782,7 +782,8 @@ function createIndexModule<
 >(
   model: IM.Model,
   entity: IM.Entity,
-  namedIndex: IM.NamedIndex
+  namedIndex: IM.NamedIndex,
+  indexModules: IndexModules
 ): IndexModule<E, C, IX> {
   const {index} = namedIndex
   let indexModule: IndexModule<E, C, IX> = {} as IndexModule<E, C, IX>
@@ -791,13 +792,15 @@ function createIndexModule<
     model,
     entity,
     namedIndex,
-    indexModule
+    indexModule,
+    indexModules
   )
   const indexImplConfig = createIndexImplConfigClass<E, C>(
     model,
     entity,
     namedIndex,
-    indexModule
+    indexModule,
+    indexModules
   )
 
   const createIndexImpl: CreateIndexImplFn<E, C, IX> = (context) => {
@@ -847,7 +850,8 @@ function createIndexImplClass<
   model: IM.Model,
   entity: IM.Entity,
   namedIndex: IM.NamedIndex,
-  indexModule: IndexModule<E, C, IX>
+  indexModule: IndexModule<E, C, IX>,
+  indexModules: IndexModules
 ): IndexImplClass<E, C, IX> {
   const {index} = namedIndex
   const baseClass = indexBaseClass(namedIndex.index)
@@ -857,11 +861,14 @@ function createIndexImplClass<
       super(config)
 
       if (namedIndex.isDefaultSubindex) {
-        // FIXME - implement this
-        //this.generateSiblingSubindexes()
+        // Generate the other subindexes accessed through this default subindex
+        for (const subindex of namedIndex.siblingSubindexes) {
+          const subindexModule = indexModules.get(subindex)!
+          ;(this as any)[subindex.name] = subindexModule.createIndexImpl(
+            config.context
+          )
+        }
       }
-      // FIXME - implement this
-      // this.generateConstructor()
     }
   }
 
@@ -869,7 +876,7 @@ function createIndexImplClass<
     if (index instanceof IM.MapIndex) {
       generateMapKey(index, indexModule)
     }
-    generateKey(index, indexModule)
+    generateKey(index, indexModule, indexModules)
   }
 
   // Assign a name that may help with error messages
@@ -908,7 +915,8 @@ function createIndexImplConfigClass<
   model: IM.Model,
   entity: IM.Entity,
   namedIndex: IM.NamedIndex,
-  indexModule: IndexModule<E, C, IX>
+  indexModule: IndexModule<E, C, IX>,
+  indexModules: IndexModules
 ): IndexImplConfigClass<E, C> {
   const {index} = namedIndex
   const clazz = class IndexImplConfig {
@@ -937,7 +945,8 @@ function createIndexImplConfigClass<
       clazzProto.toIKey = function (key: Key): IndexKey {
         return key.indexKey
       }
-      clazzProto.iKeysEqual = function (
+
+      clazzProto.ikeysEqual = function (
         key1: IndexKey,
         key2: IndexKey
       ): boolean {
@@ -955,13 +964,125 @@ function createIndexImplConfigClass<
         }
         return true
       }
-      // FIXME - implement this
-      //     this.generateConfigCreateSubindexes(index)
-      //     this.generateConfigAddEntityToSubindexes(index)
-      //     this.generateConfigRemoveEntityFromSubindexes(index)
-      //     this.generateConfigEntityKeyChangedInSubindexes(index)
-      //     this.generateConfigAreSubindexesEmpty(index)
-      //     this.generateConfigGetSubindexesEntities(index)
+
+      clazzProto.createSubindexes = function (
+        context: IRT.indexes.IndexImplContext
+      ) {
+        const subindex = index.defaultSubindex
+        const subindexModule = indexModules.get(subindex)!
+        return subindexModule.createIndexImpl(context)
+      }
+
+      clazzProto.addEntityToSubindexes = function (
+        entity: E,
+        key: any,
+        subindexes: any
+      ) {
+        for (const subindex of index.subindexes) {
+          const {name} = subindex
+          if (!subindex.isDefault) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              subindexes[name].addEntityWithKey(entity, key.subindexKeys[name])
+            } else {
+              subindexes[name].addEntity(entity)
+            }
+          }
+        }
+        for (const subindex of index.subindexes) {
+          const {name} = subindex
+          if (subindex.isDefault) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              return subindexes.addEntityWithKey(entity, key.subindexKeys[name])
+            } else {
+              return subindexes.addEntity(entity)
+            }
+          }
+        }
+      }
+
+      clazzProto.removeEntityFromSubindexes = function (
+        entity: E,
+        key: any,
+        subindexes: any
+      ) {
+        for (const subindex of index.subindexes) {
+          const {name} = subindex
+          if (!subindex.isDefault) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              subindexes[name].removeEntityWithKey(
+                entity,
+                key.subindexKeys[name]
+              )
+            } else {
+              subindexes[name].removeEntity(entity)
+            }
+          }
+        }
+        for (const subindex of index.subindexes) {
+          const {name} = subindex
+          if (subindex.isDefault) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              return subindexes.removeEntityWithKey(
+                entity,
+                key.subindexKeys[name]
+              )
+            } else {
+              return subindexes.removeEntity(entity)
+            }
+          }
+        }
+      }
+
+      clazzProto.entityKeyChangedInSubindexes = function (
+        entity: E,
+        oldKey: any,
+        newKey: any,
+        subindexes: any
+      ) {
+        for (const subindex of index.subindexes) {
+          const {name} = subindex
+          if (!subindex.isDefault) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              subindexes[name].entityKeyChanged(
+                entity,
+                oldKey.subindexKeys[name],
+                newKey.subindexKeys[name]
+              )
+            }
+          }
+        }
+        for (const subindex of index.subindexes) {
+          const {name} = subindex
+          if (subindex.isDefault) {
+            if (subindex.index instanceof IM.KeyedIndex) {
+              return subindexes.entityKeyChanged(
+                entity,
+                oldKey.subindexKeys[name],
+                newKey.subindexKeys[name]
+              )
+            }
+          }
+        }
+      }
+
+      clazzProto.areSubindexesEmpty = function (subindexes: any) {
+        for (const subindex of index.subindexes) {
+          if (subindex.isDefault) {
+            if (!subindexes.isEmpty) {
+              return false
+            }
+          } else {
+            if (!subindexes[subindex.name].isEmpty) {
+              return false
+            }
+          }
+        }
+        return true
+      }
+
+      clazzProto.getSubindexesEntities = function (subindexes: any) {
+        return subindexes.entities
+      }
     }
   }
 
@@ -975,11 +1096,15 @@ function generateKey<
   E extends IRT.EntityBase = IRT.EntityBase,
   C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
   IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
->(index: IM.KeyedIndex, indexModule: IndexModule<E, C, IX>) {
+>(
+  index: IM.KeyedIndex,
+  indexModule: IndexModule<E, C, IX>,
+  indexModules: IndexModules
+) {
   if (index.unique) {
     generateUniqueKey(index, indexModule)
   } else {
-    generateManyKey(index, indexModule)
+    generateManyKey(index, indexModule, indexModules)
   }
 }
 
@@ -998,8 +1123,28 @@ function generateManyKey<
   E extends IRT.EntityBase = IRT.EntityBase,
   C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
   IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
->(index: IM.KeyedIndex, indexModule: IndexModule<E, C, IX>) {
-  // FIXME - implement this
+>(
+  index: IM.KeyedIndex,
+  indexModule: IndexModule<E, C, IX>,
+  indexModules: IndexModules
+) {
+  generateIndexKey(index, indexModule)
+  indexModule.toKey = function (entity) {
+    return {
+      indexKey: indexModule.toIndexKey!(entity),
+      subindexKeys: indexModule.toSubindexKeys!(entity),
+    }
+  }
+  indexModule.toSubindexKeys = function (entity) {
+    const ret: {[subindex: string]: any} = {}
+    for (const subindex of index.subindexes) {
+      if (subindex.index instanceof IM.KeyedIndex) {
+        const subindexModule = indexModules.get(subindex)!
+        ret[subindex.name] = subindexModule.toKey!(entity)
+      }
+    }
+    return ret
+  }
 }
 
 function generateIndexKey<
