@@ -64,7 +64,9 @@ export class Command extends OC.Command {
 
     console.log(`u1.id: ${u1.id}`)
     console.log(`u1.name: ${u1.name}`)
+    console.log(`get Nate = ${model.entities.User.byName.get("Nate").id}`)
     u1.name = "George"
+    console.log(`get George = ${model.entities.User.byName.get("George").id}`)
     console.log(`u1.name: ${u1.name}`)
     console.log(`u1.name2: ${u1.name2}`)
     console.log(`u1.name2: ${u1.name2}`)

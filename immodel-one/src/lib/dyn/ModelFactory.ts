@@ -29,7 +29,7 @@ function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
   model: IM.Model
 ): ModelImplClass<C> {
   const indexModules = createIndexModules(model)
-  const entityImpls = createEntityImplClasses(model)
+  const entityImpls = createEntityImplClasses(model, indexModules)
   const entitiesImpls = createEntitiesImplClasses(
     model,
     entityImpls,
@@ -73,11 +73,14 @@ type EntityImplClass<T extends IRT.EntityBase = IRT.EntityBase> = new (
 ) => T
 type EntityImplClasses = Map<IM.Entity, EntityImplClass>
 
-function createEntityImplClasses(model: IM.Model): EntityImplClasses {
+function createEntityImplClasses(
+  model: IM.Model,
+  indexModules: IndexModules
+): EntityImplClasses {
   const {entities} = model
   const ret = new Map<IM.Entity, EntityImplClass>()
   for (const entity of entities) {
-    createEntityImpl(model, entity, ret)
+    createEntityImpl(model, entity, indexModules, ret)
   }
   return ret
 }
@@ -85,6 +88,7 @@ function createEntityImplClasses(model: IM.Model): EntityImplClasses {
 function createEntityImpl(
   model: IM.Model,
   entity: IM.Entity,
+  indexModules: IndexModules,
   entityImpls: EntityImplClasses
 ): EntityImplClass {
   // See if the entity class has already been created.  This can
@@ -99,7 +103,7 @@ function createEntityImpl(
 
   // Get the superclass, if any
   const extendsClass = extendsEntity
-    ? createEntityImpl(model, extendsEntity, entityImpls)
+    ? createEntityImpl(model, extendsEntity, indexModules, entityImpls)
     : IRT.EntityBase
 
   // Create the class
@@ -120,9 +124,7 @@ function createEntityImpl(
       super.__addToIndexes()
 
       if (entity.declaredIndexes.length > 0) {
-        // FIXME - memoize entities or pass it in to the entity
-        const model = this.__model as IRT.ModelBase<any>
-        const entities = navigate((model as any).entities, entity.fullNameParts)
+        const entities = getEntities(this, entity)
         for (const index of entity.declaredIndexes) {
           const ix = entities[index.name]
           ix.addEntity(this)
@@ -134,9 +136,7 @@ function createEntityImpl(
       super.__removeFromIndexes()
 
       if (entity.declaredIndexes.length > 0) {
-        // FIXME - memoize entities or pass it in to the entity
-        const model = this.__model as IRT.ModelBase<any>
-        const entities = navigate((model as any).entities, entity.fullNameParts)
+        const entities = getEntities(this, entity)
         for (const index of entity.declaredIndexes) {
           const ix = entities[index.name]
           ix.removeEntity(this)
@@ -150,26 +150,13 @@ function createEntityImpl(
       // this.generateRemoveCascades()
     }
 
-    _removeFromPropertyIndexes(property: IM.Property) {
-      // FIXME - implement this
-    }
-
-    _addToPropertyIndexes(property: IM.Property) {
-      // FIXME - implement this
-    }
-
-    _whileUpdatingPropertyIndexes(property: IM.Property, f: () => void) {
-      // FIXME - implement this
-      f()
-    }
-
     toJson() {
       // FIXME
       // this.generateToJson()
     }
   }
 
-  generateProperties(entity, clazz.prototype)
+  generateProperties(entity, indexModules, clazz.prototype)
 
   // FIXME - implement this
   // this.generateRelationships()
@@ -179,6 +166,114 @@ function createEntityImpl(
 
   entityImpls.set(entity, clazz)
   return clazz
+}
+
+function removeFromPropertyIndexes(
+  entity: IM.Entity,
+  property: IM.Property,
+  instance: IRT.EntityBase
+) {
+  if (property.declaringEntity !== entity) {
+    removeFromPropertyIndexes(entity.extendsEntity!, property, instance)
+  }
+  // Just do the indexes declared in this entity
+  const indexes = property.indexesAccessibleBy(entity)
+  for (const index of indexes) {
+    const entities = getEntities(instance, index.declaringEntity)
+    const ix = entities[index.name]
+    ix.removeEntity(instance)
+  }
+}
+
+function addToPropertyIndexes(
+  entity: IM.Entity,
+  property: IM.Property,
+  instance: IRT.EntityBase
+) {
+  if (property.declaringEntity !== entity) {
+    addToPropertyIndexes(entity.extendsEntity!, property, instance)
+  }
+  // Just do the indexes declared in this entity
+  const indexes = property.indexesAccessibleBy(entity)
+  for (const index of indexes) {
+    const entities = getEntities(instance, index.declaringEntity)
+    const ix = entities[index.name]
+    ix.addEntity(instance)
+  }
+}
+
+type UpdatingIndex = {
+  index: IM.EntityIndex
+  indexInstance: IRT.indexes.MapIndexImpl<any, any, any>
+  indexModule: IndexModule
+  oldInclude: boolean
+  oldKeyStruct: {key: any} | null
+  newInclude?: boolean
+  newKeyStruct?: {key: any} | null
+}
+
+function whileUpdatingPropertyIndexes(
+  entity: IM.Entity,
+  property: IM.Property,
+  instance: IRT.EntityBase,
+  indexModules: IndexModules,
+  f: () => void
+) {
+  // Just do the indexes declared in this entity
+  const indexes = property.indexesAccessibleBy(entity)
+
+  // Record the relevant old values before making the change
+  const updatingIndexes: Array<UpdatingIndex> = indexes.map((i) => {
+    const index = i
+    const indexModule = indexModules.get(i)!
+    const indexInstance = getEntities(instance, entity)[i.name]
+    const oldInclude = indexModule.shouldInclude(instance)
+    const oldKeyStruct = oldInclude ? {key: indexModule.toKey!(instance)} : null
+    return {index, indexModule, indexInstance, oldInclude, oldKeyStruct}
+  })
+
+  // If the property was define din a superclass, let that entity
+  // handle its indexes
+  if (property.declaringEntity !== entity) {
+    whileUpdatingPropertyIndexes(
+      entity.extendsEntity!,
+      property,
+      instance,
+      indexModules,
+      f
+    )
+  } else {
+    f()
+  }
+
+  // Record the relevant new values after making the change
+  updatingIndexes.forEach((i) => {
+    const {indexModule} = i
+    i.newInclude = indexModule.shouldInclude(instance)
+    i.newKeyStruct = i.newInclude ? {key: indexModule.toKey!(instance)} : null
+  })
+
+  updatingIndexes.forEach((i) => {
+    const {indexInstance, oldKeyStruct, oldInclude, newKeyStruct, newInclude} =
+      i
+    indexInstance.updateEntity(
+      instance,
+      oldKeyStruct,
+      oldInclude,
+      newKeyStruct!,
+      newInclude!
+    )
+  })
+}
+
+// FIXME - should we memoize this instead of always navigating?
+function getEntities<E extends IRT.EntityBase>(
+  entity: E,
+  entityModel: IM.Entity
+): any {
+  const model = entity.__modelBase as IRT.ModelBase<any>
+  const entities = navigate((model as any).entities, entityModel.fullNameParts)
+  return entities
 }
 
 // Returns true if the property has dependent indexes that need to be
@@ -239,12 +334,16 @@ function getConstructorPropertyValue<E extends IRT.EntityBase>(
   }
 }
 
-function generateProperties(entity: IM.Entity, clazzProto: any) {
+function generateProperties(
+  entity: IM.Entity,
+  indexModules: IndexModules,
+  clazzProto: any
+) {
   for (const property of entity.declaredProperties) {
     if (property.computed) {
       generateComputedProperty(entity, property, clazzProto)
     } else if (property.mutable) {
-      generateMutableProperty(property, clazzProto)
+      generateMutableProperty(entity, property, indexModules, clazzProto)
     } else {
       generateImmutableProperty(property, clazzProto)
     }
@@ -264,7 +363,7 @@ function generateComputedProperty(
   clazzProto[`_compute${name}`] = generateComputeProperty(entity, property)
   clazzProto[`_on${name}DependencyChange`] =
     generateOnDependencyChange(property)
-  clazzProto[`_set${name}`] = generateComputedPropertySetter(property)
+  clazzProto[`_set${name}`] = generateComputedPropertySetter(entity, property)
   clazzProto[`_notify${name}ValueSupplier`] =
     generateNotifyPropertyValueSupplier(property)
 }
@@ -333,7 +432,10 @@ function navigate(start: any, nameParts: Array<string>) {
   return ret
 }
 
-function generateComputedPropertySetter(property: IM.Property) {
+function generateComputedPropertySetter(
+  entity: IM.Entity,
+  property: IM.Property
+) {
   const {name} = property
   const valueField = `_${name}`
   const notifyValueSupplierMethod = `_notify${name}ValueSupplier`
@@ -342,9 +444,9 @@ function generateComputedPropertySetter(property: IM.Property) {
       // Only call removeFrom/addTo...Indexes if there are indexes
       // that actually depend on this property
       if (property.hasDependentIndexes) {
-        this.removeFromPropertyIndexes(property)
+        removeFromPropertyIndexes(entity, property, this)
         this[valueField] = value
-        this.addToPropertyIndexes(property)
+        addToPropertyIndexes(entity, property, this)
       } else {
         this[valueField] = value
       }
@@ -373,13 +475,18 @@ function generateOnDependencyChange(property: IM.Property) {
   }
 }
 
-function generateMutableProperty(property: IM.Property, clazzProto: any) {
+function generateMutableProperty(
+  entity: IM.Entity,
+  property: IM.Property,
+  indexModules: IndexModules,
+  clazzProto: any
+) {
   const {name} = property
 
   // add getter/setter
   Object.defineProperty(clazzProto, name, {
     get: generatePropertyGetter(property),
-    set: generatePropertySetter(property),
+    set: generatePropertySetter(entity, property, indexModules),
     enumerable: true,
   })
 
@@ -413,7 +520,11 @@ function generatePropertyGetter(property: IM.Property) {
   }
 }
 
-function generatePropertySetter(property: IM.Property) {
+function generatePropertySetter(
+  entity: IM.Entity,
+  property: IM.Property,
+  indexModules: IndexModules
+) {
   const {name} = property
   const valueField = `_${name}`
   const notifyValueSupplierMethod = `_notify${name}ValueSupplier`
@@ -424,9 +535,15 @@ function generatePropertySetter(property: IM.Property) {
       if (property.hasDependentIndexes) {
         const model = this.__model as IRT.ModelBase<any>
         model.withTransaction((t) => {
-          this._whileUpdatingPropertyIndexes(property, () => {
-            this[valueField] = value
-          })
+          whileUpdatingPropertyIndexes(
+            entity,
+            property,
+            this,
+            indexModules,
+            () => {
+              this[valueField] = value
+            }
+          )
         })
       } else {
         this[valueField] = value
