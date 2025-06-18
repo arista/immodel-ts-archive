@@ -202,6 +202,52 @@ export function indexOfLE<T, K>(
   return null
 }
 
+export type CompareFunc<T = any> = (val1: T, val2: T) => SortKeyOrdering
+export type CompareFuncOrNull<T = any> = (
+  val1: T | null,
+  val2: T | null
+) => SortKeyOrdering
+
+export function toCompareDescending<
+  T = any,
+  F extends CompareFunc<T> = CompareFunc<T>,
+>(f: F): F {
+  return ((val1: T, val2: T) => f(val2, val1)) as any as F
+}
+
+export function toCompareAscending<
+  T = any,
+  F extends CompareFunc<T> = CompareFunc<T>,
+>(f: F): F {
+  return f as any as F
+}
+
+export function toCompareNullFirst<
+  T = any,
+  F extends CompareFunc<T> = CompareFunc<T>,
+>(f: F): CompareFuncOrNull<T> {
+  return (val1: T | null, val2: T | null) => {
+    if (val1 == null || val2 == null) {
+      return compareNullFirst(val1 == null, val2 == null)
+    } else {
+      return f(val1, val2)
+    }
+  }
+}
+
+export function toCompareNullLast<
+  T = any,
+  F extends CompareFunc<T> = CompareFunc<T>,
+>(f: F): CompareFuncOrNull<T> {
+  return (val1: T | null, val2: T | null) => {
+    if (val1 == null || val2 == null) {
+      return compareNullLast(val1 == null, val2 == null)
+    } else {
+      return f(val1, val2)
+    }
+  }
+}
+
 export function compareNullFirst(v1Null: boolean, v2Null: boolean) {
   if (v1Null && !v2Null) {
     return SortKeyOrdering.KEY1_BEFORE_KEY2

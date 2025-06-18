@@ -41,12 +41,18 @@ export class Command extends OC.Command {
             byName: i.hashMap("name"),
           }))
           .relationships((r) => ({
-            jobs: r.hasMany("Job").whose("userId").equals("id"),
+            jobs: r
+              .hasMany("Job")
+              .whose("userId")
+              .equals("id")
+              .subindexes((s) => ({
+                orderJobName: s.sorted((b) => [b("jobName").desc, b("id")]),
+              })),
           })),
         Job: d.entity.properties((e) => ({
           id: e.string.autoShortUuid,
           jobName: e.string,
-          userId: e.string,
+          userId: e.string.mutable,
           title: e.string.auto,
         })),
       }))
@@ -93,10 +99,17 @@ export class Command extends OC.Command {
     const j1 = model.entities.Job.add({jobName: "Plumber", userId: u1.id})
     const j2 = model.entities.Job.add({jobName: "Dishwasher", userId: u1.id})
     const j3 = model.entities.Job.add({jobName: "Programmer", userId: "abc"})
+    const j4 = model.entities.Job.add({jobName: "Programmer", userId: u1.id})
 
     console.log(`u1.jobs:`)
     console.log(`u1.jobs: ${u1.jobs}`)
     for (const j of u1.jobs.entities) {
+      console.log(`  ${j} (${JSON.stringify(j.toJSON())})`)
+    }
+
+    j3.userId = u1.id
+    console.log(`u1.jobs: ${u1.jobs}`)
+    for (const j of u1.jobs.orderJobName.entities) {
       console.log(`  ${j} (${JSON.stringify(j.toJSON())})`)
     }
   }

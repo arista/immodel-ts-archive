@@ -984,8 +984,12 @@ function createIndexImplConfigClass<
       }
     }
     if (index instanceof IM.SortIndex) {
-      // FIXME - implement this
-      //     this.generateConfigCompareKeys(index)
+      clazzProto.compareKeys = function (
+        key1: IndexKey,
+        key2: IndexKey
+      ): IRT.indexes.sorting.SortKeyOrdering {
+        return generateConfigCompareKeys(index, key1, key2)
+      }
     }
     if (!index.unique) {
       clazzProto.toIKey = function (key: Key): IndexKey {
@@ -1247,6 +1251,103 @@ function keyPropertyValue<E extends IRT.EntityBase = IRT.EntityBase>(
     return IRT.assertNonNull(propertyValue(entity, property))
   } else {
     return propertyValue(entity, property)
+  }
+}
+
+function generateConfigCompareKeys(
+  index: IM.SortIndex,
+  key1: IndexKey,
+  key2: IndexKey
+): IRT.indexes.sorting.SortKeyOrdering {
+  const isOnlyProperty = index.properties.length === 1
+  for (const property of index.properties) {
+    const result = generateCompareKeyProperty(
+      property,
+      isOnlyProperty,
+      key1,
+      key2
+    )
+    if (result !== IRT.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2) {
+      return result
+    }
+  }
+  return IRT.indexes.sorting.SortKeyOrdering.KEY1_EQUALS_KEY2
+}
+
+function generateCompareKeyProperty(
+  property: IM.SortIndexProperty,
+  isOnlyProperty: boolean,
+  k1: IndexKey,
+  k2: IndexKey
+): IRT.indexes.sorting.SortKeyOrdering {
+  // FIXME - is there some way to memoize all of this?
+
+  const name = property.property.name
+  const key1 = isOnlyProperty ? k1 : k1[name]
+  const key2 = isOnlyProperty ? k2 : k2[name]
+  const compareFnc = getCompareFnc(property)
+  return compareFnc(key1, key2)
+}
+
+function getCompareFnc(
+  property: IM.SortIndexProperty
+): IRT.indexes.sorting.CompareFunc {
+  const baseFunc = getBaseCompareFnc(property.property.type)
+  const dirFunc = getCompareWithDir(baseFunc, property.sortDirection)
+  const orNullFunc = getCompareWithNull(
+    dirFunc,
+    property.includeNull,
+    property.nullSortOrder
+  )
+  return orNullFunc
+}
+
+function getBaseCompareFnc(type: IM.Type): IRT.indexes.sorting.CompareFunc {
+  if (type instanceof IM.PrimitiveType) {
+    switch (type.typeName) {
+      case "number":
+        return IRT.indexes.sorting.compareNumbers
+      case "boolean":
+        return IRT.indexes.sorting.compareBooleans
+      case "string":
+        return IRT.indexes.sorting.compareStrings
+      case "Date":
+        return IRT.indexes.sorting.compareDates
+      default:
+        const unexpected: never = type.typeName
+        throw new Error(`Unexpected type`)
+    }
+  } else {
+    throw new Error(`type does not support comparison`)
+  }
+}
+
+function getCompareWithDir(
+  f: IRT.indexes.sorting.CompareFunc,
+  dir: IM.SortDirection
+): IRT.indexes.sorting.CompareFunc {
+  switch (dir) {
+    case "ascending":
+      return IRT.indexes.sorting.toCompareAscending(f)
+    case "descending":
+      return IRT.indexes.sorting.toCompareDescending(f)
+  }
+}
+
+function getCompareWithNull(
+  f: IRT.indexes.sorting.CompareFunc,
+  includeNull: boolean,
+  nullSortOrder: IM.NullSortOrder
+): IRT.indexes.sorting.CompareFunc | IRT.indexes.sorting.CompareFuncOrNull {
+  if (includeNull) {
+    switch (nullSortOrder) {
+      case "nullFirst":
+        return IRT.indexes.sorting.toCompareNullFirst(f)
+      case "nullLast":
+        return IRT.indexes.sorting.toCompareNullLast(f)
+    }
+  } else {
+    return f
   }
 }
 
