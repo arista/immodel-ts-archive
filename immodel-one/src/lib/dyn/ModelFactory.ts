@@ -858,9 +858,7 @@ function createIndexModule<
     if (index.filter == null) {
       return true
     } else {
-      // FIXME - implement this
-      //this.p(`return ${this.filterExpression(index.filter)}`)
-      throw new Error(`FIXME - implement this`)
+      return filterExpression(entity, index.filter)
     }
   }
 
@@ -1348,6 +1346,30 @@ function getCompareWithNull(
     }
   } else {
     return f
+  }
+}
+
+function filterExpression(entity: any, filter: IM.IndexFilter): boolean {
+  if (filter instanceof IM.OrIndexFilter) {
+    for(const f of filter.expressions) {
+      if (filterExpression(entity, f)) {
+        return true
+      }
+    }
+    return false
+  } else if (filter instanceof IM.AndIndexFilter) {
+    for(const f of filter.expressions) {
+      if (!filterExpression(entity, f)) {
+        return false
+      }
+    }
+    return true
+  } else if (filter instanceof IM.NotIndexFilter) {
+    return !filterExpression(entity, filter)
+  } else if (filter instanceof IM.PropertyIndexFilter) {
+    return propertyValue(entity, filter.property)
+  } else {
+    throw new Error(`Unexpected IndexFilter type`)
   }
 }
 

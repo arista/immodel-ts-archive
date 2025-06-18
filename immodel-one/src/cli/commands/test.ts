@@ -45,16 +45,22 @@ export class Command extends OC.Command {
               .hasMany("Job")
               .whose("userId")
               .equals("id")
-              .subindexes((s) => ({
-                orderJobName: s.sorted((b) => [b("jobName").desc, b("id")]),
-              })),
+              // .subindexes((s) => ({
+              //   orderJobName: s.sorted((b) => [b("jobName").desc, b("id")]).if("good"),
+            // }))
+            ,
           })),
         Job: d.entity.properties((e) => ({
           id: e.string.autoShortUuid,
           jobName: e.string,
           userId: e.string.mutable,
           title: e.string.auto,
-        })),
+          good: e.boolean,
+          startsWithP: e.boolean.computed,
+        }))
+          .indexes(i=>({
+            orderJobName: i.sorted("jobName").if(f=>f("good").and("startsWithP"))
+          })),
       }))
     )
     const ast = schemaToAST(schema)
@@ -76,12 +82,15 @@ export class Command extends OC.Command {
               return `${props.jobName}#${props.userId}`
             },
           },
+          computed: {
+            startsWithP: (e:any)=>e.jobName.startsWith("P")
+          }
         },
       },
     } as any)
 
     const u1 = model.entities.User.add({name: "Nate"})
-
+    
     console.log(`model`, model)
     console.log(`u1`, u1)
 
@@ -96,10 +105,10 @@ export class Command extends OC.Command {
     console.log(`u1.name2: ${u1.name2}`)
     console.log(`u1.name2: ${u1.name2}`)
 
-    const j1 = model.entities.Job.add({jobName: "Plumber", userId: u1.id})
-    const j2 = model.entities.Job.add({jobName: "Dishwasher", userId: u1.id})
-    const j3 = model.entities.Job.add({jobName: "Programmer", userId: "abc"})
-    const j4 = model.entities.Job.add({jobName: "Programmer", userId: u1.id})
+    const j1 = model.entities.Job.add({jobName: "Plumber", userId: u1.id, good: false})
+    const j2 = model.entities.Job.add({jobName: "Dishwasher", userId: u1.id, good: true})
+    const j3 = model.entities.Job.add({jobName: "Programmer", userId: "abc", good: true})
+    const j4 = model.entities.Job.add({jobName: "Programmer", userId: u1.id, good: true})
 
     console.log(`u1.jobs:`)
     console.log(`u1.jobs: ${u1.jobs}`)
@@ -109,8 +118,13 @@ export class Command extends OC.Command {
 
     j3.userId = u1.id
     console.log(`u1.jobs: ${u1.jobs}`)
-    for (const j of u1.jobs.orderJobName.entities) {
-      console.log(`  ${j} (${JSON.stringify(j.toJSON())})`)
+//    for (const j of u1.jobs.orderJobName.entities) {
+//      console.log(`  ${j} (${JSON.stringify(j.toJSON())})`)
+//    }
+    console.log(``)
+    console.log(`all jobs: ${model.entities.Job.orderJobName}`)
+    for(const j of model.entities.Job.orderJobName.entities) {
+      console.log(`  ${j.jobName}`)
     }
   }
 }

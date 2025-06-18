@@ -231,6 +231,10 @@ export class IndexesBuilder {
     return new IndexBuilder("HashMap", _toIndexProperties(keys), ["unique"])
   }
 
+  map(...keys: Array<IndexKeysSpec>) {
+    return new IndexBuilder("HashMap", _toIndexProperties(keys))
+  }
+
   index(...keys: Array<IndexKeysSpec>) {
     return new IndexBuilder("HashMap", _toIndexProperties(keys))
   }
