@@ -39,7 +39,15 @@ export class Command extends OC.Command {
           .indexes((i) => ({
             byId: i.hashMap("id"),
             byName: i.hashMap("name"),
+          }))
+          .relationships((r) => ({
+            jobs: r.hasMany("Job").whose("userId").equals("id"),
           })),
+        Job: d.entity.properties((e) => ({
+          id: e.string.autoShortUuid,
+          jobName: e.string,
+          userId: e.string,
+        })),
       }))
     )
     const ast = schemaToAST(schema)
@@ -73,5 +81,15 @@ export class Command extends OC.Command {
     console.log(`u1.name: ${u1.name}`)
     console.log(`u1.name2: ${u1.name2}`)
     console.log(`u1.name2: ${u1.name2}`)
+
+    const j1 = model.entities.Job.add({jobName: "Plumber", userId: u1.id})
+    const j2 = model.entities.Job.add({jobName: "Dishwasher", userId: u1.id})
+    const j3 = model.entities.Job.add({jobName: "Programmer", userId: "abc"})
+
+    console.log(`u1.jobs:`)
+    console.log(`u1.jobs: ${u1.jobs}`)
+    for (const j of u1.jobs.entities) {
+      console.log(`  ${j} (${j.jobName})`)
+    }
   }
 }

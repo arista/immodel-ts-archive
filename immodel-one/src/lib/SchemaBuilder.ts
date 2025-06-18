@@ -456,6 +456,18 @@ export class RelationshipsBuilder {
   hasMany(entity: string) {
     return new RelationshipBuilderStart("has-many", _toName(entity))
   }
+  hasOne(entity: string) {
+    return new RelationshipBuilderStart("has-one", _toName(entity))
+  }
+  ownsMany(entity: string) {
+    return new RelationshipBuilderStart("owns-many", _toName(entity))
+  }
+  ownsOne(entity: string) {
+    return new RelationshipBuilderStart("owns-one", _toName(entity))
+  }
+  belongsTo(entity: string) {
+    return new RelationshipBuilderStart("belongs-to", _toName(entity))
+  }
 }
 
 export class RelationshipBuilderStart {

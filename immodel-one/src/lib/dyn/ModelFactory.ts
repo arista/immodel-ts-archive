@@ -157,9 +157,7 @@ function createEntityImpl(
   }
 
   generateProperties(entity, indexModules, clazz.prototype)
-
-  // FIXME - implement this
-  // this.generateRelationships()
+  generateRelationships(entity, clazz.prototype)
 
   // Assign a name that may help with error messages
   Object.defineProperty(clazz, "name", {value: `${name}Impl`})
@@ -1201,5 +1199,143 @@ function keyPropertyValue<E extends IRT.EntityBase = IRT.EntityBase>(
     return IRT.assertNonNull(propertyValue(entity, property))
   } else {
     return propertyValue(entity, property)
+  }
+}
+
+function generateRelationships(entity: IM.Entity, clazzProto: any) {
+  for (const relationship of entity.declaredRelationships) {
+    generateRelationship(relationship, entity, clazzProto)
+  }
+}
+
+function generateRelationship(
+  relationship: IM.Relationship,
+  entity: IM.Entity,
+  clazzProto: any
+) {
+  const {name} = relationship
+  const getter = generateRelationshipGetter(relationship, entity)
+  if (relationship.isSettable) {
+    const setter = generateRelationshipSetter(relationship, entity)
+    Object.defineProperty(clazzProto, name, {
+      get: getter,
+      set: setter,
+      enumerable: true,
+    })
+  } else {
+    Object.defineProperty(clazzProto, name, {
+      get: getter,
+      enumerable: true,
+    })
+  }
+}
+
+function generateRelationshipGetter(
+  relationship: IM.Relationship,
+  entity: IM.Entity
+) {
+  const {name, index} = relationship
+
+  return function (this: any) {
+    const indexAndKey = getRelationshipIndexAndKey(this, relationship)
+    if (indexAndKey == null) {
+      return null
+    }
+    const {ix, key} = indexAndKey
+
+    // Lookup that key in the relationship's index
+    if (relationship.isManyType) {
+      const ret = ix.tryGet(key)
+      if (ret == null) {
+        return ix.createSubindexes()
+      }
+      return ret
+    } else if (!relationship.optional) {
+      const ret = ix.get(key)
+      if (ret == null) {
+        throw new Error(
+          `Assertion failed - relationship value is expected to be non-null`
+        )
+      }
+      return ret
+    } else {
+      return ix.tryGet(key)
+    }
+  }
+}
+
+type IndexAndKey = {
+  ix: any
+  key: any
+}
+
+function getRelationshipIndexAndKey(
+  entity: any,
+  relationship: IM.Relationship
+): IndexAndKey | null {
+  const {name, index} = relationship
+  const {declaringEntity} = index
+  const keyProps = relationship.relationshipKey
+  const nullableKeyProps = keyProps.filter(
+    (p) => p.ourProperty.requirement === "nullable"
+  )
+
+  // If any of the keyProps are optional on the entity, then we need
+  // to check them for null
+  for (const p of nullableKeyProps) {
+    const keyVal = entity[p.ourProperty.name]
+    if (keyVal == null) {
+      return null
+    }
+  }
+
+  // Get the relationship's index
+  const entities = getEntities(entity, declaringEntity)
+  const ix = entities[index.name]
+
+  // Get the key into that index, based on our own values
+  let key!: any
+  if (keyProps.length === 1) {
+    const keyProp = keyProps[0]!
+    key = entity[keyProp.ourProperty.name]
+  } else {
+    key = {}
+    for (const keyProp of keyProps) {
+      key[keyProp.otherProperty.name] = entity[keyProp.ourProperty.name]
+    }
+  }
+
+  return {ix, key}
+}
+
+function generateRelationshipSetter(
+  relationship: IM.Relationship,
+  entity: IM.Entity
+) {
+  return function (this: any, entity: any) {
+    // If this is an owned relationship, remove the existing value
+    if (relationship.isOwning) {
+      const indexAndKey = getRelationshipIndexAndKey(this, relationship)
+      if (indexAndKey == null) {
+        return
+      }
+      const {ix, key} = indexAndKey
+      const existing = ix.tryGet(key)
+      if (existing != null && existing !== entity) {
+        existing.remove()
+      }
+    }
+
+    const keyProps = relationship.relationshipKey
+    for (const keyProp of keyProps) {
+      if (relationship.isHas) {
+        entity[keyProp.otherProperty.name] = this[keyProp.ourProperty.name]
+      } else {
+        if (relationship.optional) {
+          this[keyProp.ourProperty.name] =
+            entity == null ? null : entity[keyProp.otherProperty.name]
+        }
+      }
+    }
   }
 }
