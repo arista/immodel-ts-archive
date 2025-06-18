@@ -47,6 +47,7 @@ export class Command extends OC.Command {
           id: e.string.autoShortUuid,
           jobName: e.string,
           userId: e.string,
+          title: e.string.auto,
         })),
       }))
     )
@@ -60,6 +61,13 @@ export class Command extends OC.Command {
             name2: (e: any) => {
               console.log(`running computed`)
               return `${e.name}${e.name}`
+            },
+          },
+        },
+        Job: {
+          auto: {
+            title: (props: any, model: any) => {
+              return `${props.jobName}#${props.userId}`
             },
           },
         },

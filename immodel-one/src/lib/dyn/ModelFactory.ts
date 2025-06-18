@@ -305,8 +305,14 @@ function getEntities<E extends IRT.EntityBase>(
   entityModel: IM.Entity
 ): any {
   const model = entity.__modelBase as IRT.ModelBase<any>
-  const entities = navigate((model as any).entities, entityModel.fullNameParts)
-  return entities
+  return getModelEntities(model, entityModel)
+}
+
+function getModelEntities<
+  E extends IRT.EntityBase,
+  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+>(model: M, entityModel: IM.Entity): any {
+  return navigate((model as any).entities, entityModel.fullNameParts)
 }
 
 // Returns true if the property has dependent indexes that need to be
@@ -352,9 +358,16 @@ function getConstructorPropertyValue<E extends IRT.EntityBase>(
     return props[property.name]
   } else {
     switch (property.auto) {
-      // FIXME - implement this
-      //      case "auto":
-      //        return `__model.config.entities.${this.entity.fullName}.auto.${property.name}(props, this)`
+      case "auto": {
+        // FIXME - is there a better way to get to the config than
+        // using navigate?
+        const entityConfig = navigate(
+          __model.config.entities,
+          property.declaringEntity.fullNameParts
+        )
+        const autoFunc = entityConfig.auto[property.name]
+        return autoFunc(props, __model)
+      }
       case "auto-increment":
         return __model.generateAutoIncrement()
       case "auto-uuid":
