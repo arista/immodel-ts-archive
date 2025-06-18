@@ -41,10 +41,15 @@ export class Command extends OC.Command {
             byName: i.hashMap("name"),
           }))
           .relationships((r) => ({
-            jobs: r.hasMany("Job").whose("userId").equals("id"),
-            // .subindexes((s) => ({
-            //   orderJobName: s.sorted((b) => [b("jobName").desc, b("id")]).if("good"),
-            // }))
+            jobs: r
+              .hasMany("Job")
+              .whose("userId")
+              .equals("id")
+              .subindexes((s) => ({
+                orderJobName: s
+                  .sorted((b) => [b("jobName").desc, b("id")])
+                  .if("good"),
+              })),
           })),
         Job: d.entity
           .properties((e) => ({
@@ -132,10 +137,10 @@ export class Command extends OC.Command {
     }
 
     j3.userId = u1.id
-    console.log(`u1.jobs: ${u1.jobs}`)
-    //    for (const j of u1.jobs.orderJobName.entities) {
-    //      console.log(`  ${j} (${JSON.stringify(j.toJSON())})`)
-    //    }
+    console.log(`u1.jobs.orderJobName`)
+    for (const j of u1.jobs.orderJobName.entities) {
+      console.log(`  ${j} (${JSON.stringify(j.toJSON())})`)
+    }
     console.log(``)
     console.log(`all jobs: ${model.entities.Job.orderJobName}`)
     for (const j of model.entities.Job.orderJobName.entities) {
