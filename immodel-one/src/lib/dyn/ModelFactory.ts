@@ -490,9 +490,15 @@ function generateComputedPropertySetter(
       // Only call removeFrom/addTo...Indexes if there are indexes
       // that actually depend on this property
       if (property.hasDependentIndexes) {
-        removeFromPropertyIndexes(entity, property, this)
-        this[valueField] = value
-        addToPropertyIndexes(entity, property, this)
+        this.__model.withTransaction((t: any) => {
+          if (this.__addedToIndexes) {
+            removeFromPropertyIndexes(entity, property, this)
+            this[valueField] = value
+            addToPropertyIndexes(entity, property, this)
+          } else {
+            this[valueField] = value
+          }
+        })
       } else {
         this[valueField] = value
       }
@@ -1351,14 +1357,14 @@ function getCompareWithNull(
 
 function filterExpression(entity: any, filter: IM.IndexFilter): boolean {
   if (filter instanceof IM.OrIndexFilter) {
-    for(const f of filter.expressions) {
+    for (const f of filter.expressions) {
       if (filterExpression(entity, f)) {
         return true
       }
     }
     return false
   } else if (filter instanceof IM.AndIndexFilter) {
-    for(const f of filter.expressions) {
+    for (const f of filter.expressions) {
       if (!filterExpression(entity, f)) {
         return false
       }
