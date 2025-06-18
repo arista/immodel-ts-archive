@@ -146,8 +146,25 @@ function createEntityImpl(
 
     override __removeCascades() {
       super.__removeCascades()
-      // FIXME
-      // this.generateRemoveCascades()
+
+      for (const r of entity.declaredRelationships) {
+        switch (r.relationshipType) {
+          case "owns-many": {
+            const items = (this as any)[r.name].entitiesArray
+            for (const item of items) {
+              item.remove()
+            }
+            break
+          }
+          case "owns-one": {
+            const item = (this as any)[r.name]
+            if (item != null) {
+              item.remove()
+            }
+            break
+          }
+        }
+      }
     }
 
     toJson() {
