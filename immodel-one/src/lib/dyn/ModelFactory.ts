@@ -41,6 +41,14 @@ function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
     entitiesImpls
   )
 
+  const entityFromJsonFns: {
+    [fullName: string]: (m: IRT.ModelBase<C>, json: any) => any
+  } = {}
+  for (const entity of model.entities) {
+    entityFromJsonFns[entity.fullName] = (m, json) =>
+      (m as any).entities[entity.fullName].add(json)
+  }
+
   const clazz = class ModelImpl extends IRT.ModelBase<C> {
     entities: any
 
@@ -50,11 +58,15 @@ function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
     }
 
     entityFromJson(json: any): any {
-      //      for (const entity of model.entities) {
-      //        this.p(`case "${entity.fullName}":`)
-      //        this.p(`  return this.entities.${entity.fullName}.add(json)`)
-      //      }
-      // FIXME - implement this
+      const jsonType = json["@type"]
+      if (jsonType == null) {
+        throw new Error(`json @type field must not be null`)
+      }
+      const fn = entityFromJsonFns[jsonType]
+      if (fn == null) {
+        throw new Error(`json specifies unknown @type "${jsonType}`)
+      }
+      return fn(this, json)
     }
   }
 

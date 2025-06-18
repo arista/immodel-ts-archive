@@ -39,6 +39,10 @@ export class ModelImplSourceFile extends SourceFile {
           `entityFromJson(json: ${entityJsonName}): ${entityName} {`,
           `}`,
           () => {
+            // FIXME - consider changing to a lookup table instead of
+            // a switch statement
+            // FIXME - handle missing @type
+            // FIXME - handle bad @type
             this.p(`switch(json["@type"]) {`)
             for (const entity of this.model.entities) {
               this.p(`case "${entity.fullName}":`)
