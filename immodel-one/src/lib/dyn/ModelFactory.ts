@@ -167,9 +167,15 @@ function createEntityImpl(
       }
     }
 
-    toJson() {
-      // FIXME
-      // this.generateToJson()
+    toJSON() {
+      const ret: any = {}
+      ret["@type"] = entity.fullName
+      for (const property of entity.properties) {
+        if (!property.computed) {
+          ret[property.name] = (this as any)[property.name]
+        }
+      }
+      return ret
     }
   }
 

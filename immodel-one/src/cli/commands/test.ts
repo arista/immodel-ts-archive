@@ -89,7 +89,7 @@ export class Command extends OC.Command {
     console.log(`u1.jobs:`)
     console.log(`u1.jobs: ${u1.jobs}`)
     for (const j of u1.jobs.entities) {
-      console.log(`  ${j} (${j.jobName})`)
+      console.log(`  ${j} (${JSON.stringify(j.toJSON())})`)
     }
   }
 }
