@@ -15,7 +15,7 @@ export class ListSetIndexImpl<E> extends SetIndexImpl<
     super(config)
   }
 
-  addEntity(entity: E): number {
+  addEntity(entity: E): void {
     if (this.shouldInclude(entity)) {
       const ix = this.entries.indexOf(entity)
       // If there is no entry with that key, add a new one
@@ -23,30 +23,24 @@ export class ListSetIndexImpl<E> extends SetIndexImpl<
         this.entries.push(entity)
         this.adjustCount(1)
         this.notifyEntriesDependents()
-        return 1
       }
       // If there is already an entry for that entity, that is unexpected
       else {
         throw new Error(`Assertion failed: entity has already been added`)
       }
-    } else {
-      return 0
     }
   }
 
-  removeEntity(entity: E): number {
+  removeEntity(entity: E): void {
     if (this.shouldInclude(entity)) {
       const ix = this.entries.indexOf(entity)
       if (ix >= 0) {
         this.entries.splice(ix, 1)
         this.adjustCount(-1)
         this.notifyEntriesDependents()
-        return -1
       } else {
         throw new Error(`Assertion failed: entity has not been added`)
       }
-    } else {
-      return 0
     }
   }
 

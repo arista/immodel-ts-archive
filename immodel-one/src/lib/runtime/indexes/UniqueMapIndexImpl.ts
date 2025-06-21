@@ -17,7 +17,7 @@ export abstract class UniqueMapIndexImpl<
     super(config)
   }
 
-  addEntityWithKey(entity: E, key: K): number {
+  _addEntityWithKey(entity: E, key: K): number {
     const entry = this.getEntry(key)
     // If there is no entry with that key, add a new one
     if (entry == null) {
@@ -48,7 +48,7 @@ export abstract class UniqueMapIndexImpl<
     }
   }
 
-  removeEntityWithKey(entity: E, key: K): number {
+  _removeEntityWithKey(entity: E, key: K): number {
     const entry = this.getEntry(key)
     if (entry != null && entry.entity === entity) {
       this.removeEntry(key)
@@ -60,8 +60,8 @@ export abstract class UniqueMapIndexImpl<
   }
 
   entityKeyChanged(entity: E, oldKey: K, newKey: K): number {
-    const removeResult = this.removeEntityWithKey(entity, oldKey)
-    const addResult = this.addEntityWithKey(entity, newKey)
+    const removeResult = this._removeEntityWithKey(entity, oldKey)
+    const addResult = this._addEntityWithKey(entity, newKey)
     return removeResult + addResult
   }
 

@@ -80,7 +80,7 @@ export abstract class ManyMapIndexImpl<
     return this.config.getSubindexesEntities(subindexes)
   }
 
-  addEntityWithKey(entity: E, key: K): number {
+  _addEntityWithKey(entity: E, key: K): number {
     const ikey = this.toIKey(key)
     const entry = this.getEntry(ikey)
     // If there is no entry with that key, add a new one
@@ -106,7 +106,7 @@ export abstract class ManyMapIndexImpl<
     }
   }
 
-  removeEntityWithKey(entity: E, key: K): number {
+  _removeEntityWithKey(entity: E, key: K): number {
     const ikey = this.toIKey(key)
     const entry = this.getEntry(ikey)
     if (entry == null) {
@@ -131,8 +131,8 @@ export abstract class ManyMapIndexImpl<
 
     // See if the entity will be moving to a new Entry
     if (!this.ikeysEqual(oldIkey, newIkey)) {
-      const removeResult = this.removeEntityWithKey(entity, oldKey)
-      const addResult = this.addEntityWithKey(entity, newKey)
+      const removeResult = this._removeEntityWithKey(entity, oldKey)
+      const addResult = this._addEntityWithKey(entity, newKey)
       return removeResult + addResult
     }
 

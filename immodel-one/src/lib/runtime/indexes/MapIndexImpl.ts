@@ -23,7 +23,7 @@ export abstract class MapIndexImpl<
   addEntity(entity: E) {
     if (this.shouldInclude(entity)) {
       const key = this.toKey(entity)
-      const countChange = this.addEntityWithKey(entity, key)
+      const countChange = this._addEntityWithKey(entity, key)
       this.adjustCount(countChange)
     }
   }
@@ -31,7 +31,21 @@ export abstract class MapIndexImpl<
   removeEntity(entity: E) {
     if (this.shouldInclude(entity)) {
       const key = this.toKey(entity)
-      const countChange = this.removeEntityWithKey(entity, key)
+      const countChange = this._removeEntityWithKey(entity, key)
+      this.adjustCount(countChange)
+    }
+  }
+
+  addEntityWithKey(entity: E, key: K) {
+    if (this.shouldInclude(entity)) {
+      const countChange = this._addEntityWithKey(entity, key)
+      this.adjustCount(countChange)
+    }
+  }
+
+  removeEntityWithKey(entity: E, key: K) {
+    if (this.shouldInclude(entity)) {
+      const countChange = this._removeEntityWithKey(entity, key)
       this.adjustCount(countChange)
     }
   }
@@ -48,11 +62,11 @@ export abstract class MapIndexImpl<
   ) {
     if (oldShouldInclude && !newShouldInclude) {
       const oldKey = notNull(oldKeyStruct).key
-      const countChange = this.removeEntityWithKey(entity, oldKey)
+      const countChange = this._removeEntityWithKey(entity, oldKey)
       this.adjustCount(countChange)
     } else if (!oldShouldInclude && newShouldInclude) {
       const newKey = notNull(newKeyStruct).key
-      const countChange = this.addEntityWithKey(entity, newKey)
+      const countChange = this._addEntityWithKey(entity, newKey)
       this.adjustCount(countChange)
     } else if (!oldShouldInclude && !newShouldInclude) {
       // no need to do anything
@@ -64,8 +78,8 @@ export abstract class MapIndexImpl<
     }
   }
 
-  abstract addEntityWithKey(entity: E, key: K): number
-  abstract removeEntityWithKey(entity: E, key: K): number
+  abstract _addEntityWithKey(entity: E, key: K): number
+  abstract _removeEntityWithKey(entity: E, key: K): number
   abstract entityKeyChanged(entity: E, oldKey: K, newKey: K): number
 }
 

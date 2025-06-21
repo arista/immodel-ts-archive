@@ -10,7 +10,12 @@ import type {Integer} from "./Integer"
 export interface ManySortedListIndexImplConfig<E, K, IK, S>
   extends ManySortedIndexImplConfig<E, K, IK, S> {}
 
-export class ManySortedListIndexImpl<E, K, IK, S> extends ManySortedIndexImpl<
+export abstract class ManySortedListIndexImpl<
+  E,
+  K,
+  IK,
+  S,
+> extends ManySortedIndexImpl<
   E,
   K,
   IK,

@@ -49,6 +49,10 @@ export abstract class IndexImpl<E, C extends IndexImplConfig<E>> {
 
   abstract getEntitiesGenerator(): IterableIterator<E>
 
+  abstract addEntity(entity: E): void
+
+  abstract removeEntity(entity: E): void
+
   //--------------------------------------------------
   // Dependents to be notified if the count changes
 
