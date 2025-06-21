@@ -59,11 +59,11 @@ export class DomainBuilder implements S.Domain {
 }
 
 export class DomainItemBuilder {
-  get domain() {
+  domain() {
     return new DomainBuilder()
   }
 
-  get entity() {
+  entity() {
     return new EntityBuilder()
   }
 }
@@ -107,28 +107,28 @@ export class EntityBuilder implements S.Entity {
 }
 
 export class PropertiesBuilder {
-  get string() {
+  string() {
     return new PropertyBuilder({
       _kind: "PrimitiveType",
       _typeName: "string",
     })
   }
 
-  get number() {
+  number() {
     return new PropertyBuilder({
       _kind: "PrimitiveType",
       _typeName: "number",
     })
   }
 
-  get boolean() {
+  boolean() {
     return new PropertyBuilder({
       _kind: "PrimitiveType",
       _typeName: "boolean",
     })
   }
 
-  get date() {
+  date() {
     return new PropertyBuilder({
       _kind: "PrimitiveType",
       _typeName: "Date",
@@ -155,58 +155,58 @@ export class PropertyBuilder implements S.EntityProperty {
     return [...this._options, option]
   }
 
-  get orNull() {
+  orNull() {
     return new PropertyBuilder(this._propertyType, this._addOption("nullable"))
   }
 
-  get assertNotNull() {
+  assertNotNull() {
     return new PropertyBuilder(
       this._propertyType,
       this._addOption("nonNullAssertion")
     )
   }
 
-  get mutable() {
+  mutable() {
     return new PropertyBuilder(this._propertyType, this._addOption("mutable"))
   }
 
-  get computed() {
+  computed() {
     return new PropertyBuilder(this._propertyType, this._addOption("computed"))
   }
 
-  get auto() {
+  auto() {
     return new PropertyBuilder(this._propertyType, this._addOption("auto"))
   }
 
-  get autoIncrement() {
+  autoIncrement() {
     return new PropertyBuilder(
       this._propertyType,
       this._addOption("auto-increment")
     )
   }
 
-  get autoUuid() {
+  autoUuid() {
     return new PropertyBuilder(this._propertyType, this._addOption("auto-uuid"))
   }
 
-  get autoShortUuid() {
+  autoShortUuid() {
     return new PropertyBuilder(
       this._propertyType,
       this._addOption("auto-shortuuid")
     )
   }
 
-  get autoDate() {
+  autoDate() {
     return new PropertyBuilder(this._propertyType, this._addOption("auto-date"))
   }
 }
 
 export class IndexesBuilder {
-  get hashSet() {
+  hashSet() {
     return new IndexBuilder("HashSet")
   }
 
-  get listSet() {
+  listSet() {
     return new IndexBuilder("ListSet")
   }
 
@@ -222,7 +222,7 @@ export class IndexesBuilder {
     return new IndexBuilder("BTree", _toIndexProperties(keys))
   }
 
-  get set() {
+  set() {
     return new IndexBuilder("HashSet")
   }
 
@@ -274,27 +274,27 @@ export class IndexPropertyBuilder implements S.IndexProperty {
     return [...this._options, option]
   }
 
-  get includeNull() {
+  includeNull() {
     return new IndexPropertyBuilder(this._name, this._addOption("include-null"))
   }
 
-  get excludeNull() {
+  excludeNull() {
     return new IndexPropertyBuilder(this._name, this._addOption("exclude-null"))
   }
 
-  get nullFirst() {
+  nullFirst() {
     return new IndexPropertyBuilder(this._name, this._addOption("null-first"))
   }
 
-  get nullLast() {
+  nullLast() {
     return new IndexPropertyBuilder(this._name, this._addOption("null-last"))
   }
 
-  get asc() {
+  asc() {
     return new IndexPropertyBuilder(this._name, this._addOption("asc"))
   }
 
-  get desc() {
+  desc() {
     return new IndexPropertyBuilder(this._name, this._addOption("desc"))
   }
 }
@@ -314,7 +314,7 @@ export class IndexBuilder implements S.EntityIndex {
     return [...this._indexTypeOptions, option]
   }
 
-  get unique() {
+  unique() {
     return new IndexBuilder(
       this._indexType,
       this._properties,
@@ -515,7 +515,7 @@ export class RelationshipBuilder implements S.EntityRelationship {
     public _subindexes: S.Subindexes = {}
   ) {}
 
-  get optional(): RelationshipBuilder {
+  optional(): RelationshipBuilder {
     return new RelationshipBuilder(
       this._relationshipType,
       this._conditions,
@@ -698,18 +698,19 @@ function _toRelationshipKey(key: RelationshipKey): S.RelationshipKey {
 
 const s2 = buildSchema((b) =>
   b.entities((e) => ({
-    User: e.entity
+    User: e
+      .entity()
       .properties((p) => ({
-        name: p.string,
-        age: p.number.orNull,
+        name: p.string(),
+        age: p.number().orNull(),
       }))
       .relationships((r) => ({
         users: r.hasMany("User").whose("id").equals("user_id"),
       }))
       .indexes((i) => ({
-        all: i.hashSet,
+        all: i.hashSet(),
         byName: i
-          .hashMap("name", (p) => [p("age").asc, p("birthday").nullFirst])
+          .hashMap("name", (p) => [p("age").asc(), p("birthday").nullFirst()])
           .subindexes((i) => ({
             byAge: i.hashMap((p) => p.asc("age"), "date"),
           }))

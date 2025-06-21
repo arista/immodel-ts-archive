@@ -30,11 +30,12 @@ export class Command extends OC.Command {
 
     const schema = buildSchema((b) =>
       b.entities((d) => ({
-        User: d.entity
+        User: d
+          .entity()
           .properties((e) => ({
-            id: e.string.autoShortUuid,
-            name: e.string.mutable,
-            name2: e.string.computed,
+            id: e.string().autoShortUuid(),
+            name: e.string().mutable(),
+            name2: e.string().computed(),
           }))
           .indexes((i) => ({
             byId: i.hashMap("id"),
@@ -47,18 +48,19 @@ export class Command extends OC.Command {
               .equals("id")
               .subindexes((s) => ({
                 orderJobName: s
-                  .sorted((b) => [b("jobName").desc, b("id")])
+                  .sorted((b) => [b("jobName").desc(), b("id")])
                   .if("good"),
               })),
           })),
-        Job: d.entity
+        Job: d
+          .entity()
           .properties((e) => ({
-            id: e.string.autoShortUuid,
-            jobName: e.string,
-            userId: e.string.mutable,
-            title: e.string.auto,
-            good: e.boolean,
-            startsWithP: e.boolean.computed,
+            id: e.string().autoShortUuid(),
+            jobName: e.string(),
+            userId: e.string().mutable(),
+            title: e.string().auto(),
+            good: e.boolean(),
+            startsWithP: e.boolean().computed(),
           }))
           .indexes((i) => ({
             orderJobName: i
