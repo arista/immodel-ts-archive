@@ -6,6 +6,68 @@ export function buildSchema(fn: (b: SchemaBuilder) => S.Schema): S.Schema {
 }
 
 export class SchemaBuilder implements S.Schema {
+  domain = new DomainItemBuilder()
+  prop = new PropertiesBuilder()
+  index = new IndexesBuilder()
+  rel = new RelationshipsBuilder()
+  key: IndexPropertiesBuilder = Object.assign(
+    (name: string) => {
+      return new IndexPropertyBuilder(name)
+    },
+    {
+      asc: (name: string) => {
+        return new IndexPropertyBuilder(name, ["asc"])
+      },
+      desc: (name: string) => {
+        return new IndexPropertyBuilder(name, ["desc"])
+      },
+    }
+  )
+  filter: FilterExpBuilder = Object.assign(
+    (name: string) => {
+      return new PropertyFilterExpBuilder(name)
+    },
+    {
+      and: (...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder => {
+        const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
+        return new AndFilterExpBuilder(exps)
+      },
+      or: (...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder => {
+        const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
+        return new OrFilterExpBuilder(exps)
+      },
+      not: (expSpec: FilterExpSpec): NotFilterExpBuilder => {
+        const exp = _toFilterExp(expSpec)
+        return new NotFilterExpBuilder(exp)
+      },
+    }
+  )
+
+  get builder() {
+    return this
+  }
+  get b() {
+    return this.builder
+  }
+  get d() {
+    return this.domain
+  }
+  get p() {
+    return this.prop
+  }
+  get i() {
+    return this.index
+  }
+  get r() {
+    return this.rel
+  }
+  get k() {
+    return this.key
+  }
+  get f() {
+    return this.filter
+  }
+
   constructor(
     public _imports: Array<S.ImportDeclaration> = [],
     public _domain: S.Domain = {
@@ -28,14 +90,8 @@ export class SchemaBuilder implements S.Schema {
     }
   }
 
-  domain(fn: (b: DomainBuilder) => S.Domain): SchemaBuilder {
-    const b = new DomainBuilder()
-    const newDomain = fn(b)
-    return new SchemaBuilder(this._imports, newDomain)
-  }
-
-  entities(fn: (b: DomainItemBuilder) => S.DomainItems): SchemaBuilder {
-    const newDomain = new DomainBuilder().entities(fn)
+  entities(newItems: S.DomainItems): SchemaBuilder {
+    const newDomain = new DomainBuilder().entities(newItems)
     return new SchemaBuilder(this._imports, newDomain)
   }
 }
@@ -51,9 +107,7 @@ export class DomainBuilder implements S.Domain {
 
   constructor(public _items: S.DomainItems = {}) {}
 
-  entities(fn: (b: DomainItemBuilder) => S.DomainItems): DomainBuilder {
-    const b = new DomainItemBuilder()
-    const newItems = fn(b)
+  entities(newItems: S.DomainItems): DomainBuilder {
     return new DomainBuilder({...this._items, ...newItems})
   }
 }
@@ -76,9 +130,7 @@ export class EntityBuilder implements S.Entity {
     public _classItems: S.EntityClassItems = {}
   ) {}
 
-  properties(fn: (b: PropertiesBuilder) => S.EntityInstanceItems) {
-    const b = new PropertiesBuilder()
-    const newItems = fn(b)
+  properties(newItems: S.EntityInstanceItems) {
     return new EntityBuilder(
       this._entityExtends,
       {...this._instanceItems, ...newItems},
@@ -86,9 +138,7 @@ export class EntityBuilder implements S.Entity {
     )
   }
 
-  relationships(fn: (b: RelationshipsBuilder) => S.EntityInstanceItems) {
-    const b = new RelationshipsBuilder()
-    const newItems = fn(b)
+  relationships(newItems: S.EntityInstanceItems) {
     return new EntityBuilder(
       this._entityExtends,
       {...this._instanceItems, ...newItems},
@@ -96,9 +146,7 @@ export class EntityBuilder implements S.Entity {
     )
   }
 
-  indexes(fn: (b: IndexesBuilder) => S.EntityClassItems) {
-    const b = new IndexesBuilder()
-    const newItems = fn(b)
+  indexes(newItems: S.EntityClassItems) {
     return new EntityBuilder(this._entityExtends, this._instanceItems, {
       ...this._classItems,
       ...newItems,
@@ -248,11 +296,10 @@ export class IndexesBuilder {
   }
 }
 
-export type IndexKeysSpec = string | IndexKeySpecFunc
-
-export type IndexKeySpecFunc = (
-  b: IndexPropertiesBuilder
-) => S.IndexProperty | Array<S.IndexProperty>
+export type IndexKeysSpec =
+  | string
+  | S.IndexProperty
+  | Array<string | S.IndexProperty>
 
 export type IndexPropertiesBuilder = IndexPropertiesBuilderFunc &
   IndexPropertiesBuilderMethods
@@ -324,9 +371,7 @@ export class IndexBuilder implements S.EntityIndex {
     )
   }
 
-  subindexes(fn: (b: IndexesBuilder) => S.Subindexes) {
-    const b = new IndexesBuilder()
-    const newItems = fn(b)
+  subindexes(newItems: S.Subindexes) {
     return new IndexBuilder(
       this._indexType,
       this._properties,
@@ -367,9 +412,7 @@ export class IndexBuilder implements S.EntityIndex {
   }
 }
 
-export type FilterExpSpec = string | FilterExpSpecFunc | S.IndexFilterExpression
-
-export type FilterExpSpecFunc = (b: FilterExpBuilder) => S.IndexFilterExpression
+export type FilterExpSpec = string | S.IndexFilterExpression
 
 export type FilterExpBuilder = FilterExpBuilderFunc & FilterExpBuilderMethods
 
@@ -524,9 +567,7 @@ export class RelationshipBuilder implements S.EntityRelationship {
     )
   }
 
-  subindexes(fn: (b: IndexesBuilder) => S.Subindexes): RelationshipBuilder {
-    const b = new IndexesBuilder()
-    const newItems = fn(b)
+  subindexes(newItems: S.Subindexes): RelationshipBuilder {
     return new RelationshipBuilder(
       this._relationshipType,
       this._conditions,
@@ -590,26 +631,19 @@ function _toIndexProperties(
         _name: key,
         _options: [],
       })
-    } else {
-      const b: IndexPropertiesBuilder = Object.assign(
-        (name: string) => {
-          return new IndexPropertyBuilder(name)
-        },
-        {
-          asc: (name: string) => {
-            return new IndexPropertyBuilder(name, ["asc"])
-          },
-          desc: (name: string) => {
-            return new IndexPropertyBuilder(name, ["desc"])
-          },
+    } else if (Array.isArray(key)) {
+      for (const k2 of key) {
+        if (typeof k2 === "string") {
+          ret.push({
+            _name: k2,
+            _options: [],
+          })
+        } else {
+          ret.push(k2)
         }
-      )
-      const newKeys = key(b)
-      if (Array.isArray(newKeys)) {
-        ret.push(...newKeys)
-      } else {
-        ret.push(newKeys)
       }
+    } else {
+      ret.push(key)
     }
   }
   return ret
@@ -636,29 +670,6 @@ function _toFilterExp(exp: FilterExpSpec): S.IndexFilterExpression {
       _kind: "PropertyIndexFilterExpression",
       _property: exp,
     }
-  } else if (typeof exp === "function") {
-    const b: FilterExpBuilder = Object.assign(
-      (name: string) => {
-        return new PropertyFilterExpBuilder(name)
-      },
-      {
-        and: (...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder => {
-          const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
-          return new AndFilterExpBuilder(exps)
-        },
-        or: (...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder => {
-          const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
-          return new OrFilterExpBuilder(exps)
-        },
-        not: (expSpec: FilterExpSpec): NotFilterExpBuilder => {
-          const exp = _toFilterExp(expSpec)
-          return new NotFilterExpBuilder(exp)
-        },
-      }
-    )
-
-    //{new FilterExpBuilder()
-    return exp(b)
   } else {
     return exp
   }
@@ -696,26 +707,26 @@ function _toRelationshipKey(key: RelationshipKey): S.RelationshipKey {
   }
 }
 
-const s2 = buildSchema((b) =>
-  b.entities((e) => ({
-    User: e
+const s2 = buildSchema(({b, d, p, i, r, k, f}) =>
+  b.entities({
+    User: d
       .entity()
-      .properties((p) => ({
+      .properties({
         name: p.string(),
         age: p.number().orNull(),
-      }))
-      .relationships((r) => ({
+      })
+      .relationships({
         users: r.hasMany("User").whose("id").equals("user_id"),
-      }))
-      .indexes((i) => ({
+      })
+      .indexes({
         all: i.hashSet(),
         byName: i
-          .hashMap("name", (p) => [p("age").asc(), p("birthday").nullFirst()])
-          .subindexes((i) => ({
-            byAge: i.hashMap((p) => p.asc("age"), "date"),
-          }))
-          .if((f) => f.and("a", "b", f.or("d", "e")))
-          .unless((f) => f("a").or("b").and("c").and("d")),
-      })),
-  }))
+          .hashMap("name", [k("age").asc(), k("birthday").nullFirst()])
+          .subindexes({
+            byAge: i.hashMap(k.asc("age"), "date"),
+          })
+          .if(f.and("a", "b", f.or("d", "e")))
+          .unless(f("a").or("b").and("c").and("d")),
+      }),
+  })
 )

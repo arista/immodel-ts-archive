@@ -28,46 +28,42 @@ export class Command extends OC.Command {
     const {args, flags} = await this.parse(Command)
     this.log(JSON.stringify({args, flags}))
 
-    const schema = buildSchema((b) =>
-      b.entities((d) => ({
+    const schema = buildSchema(({b, d, p, i, r, k, f}) =>
+      b.entities({
         User: d
           .entity()
-          .properties((e) => ({
-            id: e.string().autoShortUuid(),
-            name: e.string().mutable(),
-            name2: e.string().computed(),
-          }))
-          .indexes((i) => ({
-            byId: i.hashMap("id"),
-            byName: i.hashMap("name"),
-          }))
-          .relationships((r) => ({
+          .properties({
+            id: p.string().autoShortUuid(),
+            name: p.string().mutable(),
+            name2: p.string().computed(),
+          })
+          .relationships({
             jobs: r
               .hasMany("Job")
               .whose("userId")
               .equals("id")
-              .subindexes((s) => ({
-                orderJobName: s
-                  .sorted((b) => [b("jobName").desc(), b("id")])
-                  .if("good"),
-              })),
-          })),
+              .subindexes({
+                orderJobName: i.sorted([k("jobName").desc(), "id"]).if("good"),
+              }),
+          })
+          .indexes({
+            byId: i.hashMap("id"),
+            byName: i.hashMap("name"),
+          }),
         Job: d
           .entity()
-          .properties((e) => ({
-            id: e.string().autoShortUuid(),
-            jobName: e.string(),
-            userId: e.string().mutable(),
-            title: e.string().auto(),
-            good: e.boolean(),
-            startsWithP: e.boolean().computed(),
-          }))
-          .indexes((i) => ({
-            orderJobName: i
-              .sorted("jobName")
-              .if((f) => f("good").and("startsWithP")),
-          })),
-      }))
+          .properties({
+            id: p.string().autoShortUuid(),
+            jobName: p.string(),
+            userId: p.string().mutable(),
+            title: p.string().auto(),
+            good: p.boolean(),
+            startsWithP: p.boolean().computed(),
+          })
+          .indexes({
+            orderJobName: i.sorted("jobName").if(f("good").and("startsWithP")),
+          }),
+      })
     )
     const ast = schemaToAST(schema)
     const imodel = ASTToIModel.run(ast)
