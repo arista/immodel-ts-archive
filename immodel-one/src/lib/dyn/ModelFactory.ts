@@ -1,5 +1,9 @@
 import * as IM from "../IModel"
 import * as IRT from "../runtime/index"
+import * as S from "../Schema"
+import * as SB from "../SchemaBuilder"
+import {schemaToAST} from "../SchemaToAST"
+import {ASTToIModel} from "../ASTToIModel"
 
 //--------------------------------------------------
 // ModelFactory
@@ -9,12 +13,21 @@ export type ModelFactory<
   M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
 > = (config: C) => M
 
-export function createModelFactory<
+export function modelToModelFactory<
   C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
   M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
 >(model: IM.Model): ModelFactory<C, M> {
   const modelImpl = createModelImpl<C>(model)
   return (config: C) => new modelImpl(config) as any as M
+}
+
+export function createModelFactory<C extends IRT.ModelConfigBase = IRT.ModelConfigBase, M extends IRT.ModelBase<C> = IRT.ModelBase<C>>
+(fn: (b: SB.SchemaBuilder) => S.Schema):ModelFactory<C, M> {
+  const schema = SB.buildSchema(fn)
+  const ast = schemaToAST(schema)
+  const imodel = ASTToIModel.run(ast)
+  const factory = modelToModelFactory(imodel) as ModelFactory<C, M>
+  return factory
 }
 
 //--------------------------------------------------

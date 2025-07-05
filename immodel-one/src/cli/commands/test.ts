@@ -1,7 +1,4 @@
 import * as OC from "@oclif/core"
-import {buildSchema} from "../../lib/SchemaBuilder"
-import {schemaToAST} from "../../lib/SchemaToAST"
-import {ASTToIModel} from "../../lib/ASTToIModel"
 import {createModelFactory} from "../../lib/dyn/ModelFactory"
 
 export class Command extends OC.Command {
@@ -28,7 +25,7 @@ export class Command extends OC.Command {
     const {args, flags} = await this.parse(Command)
     this.log(JSON.stringify({args, flags}))
 
-    const schema = buildSchema(({b, d, p, i, r, k, f}) =>
+    const modelFactory = createModelFactory(({ b, d, p, i, r, k, f }) =>
       b.entities({
         User: d
           .entity()
@@ -64,10 +61,7 @@ export class Command extends OC.Command {
             orderJobName: i.sorted("jobName").if(f("good").and("startsWithP")),
           }),
       })
-    )
-    const ast = schemaToAST(schema)
-    const imodel = ASTToIModel.run(ast)
-    const modelFactory = createModelFactory(imodel)
+                                           )
     const model: any = modelFactory({
       entities: {
         User: {
