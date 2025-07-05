@@ -11,7 +11,7 @@ export interface IndexImplConfig<E> {
   shouldInclude(entity: E): boolean
 }
 
-export abstract class IndexImpl<E, C extends IndexImplConfig<E>> {
+export abstract class IndexImpl<E, C extends IndexImplConfig<E>> implements Iterable<E> {
   _count = 0
 
   constructor(public config: C) {}
@@ -36,6 +36,10 @@ export abstract class IndexImpl<E, C extends IndexImplConfig<E>> {
 
   shouldInclude(entity: E): boolean {
     return this.config.shouldInclude(entity)
+  }
+
+  [Symbol.iterator]() {
+    return this.entities
   }
 
   get entities(): IterableIterator<E> {
