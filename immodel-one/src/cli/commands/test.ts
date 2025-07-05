@@ -25,7 +25,7 @@ export class Command extends OC.Command {
     const {args, flags} = await this.parse(Command)
     this.log(JSON.stringify({args, flags}))
 
-    const modelFactory = createModelFactory(({ b, d, p, i, r, k, f }) =>
+    const modelFactory = createModelFactory(({b, d, p, i, r, k, f}) =>
       b.entities({
         User: d
           .entity()
@@ -61,7 +61,7 @@ export class Command extends OC.Command {
             orderJobName: i.sorted("jobName").if(f("good").and("startsWithP")),
           }),
       })
-                                           )
+    )
     const model: any = modelFactory({
       entities: {
         User: {

@@ -21,8 +21,10 @@ export function modelToModelFactory<
   return (config: C) => new modelImpl(config) as any as M
 }
 
-export function createModelFactory<C extends IRT.ModelConfigBase = IRT.ModelConfigBase, M extends IRT.ModelBase<C> = IRT.ModelBase<C>>
-(fn: (b: SB.SchemaBuilder) => S.Schema):ModelFactory<C, M> {
+export function createModelFactory<
+  C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
+  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
+>(fn: (b: SB.SchemaBuilder) => S.Schema): ModelFactory<C, M> {
   const schema = SB.buildSchema(fn)
   const ast = schemaToAST(schema)
   const imodel = ASTToIModel.run(ast)

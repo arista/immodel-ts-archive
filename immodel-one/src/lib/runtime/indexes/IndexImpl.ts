@@ -11,7 +11,9 @@ export interface IndexImplConfig<E> {
   shouldInclude(entity: E): boolean
 }
 
-export abstract class IndexImpl<E, C extends IndexImplConfig<E>> implements Iterable<E> {
+export abstract class IndexImpl<E, C extends IndexImplConfig<E>>
+  implements Iterable<E>
+{
   _count = 0
 
   constructor(public config: C) {}
