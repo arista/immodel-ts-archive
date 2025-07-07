@@ -49,6 +49,7 @@ export class Command extends OC.Command {
       switch (language) {
         case "typescript": {
           try {
+            // FIXME - factory out common code from the various cases
             if (
               inputFile.endsWith(".js") ||
               inputFile.endsWith(".mjs") ||
