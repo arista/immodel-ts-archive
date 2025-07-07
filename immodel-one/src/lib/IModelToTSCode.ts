@@ -7,11 +7,12 @@ export class IModelToTSCode {
 
   constructor(
     public model: IM.Model,
-    public outputDirectory: string
+    public outputDirectory: string,
+    public typesOnly: boolean
   ) {}
 
   run() {
-    this.createSourceFiles()
+    this.createSourceFiles(this.typesOnly)
     this.writeFiles()
   }
 
@@ -29,9 +30,11 @@ export class IModelToTSCode {
     })
   }
 
-  createSourceFiles() {
+  createSourceFiles(typesOnly: boolean) {
     this.createTypesSourceFiles()
-    this.createImplSourceFiles()
+    if (!typesOnly) {
+      this.createImplSourceFiles()
+    }
   }
 
   createTypesSourceFiles() {
@@ -100,7 +103,7 @@ export class IModelToTSCode {
     }
   }
 
-  static run(src: IM.Model, outputDirectory: string) {
-    new IModelToTSCode(src, outputDirectory).run()
+  static run(src: IM.Model, outputDirectory: string, typesOnly: boolean) {
+    new IModelToTSCode(src, outputDirectory, typesOnly).run()
   }
 }

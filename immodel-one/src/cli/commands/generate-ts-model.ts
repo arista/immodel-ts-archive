@@ -29,6 +29,6 @@ export class Command extends OC.Command {
     const modelFileStr = fs.readFileSync(inputFile).toString()
     const ast = ParseModelFileToAST.parse(modelFileStr)
     const imodel = ASTToIModel.run(ast)
-    IModelToTSCode.run(imodel, outputDirectory)
+    IModelToTSCode.run(imodel, outputDirectory, false)
   }
 }

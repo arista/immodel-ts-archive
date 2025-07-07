@@ -32,6 +32,11 @@ export class Command extends OC.Command {
       options: ["typescript"],
       default: "typescript",
     }),
+    "types-only": OC.Flags.boolean({
+      description:
+        "Generate only TS type declarations, with no implementations",
+      required: false,
+    }),
     watch: OC.Flags.boolean({
       char: "w",
       description: "Re-run whenever the input file changes",
@@ -44,6 +49,7 @@ export class Command extends OC.Command {
     const inputFile = args["input-file"]
     const outputDirectory = args["output-directory"]
     const {language, watch} = flags
+    const typesOnly = flags["types-only"] ?? false
 
     async function runOnce() {
       switch (language) {
@@ -59,7 +65,7 @@ export class Command extends OC.Command {
                 .default
               const ast = schemaToAST(schema)
               const imodel = ASTToIModel.run(ast)
-              IModelToTSCode.run(imodel, outputDirectory)
+              IModelToTSCode.run(imodel, outputDirectory, typesOnly)
             } else if (inputFile.endsWith(".ts")) {
               // Get the package of the input file, so we know where
               // to compile it and where to put the resulting compiled
@@ -98,7 +104,7 @@ export class Command extends OC.Command {
               const schema = (await import(pathToFileURL(outfile).href)).default
               const ast = schemaToAST(schema)
               const imodel = ASTToIModel.run(ast)
-              IModelToTSCode.run(imodel, outputDirectory)
+              IModelToTSCode.run(imodel, outputDirectory, typesOnly)
             } else if (inputFile.endsWith(".imm")) {
               const startTime = new Date().getTime()
               console.log(
@@ -107,7 +113,7 @@ export class Command extends OC.Command {
               const modelFileStr = fs.readFileSync(inputFile).toString()
               const ast = ParseModelFileToAST.parse(modelFileStr)
               const imodel = ASTToIModel.run(ast)
-              IModelToTSCode.run(imodel, outputDirectory)
+              IModelToTSCode.run(imodel, outputDirectory, typesOnly)
               const endTime = new Date().getTime()
               const elapsed = endTime - startTime
               console.log(`  Model generated in ${elapsed}ms`)
