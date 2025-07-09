@@ -156,6 +156,25 @@ export abstract class SourceFile {
     return `${typeStr}${nullableClause}`
   }
 
+  generateConstructProp(property: IM.Property): string | null {
+    if (property.computed) {
+      return null
+    }
+    const requirement =
+      property.requirement == "nullable" ||
+      property.requirement == "nonNullAssertion" ||
+      property.auto
+        ? "?"
+        : ""
+    const nullableClause =
+      property.requirement == "nullable" ||
+      property.requirement == "nonNullAssertion"
+        ? " | null"
+        : ""
+    const typeStr = this.generateType(property.type)
+    return `${property.name}${requirement}: ${typeStr}${nullableClause}`
+  }
+
   entityIndexPath(index: IM.EntityIndex, srcEntity: string = "this") {
     return `${srcEntity}.__model.entities.${index.declaringEntity.fullName}.${index.name}`
   }

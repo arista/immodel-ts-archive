@@ -49,22 +49,9 @@ export class EntitySourceFile extends SourceFile {
       `}`,
       () => {
         for (const property of this.entity.declaredProperties) {
-          if (!property.computed) {
-            const requirement =
-              property.requirement == "nullable" ||
-              property.requirement == "nonNullAssertion" ||
-              property.auto
-                ? "?"
-                : ""
-            const nullableClause =
-              property.requirement == "nullable" ||
-              property.requirement == "nonNullAssertion"
-                ? " | null"
-                : ""
-            const typeStr = this.generateType(property.type)
-            this.p(
-              `${property.name}${requirement}: ${typeStr}${nullableClause}`
-            )
+          const propStr = this.generateConstructProp(property)
+          if (propStr != null) {
+            this.p(propStr)
           }
         }
       }

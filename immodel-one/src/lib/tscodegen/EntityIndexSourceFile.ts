@@ -30,15 +30,19 @@ export class EntityIndexSourceFile extends SourceFile {
       `export interface ${this.namedIndex.name}Index extends ${baseClass} {`,
       `}`,
       () => {
+        this.generateAdd()
+
         if (this.namedIndex.isDefaultSubindex) {
           this.generateSiblingSubindexes()
         }
       }
     )
-    this.p()
     if (index instanceof IM.KeyedIndex) {
+      this.p()
       this.generateIndexKey(index)
     }
+    this.p()
+    this.generateAddProps()
   }
 
   get indexBaseClass() {
@@ -99,6 +103,7 @@ export class EntityIndexSourceFile extends SourceFile {
 
   generateSiblingSubindexes() {
     if (this.namedIndex.siblingSubindexes.length > 0) {
+      this.p()
       this.p(`// Additional subindexes`)
       for (const subindex of this.namedIndex.siblingSubindexes) {
         const subindexFile = Filenames.entityIndex(this.entity, subindex)
@@ -109,5 +114,75 @@ export class EntityIndexSourceFile extends SourceFile {
         this.p(`${subindex.name}: ${subindexClassName}`)
       }
     }
+  }
+
+  generateAdd() {
+    // If all of the key properties are mutable, then allow an
+    // already-created entity to be added.  Otherwise, only allow the
+    // entity to be added by its props (which won't include the key
+    // properties, since those will be set automatically when added to
+    // the index)
+    if (this.areAllKeyPropertiesMutable(this.namedIndex)) {
+      this.p(
+        `add(entity: ${this.entityName} | ${this.entityName}AddProps): void`
+      )
+    } else {
+      this.p(`add(entity: ${this.entityName}AddProps): void`)
+    }
+  }
+
+  generateAddProps() {
+    this.b(`export interface ${this.entityName}AddProps {`, `}`, () => {
+      for (const property of this.entity.properties) {
+        // Make sure the property isn't one of the keys, which would
+        // be set automatically when adding to the index
+        if (!this.isKeyProperty(this.namedIndex, property)) {
+          const propStr = this.generateConstructProp(property)
+          if (propStr != null) {
+            this.p(propStr)
+          }
+        }
+      }
+    })
+  }
+
+  isKeyProperty(index: IM.NamedIndex, prop: IM.Property): boolean {
+    // If this is a subindex, check the parent index's key properties
+    if (index instanceof IM.SubIndex) {
+      if (this.isKeyProperty(index.parentIndex, prop)) {
+        return true
+      }
+    }
+
+    // Otherwise, check the index's key properties
+    const ix = index.index
+    if (ix instanceof IM.KeyedIndex) {
+      for (const keyProp of ix.keyProperties) {
+        if (keyProp.property === prop) {
+          return true
+        }
+      }
+    }
+    return false
+  }
+
+  areAllKeyPropertiesMutable(index: IM.NamedIndex): boolean {
+    // If this is a subindex, check the parent index's key properties
+    if (index instanceof IM.SubIndex) {
+      if (!this.areAllKeyPropertiesMutable(index.parentIndex)) {
+        return false
+      }
+    }
+
+    // Otherwise, check the index's key properties
+    const ix = index.index
+    if (ix instanceof IM.KeyedIndex) {
+      for (const keyProp of ix.keyProperties) {
+        if (!keyProp.property.mutable) {
+          return false
+        }
+      }
+    }
+    return true
   }
 }
