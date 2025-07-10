@@ -14,6 +14,7 @@ export interface ManyHashMapIndexImplConfig<
   S,
 > extends ManyMapIndexImplConfig<E, A, K, IK, S> {
   toMapKey(key: IK): MK
+  fromMapKey(mapKey: MK): IK
 }
 
 export class ManyHashMapIndexImpl<
@@ -60,7 +61,18 @@ export class ManyHashMapIndexImpl<
     return this.config.toMapKey(key)
   }
 
+  fromMapKey(mapKey: MK) {
+    return this.config.fromMapKey(mapKey)
+  }
+
   get keys() {
-    return this.entries.keys()
+    const self = this
+    function* mapKeysToIKeys(iter: IterableIterator<MK>): IterableIterator<IK> {
+      for (const elem of iter) {
+        yield self.fromMapKey(elem)
+      }
+    }
+
+    return mapKeysToIKeys(this.entries.keys())
   }
 }

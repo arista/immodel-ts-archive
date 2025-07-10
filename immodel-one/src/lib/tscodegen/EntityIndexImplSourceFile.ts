@@ -112,6 +112,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
           if (index instanceof IM.MapIndex) {
             this.p()
             this.generateConfigToMapKey(index)
+            this.p()
+            this.generateConfigFromMapKey(index)
           }
           if (index instanceof IM.SortIndex) {
             this.p()
@@ -257,6 +259,12 @@ export class EntityIndexImplSourceFile extends SourceFile {
   generateConfigToMapKey(index: IM.MapIndex) {
     this.b(`toMapKey(key: IndexKey): MapKey {`, `}`, () => {
       this.p(`return toMapKey(key)`)
+    })
+  }
+
+  generateConfigFromMapKey(index: IM.MapIndex) {
+    this.b(`fromMapKey(mapKey: MapKey): IndexKey {`, `}`, () => {
+      this.p(`return fromMapKey(mapKey)`)
     })
   }
 
@@ -622,6 +630,10 @@ export class EntityIndexImplSourceFile extends SourceFile {
       this.b(`function toMapKey(key: IndexKey): MapKey {`, `}`, () => {
         this.p(`return key`)
       })
+      this.p()
+      this.b(`function fromMapKey(mapKey: MapKey): IndexKey {`, `}`, () => {
+        this.p(`return mapKey`)
+      })
     } else {
       this.p(`export type MapKey = string`)
       this.p()
@@ -632,6 +644,18 @@ export class EntityIndexImplSourceFile extends SourceFile {
           }
         })
         this.p(`return JSON.stringify(keyVals)`)
+      })
+      this.p()
+      this.b(`function fromMapKey(mapKey: MapKey): IndexKey {`, `}`, () => {
+        this.p(`const keyVals:Array<any> = JSON.parse(mapKey)`)
+        this.b(`const key: IndexKey = {`, `}`, () => {
+          let ix = 0
+          for (const p of keyProperties) {
+            this.p(`${p.property.name}: keyVals[${ix}],`)
+            ix++
+          }
+        })
+        this.p(`return key`)
       })
     }
   }

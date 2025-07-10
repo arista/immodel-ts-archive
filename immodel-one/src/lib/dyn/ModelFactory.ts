@@ -771,6 +771,10 @@ type ToMapKeyFn<
   E extends IRT.EntityBase = IRT.EntityBase,
   IK extends IndexKey = IndexKey,
 > = (key: IK) => MapKey
+type FromMapKeyFn<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  IK extends IndexKey = IndexKey,
+> = (mapKey: MapKey) => IK
 type ShouldIncludeFn<E extends IRT.EntityBase = IRT.EntityBase> = (
   entity: E
 ) => boolean
@@ -831,6 +835,7 @@ type IndexModule<
   toSubindexKeys?: ToSubindexKeysFn<E>
   toIndexKey?: ToIndexKeyFn<E>
   toMapKey?: ToMapKeyFn<E>
+  fromMapKey?: FromMapKeyFn<E>
 }
 
 type IndexModules = Map<IM.NamedIndex, IndexModule>
@@ -1112,8 +1117,11 @@ function createIndexImplConfigClass<
       return indexModule.toKey!(entity)
     }
     if (index instanceof IM.MapIndex) {
-      clazzProto.toMapKey = function (entity: E): MapKey {
-        return indexModule.toMapKey!(entity)
+      clazzProto.toMapKey = function (key: IndexKey): MapKey {
+        return indexModule.toMapKey!(key)
+      }
+      clazzProto.fromMapKey = function (mapKey: MapKey): IndexKey {
+        return indexModule.fromMapKey!(mapKey)
       }
     }
     if (index instanceof IM.SortIndex) {
@@ -1418,6 +1426,20 @@ function generateMapKey<
     } else {
       const keyVals = keyProperties.map((p) => key[p.property.name])
       return JSON.stringify(keyVals)
+    }
+  }
+  indexModule.fromMapKey = function (mapKey) {
+    if (keyProperties.length === 1) {
+      return mapKey
+    } else {
+      const keyVals: Array<any> = JSON.parse(mapKey)
+      const key: any = {}
+      let ix = 0
+      for (const p of keyProperties) {
+        key[p.property.name] = keyVals[ix]
+        ix++
+      }
+      return key
     }
   }
 }

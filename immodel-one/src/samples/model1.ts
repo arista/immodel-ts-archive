@@ -15,7 +15,7 @@ const schema = buildSchema(({b, d, p, i, r, k, f}) =>
           .whose("userId")
           .equals("id")
           .subindexes({
-            byName: i.hashMap(["name"]),
+            byName: i.hashMap(["name", "name2"]),
           }),
       })
       .indexes({

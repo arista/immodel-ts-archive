@@ -10,6 +10,7 @@ export interface UniqueHashMapIndexImplConfig<
   MK extends AllowedMapKeys,
 > extends UniqueMapIndexImplConfig<E, A, K> {
   toMapKey(key: K): MK
+  fromMapKey(mapKey: MK): K
 }
 
 // A HashMap index in which a key can map to at most one Entity
@@ -53,7 +54,18 @@ export class UniqueHashMapIndexImpl<
     return this.config.toMapKey(key)
   }
 
+  fromMapKey(mapKey: MK) {
+    return this.config.fromMapKey(mapKey)
+  }
+
   get keys() {
-    return this.entries.keys()
+    const self = this
+    function* mapKeysToIKeys(iter: IterableIterator<MK>): IterableIterator<K> {
+      for (const elem of iter) {
+        yield self.fromMapKey(elem)
+      }
+    }
+
+    return mapKeysToIKeys(this.entries.keys())
   }
 }
