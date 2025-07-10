@@ -122,7 +122,7 @@ export class EntityIndexSourceFile extends SourceFile {
     // entity to be added by its props (which won't include the key
     // properties, since those will be set automatically when added to
     // the index)
-    if (this.areAllKeyPropertiesMutable(this.namedIndex)) {
+    if (this.areAllFixedKeyPropertiesMutable(this.namedIndex)) {
       this.p(
         `add(entity: ${this.entityName} | ${this.entityName}AddProps): void`
       )
@@ -134,9 +134,7 @@ export class EntityIndexSourceFile extends SourceFile {
   generateAddProps() {
     this.b(`export interface ${this.entityName}AddProps {`, `}`, () => {
       for (const property of this.entity.properties) {
-        // Make sure the property isn't one of the keys, which would
-        // be set automatically when adding to the index
-        if (!this.isKeyProperty(this.namedIndex, property)) {
+        if (!this.isFixedKeyProperty(this.namedIndex, property)) {
           const propStr = this.generateConstructProp(property)
           if (propStr != null) {
             this.p(propStr)
@@ -146,10 +144,25 @@ export class EntityIndexSourceFile extends SourceFile {
     })
   }
 
-  isKeyProperty(index: IM.NamedIndex, prop: IM.Property): boolean {
+  // The "fixed keys" of an index are those properties that must have
+  // a particular value in order for the entity to appear in the
+  // index.  For example, if a HashMap index on property "name", has a
+  // subindex HashSet, then the HashSet has "name" as a fixed key -
+  // all the entities in each HashSet subindex will have the same
+  // "name".
+  isFixedKeyProperty(index: IM.NamedIndex, prop: IM.Property): boolean {
     // If this is a subindex, check the parent index's key properties
     if (index instanceof IM.SubIndex) {
-      if (this.isKeyProperty(index.parentIndex, prop)) {
+      return this.isFixedKeyPropertyOfParent(index, prop)
+    } else {
+      return false
+    }
+  }
+
+  isFixedKeyPropertyOfParent(index: IM.NamedIndex, prop: IM.Property): boolean {
+    // Include all the fixed keys from all ancestor indexes
+    if (index instanceof IM.SubIndex) {
+      if (this.isFixedKeyPropertyOfParent(index.parentIndex, prop)) {
         return true
       }
     }
@@ -166,10 +179,21 @@ export class EntityIndexSourceFile extends SourceFile {
     return false
   }
 
-  areAllKeyPropertiesMutable(index: IM.NamedIndex): boolean {
+  // The "add" method can't be implemented unless all the fixed key
+  // properties are mutable
+  areAllFixedKeyPropertiesMutable(index: IM.NamedIndex): boolean {
     // If this is a subindex, check the parent index's key properties
     if (index instanceof IM.SubIndex) {
-      if (!this.areAllKeyPropertiesMutable(index.parentIndex)) {
+      return this.areAllFixedKeyPropertiesOfParentMutable(index.parentIndex)
+    } else {
+      return true
+    }
+  }
+
+  areAllFixedKeyPropertiesOfParentMutable(index: IM.NamedIndex): boolean {
+    // If this is a subindex, check the parent index's key properties
+    if (index instanceof IM.SubIndex) {
+      if (!this.areAllFixedKeyPropertiesMutable(index.parentIndex)) {
         return false
       }
     }

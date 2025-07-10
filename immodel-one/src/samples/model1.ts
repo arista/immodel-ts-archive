@@ -17,6 +17,9 @@ const schema = buildSchema(({b, d, p, i, r, k, f}) =>
           .subindexes({
             byName: i.hashMap("name"),
           }),
+      })
+      .indexes({
+        byName: i.hashMap("name"),
       }),
     Job: d.entity().properties({
       id: p.string().autoShortUuid(),
