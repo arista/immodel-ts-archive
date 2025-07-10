@@ -84,7 +84,9 @@ export abstract class SourceFile {
   }
 
   get IRTImport() {
-    return this.importAllFromExternal("immodel-ts-runtime", "IRT")
+    // FIXME - implement this
+    //return this.importAllFromExternal("immodel-ts-runtime", "IRT")
+    return this.importAllFromExternal("/data/repos/github/arista/immodel-ts/immodel-one/src/lib/runtime/index", "IRT")
   }
 
   generateType(type: IM.Type): string {
@@ -183,5 +185,36 @@ export abstract class SourceFile {
     const {property, includeNull} = keyProperty
     const nullable = property.requirement == "nullable" && includeNull
     return `${this.generateType(property.type)}${nullable ? ` | null` : ``}`
+  }
+
+  // The "add" method can't accept an existing entity unless all the
+  // fixed key properties are mutable
+  areAllFixedKeyPropertiesMutable(index: IM.NamedIndex): boolean {
+    // If this is a subindex, check the parent index's key properties
+    if (index instanceof IM.SubIndex) {
+      return this.areAllFixedKeyPropertiesOfParentMutable(index.parentIndex)
+    } else {
+      return true
+    }
+  }
+
+  areAllFixedKeyPropertiesOfParentMutable(index: IM.NamedIndex): boolean {
+    // If this is a subindex, check the parent index's key properties
+    if (index instanceof IM.SubIndex) {
+      if (!this.areAllFixedKeyPropertiesMutable(index.parentIndex)) {
+        return false
+      }
+    }
+
+    // Otherwise, check the index's key properties
+    const ix = index.index
+    if (ix instanceof IM.KeyedIndex) {
+      for (const keyProp of ix.keyProperties) {
+        if (!keyProp.property.mutable) {
+          return false
+        }
+      }
+    }
+    return true
   }
 }

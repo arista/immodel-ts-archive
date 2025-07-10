@@ -14,7 +14,7 @@ export interface ManyMapIndexImplConfig<E, K, IK, S>
   extends MapIndexImplConfig<E, K> {
   toIKey(key: K): IK
   ikeysEqual(key1: IK, key2: IK): boolean
-  createSubindexes(context: IndexImplContext): S
+  createSubindexes(context: IndexImplContext, ikey: IK): S
   addEntityToSubindexes(entity: E, key: K, subindexes: S): number
   removeEntityFromSubindexes(entity: E, key: K, subindexes: S): number
   entityKeyChangedInSubindexes(
@@ -46,8 +46,8 @@ export abstract class ManyMapIndexImpl<
     return this.config.ikeysEqual(key1, key2)
   }
 
-  createSubindexes(): S {
-    return this.config.createSubindexes(this.config.context)
+  createSubindexes(ikey: IK): S {
+    return this.config.createSubindexes(this.config.context, ikey)
   }
 
   addEntityToSubindexes(entity: E, key: K, subindexes: S): number {
@@ -85,7 +85,7 @@ export abstract class ManyMapIndexImpl<
     const entry = this.getEntry(ikey)
     // If there is no entry with that key, add a new one
     if (entry == null) {
-      const subindexes = this.createSubindexes()
+      const subindexes = this.createSubindexes(ikey)
       const newEntry = this.createEntryWithKey(subindexes, ikey)
       this.notifyEntriesDependents()
       return this.addEntityToSubindexes(entity, key, subindexes)
@@ -95,7 +95,7 @@ export abstract class ManyMapIndexImpl<
     // application's point of view, act as if a new entry were
     // created.
     else if (entry.subindexes == null) {
-      const subindexes = this.createSubindexes()
+      const subindexes = this.createSubindexes(ikey)
       entry.subindexes = subindexes
       this.notifyEntriesDependents()
       return this.addEntityToSubindexes(entity, key, subindexes)

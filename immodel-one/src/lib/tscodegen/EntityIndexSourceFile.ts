@@ -122,13 +122,8 @@ export class EntityIndexSourceFile extends SourceFile {
     // entity to be added by its props (which won't include the key
     // properties, since those will be set automatically when added to
     // the index)
-    if (this.areAllFixedKeyPropertiesMutable(this.namedIndex)) {
-      this.p(
-        `add(entity: ${this.entityName} | ${this.entityName}AddProps): void`
-      )
-    } else {
-      this.p(`add(entity: ${this.entityName}AddProps): void`)
-    }
+    const entityArg = this.areAllFixedKeyPropertiesMutable(this.namedIndex) ? `${this.entityName} | ${this.entityName}AddProps` : `${this.entityName}AddProps`
+    this.p(`add(entity: ${entityArg}): void`)
   }
 
   generateAddProps() {
@@ -177,36 +172,5 @@ export class EntityIndexSourceFile extends SourceFile {
       }
     }
     return false
-  }
-
-  // The "add" method can't be implemented unless all the fixed key
-  // properties are mutable
-  areAllFixedKeyPropertiesMutable(index: IM.NamedIndex): boolean {
-    // If this is a subindex, check the parent index's key properties
-    if (index instanceof IM.SubIndex) {
-      return this.areAllFixedKeyPropertiesOfParentMutable(index.parentIndex)
-    } else {
-      return true
-    }
-  }
-
-  areAllFixedKeyPropertiesOfParentMutable(index: IM.NamedIndex): boolean {
-    // If this is a subindex, check the parent index's key properties
-    if (index instanceof IM.SubIndex) {
-      if (!this.areAllFixedKeyPropertiesMutable(index.parentIndex)) {
-        return false
-      }
-    }
-
-    // Otherwise, check the index's key properties
-    const ix = index.index
-    if (ix instanceof IM.KeyedIndex) {
-      for (const keyProp of ix.keyProperties) {
-        if (!keyProp.property.mutable) {
-          return false
-        }
-      }
-    }
-    return true
   }
 }

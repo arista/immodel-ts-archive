@@ -1035,7 +1035,8 @@ function createIndexImplConfigClass<
       }
 
       clazzProto.createSubindexes = function (
-        context: IRT.indexes.IndexImplContext
+        context: IRT.indexes.IndexImplContext,
+        ikey: any
       ) {
         const subindex = index.defaultSubindex
         const subindexModule = indexModules.get(subindex)!

@@ -108,7 +108,7 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generateRemoveFromIndexes() {
-    this.b(`__removeFromIndexes() {`, `}`, () => {
+    this.b(`override __removeFromIndexes() {`, `}`, () => {
       this.p(`super.__removeFromIndexes()`)
       for (const index of this.entity.declaredIndexes) {
         const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
@@ -118,7 +118,7 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generateAddToIndexes() {
-    this.b(`__addToIndexes() {`, `}`, () => {
+    this.b(`override __addToIndexes() {`, `}`, () => {
       this.p(`super.__addToIndexes()`)
       for (const index of this.entity.declaredIndexes) {
         const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
@@ -450,7 +450,7 @@ export class EntityImplSourceFile extends SourceFile {
       if (relationship.isManyType) {
         this.p(`const ret = index.tryGet(key)`)
         this.b(`if (ret == null) {`, `}`, () => {
-          this.p(`return index.createSubindexes()`)
+          this.p(`return index.createSubindexes(key)`)
         })
         this.p(`return ret`)
       } else if (!relationship.optional) {
@@ -538,7 +538,7 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generateRemoveCascades() {
-    this.b(`__removeCascades(): void {`, `}`, () => {
+    this.b(`override __removeCascades(): void {`, `}`, () => {
       this.p(`super.__removeCascades()`)
       for (const r of this.entity.declaredRelationships) {
         switch (r.relationshipType) {
