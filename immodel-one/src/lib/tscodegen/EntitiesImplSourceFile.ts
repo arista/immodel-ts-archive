@@ -47,7 +47,7 @@ export class EntitiesImplSourceFile extends SourceFile {
           `create${index.name}Impl`
         )
         this.p(
-          `this.${index.name} = ${createIndexName}(this.__model.indexImplContext)`
+          `this.${index.name} = ${createIndexName}(this.__model, this.__model.indexImplContext)`
         )
       }
     })

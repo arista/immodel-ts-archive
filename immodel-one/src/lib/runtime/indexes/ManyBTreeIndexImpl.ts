@@ -5,17 +5,18 @@ import {Entry} from "./ManyMapIndexImpl"
 import {ManySortedIndexImplConfig} from "./ManySortedIndexImpl"
 import * as sorting from "./Sorting"
 
-export interface ManyBTreeIndexImplConfig<E, K, IK, S>
-  extends ManySortedIndexImplConfig<E, K, IK, S> {}
+export interface ManyBTreeIndexImplConfig<E, A, K, IK, S>
+  extends ManySortedIndexImplConfig<E, A, K, IK, S> {}
 
-export class ManyBTreeIndexImpl<E, K, IK, S> extends ManySortedIndexImpl<
+export class ManyBTreeIndexImpl<E, A, K, IK, S> extends ManySortedIndexImpl<
   E,
+  A,
   K,
   IK,
   S,
-  ManyBTreeIndexImplConfig<E, K, IK, S>
+  ManyBTreeIndexImplConfig<E, A, K, IK, S>
 > {
-  constructor(config: ManyBTreeIndexImplConfig<E, K, IK, S>) {
+  constructor(config: ManyBTreeIndexImplConfig<E, A, K, IK, S>) {
     super(config)
   }
 

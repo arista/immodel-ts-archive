@@ -6,12 +6,13 @@ export interface IndexImplContext {
   dependencyTracker: DependencyTracker
 }
 
-export interface IndexImplConfig<E> {
+export interface IndexImplConfig<E, A> {
   context: IndexImplContext
   shouldInclude(entity: E): boolean
+  add(entity: A): void
 }
 
-export abstract class IndexImpl<E, C extends IndexImplConfig<E>>
+export abstract class IndexImpl<E, A, C extends IndexImplConfig<E, A>>
   implements Iterable<E>
 {
   _count = 0
@@ -58,6 +59,14 @@ export abstract class IndexImpl<E, C extends IndexImplConfig<E>>
   abstract addEntity(entity: E): void
 
   abstract removeEntity(entity: E): void
+
+  //--------------------------------------------------
+
+  // App method for adding an entity directly to an index, usually
+  // used on relationships and subindexes
+  add(entity: A): void {
+    this.config.add(entity)
+  }
 
   //--------------------------------------------------
   // Dependents to be notified if the count changes

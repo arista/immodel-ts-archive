@@ -252,7 +252,7 @@ function addToPropertyIndexes(
 
 type UpdatingIndex = {
   index: IM.EntityIndex
-  indexInstance: IRT.indexes.MapIndexImpl<any, any, any>
+  indexInstance: IRT.indexes.MapIndexImpl<any, any, any, any>
   indexModule: IndexModule
   oldInclude: boolean
   oldKeyStruct: {key: any} | null
@@ -775,25 +775,49 @@ type ShouldIncludeFn<E extends IRT.EntityBase = IRT.EntityBase> = (
 
 type IndexImplClass<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 > = new (config: C) => IX
 
 type IndexImplConfigClass<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
 > = new (context: IRT.indexes.IndexImplContext) => C
 
 type CreateIndexImplFn<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 > = (context: IRT.indexes.IndexImplContext) => IX
 
 type IndexModule<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 > = {
   IndexImplClass: IndexImplClass<E, C, IX>
   IndexImplConfigClass: IndexImplConfigClass<E, C>
@@ -844,8 +868,15 @@ function createNamedIndexModules(
 
 function createIndexModule<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 >(
   model: IM.Model,
   entity: IM.Entity,
@@ -909,8 +940,15 @@ function createIndexModule<
 
 function createIndexImplClass<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 >(
   model: IM.Model,
   entity: IM.Entity,
@@ -952,21 +990,21 @@ function createIndexImplClass<
 
 function indexBaseClass(index: IM.Index) {
   if (index instanceof IM.HashSetIndex) {
-    return IRT.indexes.HashSetIndexImpl<any>
+    return IRT.indexes.HashSetIndexImpl<any, any>
   } else if (index instanceof IM.ListSetIndex) {
-    return IRT.indexes.ListSetIndexImpl<any>
+    return IRT.indexes.ListSetIndexImpl<any, any>
   } else if (index instanceof IM.HashMapIndex) {
     return index.unique
-      ? IRT.indexes.UniqueHashMapIndexImpl<any, any, any>
-      : IRT.indexes.ManyHashMapIndexImpl<any, any, any, any, any>
+      ? IRT.indexes.UniqueHashMapIndexImpl<any, any, any, any>
+      : IRT.indexes.ManyHashMapIndexImpl<any, any, any, any, any, any>
   } else if (index instanceof IM.SortedListIndex) {
     return index.unique
-      ? IRT.indexes.UniqueSortedListIndexImpl<any, any>
-      : IRT.indexes.ManySortedListIndexImpl<any, any, any, any>
+      ? IRT.indexes.UniqueSortedListIndexImpl<any, any, any>
+      : IRT.indexes.ManySortedListIndexImpl<any, any, any, any, any>
   } else if (index instanceof IM.BTreeIndex) {
     return index.unique
-      ? IRT.indexes.UniqueBTreeIndexImpl<any, any>
-      : IRT.indexes.ManyBTreeIndexImpl<any, any, any, any>
+      ? IRT.indexes.UniqueBTreeIndexImpl<any, any, any>
+      : IRT.indexes.ManyBTreeIndexImpl<any, any, any, any, any>
   } else {
     throw new Error(`Unknown index class`)
   }
@@ -974,8 +1012,15 @@ function indexBaseClass(index: IM.Index) {
 
 function createIndexImplConfigClass<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 >(
   model: IM.Model,
   entity: IM.Entity,
@@ -1164,8 +1209,15 @@ function createIndexImplConfigClass<
 
 function generateKey<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 >(
   index: IM.KeyedIndex,
   indexModule: IndexModule<E, C, IX>,
@@ -1180,8 +1232,15 @@ function generateKey<
 
 function generateUniqueKey<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 >(index: IM.KeyedIndex, indexModule: IndexModule<E, C, IX>) {
   generateIndexKey(index, indexModule)
   indexModule.toKey = function (entity) {
@@ -1191,8 +1250,15 @@ function generateUniqueKey<
 
 function generateManyKey<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 >(
   index: IM.KeyedIndex,
   indexModule: IndexModule<E, C, IX>,
@@ -1219,8 +1285,15 @@ function generateManyKey<
 
 function generateIndexKey<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 >(index: IM.KeyedIndex, indexModule: IndexModule<E, C, IX>) {
   const {keyProperties} = index
   indexModule.toIndexKey = function (entity) {
@@ -1239,8 +1312,15 @@ function generateIndexKey<
 
 function generateMapKey<
   E extends IRT.EntityBase = IRT.EntityBase,
-  C extends IRT.indexes.IndexImplConfig<E> = IRT.indexes.IndexImplConfig<E>,
-  IX extends IRT.indexes.IndexImpl<E, C> = IRT.indexes.IndexImpl<E, C>,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
 >(index: IM.MapIndex, indexModule: IndexModule<E, C, IX>) {
   const keyProperties = index.keyProperties
   indexModule.toMapKey = function (key) {

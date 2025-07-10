@@ -4,6 +4,7 @@ import * as IM from "../IModel"
 
 export class EntityIndexImplSourceFile extends SourceFile {
   entityName: string
+  modelName: string
 
   constructor(
     public entity: IM.Entity,
@@ -19,6 +20,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       Filenames.entityImpl(entity),
       `${entity.name}Impl`
     )
+    this.modelName = this.importFrom(Filenames.model, "Model")
   }
 
   doGenerate() {
@@ -47,8 +49,6 @@ export class EntityIndexImplSourceFile extends SourceFile {
           this.p()
         }
         this.generateConstructor()
-        this.p()
-        this.generateAdd()
       }
     )
     this.p()
@@ -69,13 +69,17 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   generateCreate() {
     const irt = this.IRTImport
-    const fixedKeysDecl = (this.namedIndex instanceof IM.SubIndex) ? `, fixedKeys: FixedKeys` : ``
-    const fixedKeysArg = (this.namedIndex instanceof IM.SubIndex) ? `, fixedKeys` : ``
+    const fixedKeysDecl =
+      this.namedIndex instanceof IM.SubIndex ? `, fixedKeys: FixedKeys` : ``
+    const fixedKeysArg =
+      this.namedIndex instanceof IM.SubIndex ? `, fixedKeys` : ``
     this.b(
-      `export function create${this.namedIndex.name}Impl(context: ${irt}.indexes.IndexImplContext${fixedKeysDecl}) {`,
+      `export function create${this.namedIndex.name}Impl(model: ${this.modelName}, context: ${irt}.indexes.IndexImplContext${fixedKeysDecl}) {`,
       `}`,
       () => {
-        this.p(`const config = new ${this.namedIndex.name}ImplConfig(context${fixedKeysArg})`)
+        this.p(
+          `const config = new ${this.namedIndex.name}ImplConfig(model, context${fixedKeysArg})`
+        )
         this.p(`return new ${this.namedIndex.name}Impl(config)`)
       }
     )
@@ -85,18 +89,23 @@ export class EntityIndexImplSourceFile extends SourceFile {
     const index = this.namedIndex.index
     const irt = this.IRTImport
     const baseClass = this.indexConfigBaseClass
-    const fixedKeysDecl = (this.namedIndex instanceof IM.SubIndex) ? ", public fixedKeys: FixedKeys" : ""
+    const fixedKeysDecl =
+      this.namedIndex instanceof IM.SubIndex
+        ? ", public fixedKeys: FixedKeys"
+        : ""
     this.b(
       `class ${this.namedIndex.name}ImplConfig implements ${baseClass} {`,
       `}`,
       () => {
         this.b(
-          `constructor(public context: ${irt}.indexes.IndexImplContext${fixedKeysDecl}) {`,
+          `constructor(public model: ${this.modelName}, public context: ${irt}.indexes.IndexImplContext${fixedKeysDecl}) {`,
           `}`,
           () => {}
         )
         this.p()
         this.generateConfigShouldInclude(index)
+        this.p()
+        this.generateConfigAdd(index)
         if (index instanceof IM.KeyedIndex) {
           this.p()
           this.generateConfigToKey(index)
@@ -145,6 +154,78 @@ export class EntityIndexImplSourceFile extends SourceFile {
         this.generateShouldIncludeDefault(index)
       }
     })
+  }
+
+  generateConfigAdd(index: IM.Index) {
+    const indexTypesFile = Filenames.entityIndex(this.entity, this.namedIndex)
+    const addable = this.importFrom(indexTypesFile, `Addable`)
+    const addableEntity = this.importFrom(
+      Filenames.entity(this.entity),
+      `${this.entity.name}`
+    )
+    const addableProps = this.importFrom(
+      indexTypesFile,
+      `${this.entity.name}AddProps`
+    )
+    this.b(`add(entity: ${addable}): void {`, `}`, () => {
+      if (this.areAllFixedKeyPropertiesMutable(this.namedIndex)) {
+        this.b(`if (this._isAddableEntity(entity)) {`, `}`, () => {
+          this.p(`this._addEntity(entity)`)
+        })
+        this.b(`else {`, `}`, () => {
+          this.p(`this._addFromProps(entity)`)
+        })
+      } else {
+        this.p(`this._addFromProps(entity)`)
+      }
+    })
+    this.p()
+    this.b(
+      `_isAddableEntity(entity: ${addable}): entity is ${addableEntity} {`,
+      `}`,
+      () => {
+        this.p(`// Distinguish between the entity and props cases by`)
+        this.p(`// looking for the presence of the remove() method, which`)
+        this.p(`// will always be present only on the entity`)
+        this.p(`return typeof (entity as any).remove === "function"`)
+      }
+    )
+    this.p()
+    this.b(`_addEntity(entity: ${addableEntity}): void {`, `}`, () => {
+      if (this.namedIndex instanceof IM.SubIndex) {
+        this.generateEntityFixedKeyAssignments(this.namedIndex.parentIndex)
+      } else {
+        this.p(
+          `// This is a top-level index, so adding an existing entity to it has no effect`
+        )
+      }
+    })
+    this.p()
+    this.b(`_addFromProps(props: ${addableProps}): void {`, `}`, () => {
+      const constructPropsName = this.importFrom(
+        Filenames.entity(this.entity),
+        `${this.entity.name}ConstructProps`
+      )
+      this.b(`const constructProps: ${constructPropsName} = {`, `}`, () => {
+        this.p(`...props,`)
+        if (this.namedIndex instanceof IM.SubIndex) {
+          this.p(`...this.fixedKeys,`)
+        }
+      })
+      this.p(`this.model.entities.${this.entity.fullName}.add(constructProps)`)
+    })
+  }
+
+  generateEntityFixedKeyAssignments(namedIndex: IM.NamedIndex) {
+    if (namedIndex instanceof IM.SubIndex) {
+      this.generateEntityFixedKeyAssignments(namedIndex.parentIndex)
+    }
+    if (namedIndex.index instanceof IM.KeyedIndex) {
+      for (const keyProp of namedIndex.index.keyProperties) {
+        const name = keyProp.property.name
+        this.p(`entity.${name} = this.fixedKeys.${name}`)
+      }
+    }
   }
 
   generateShouldIncludeDefault(index: IM.Index) {
@@ -200,16 +281,13 @@ export class EntityIndexImplSourceFile extends SourceFile {
       subindexFile,
       `create${subindex.name}Impl`
     )
-    const fixedKeysName = this.importFrom(
-      subindexFile,
-      `FixedKeys`
-    )
+    const fixedKeysName = this.importFrom(subindexFile, `FixedKeys`)
     this.b(
       `createSubindexes(context: ${irt}.indexes.IndexImplContext, ikey: IndexKey): ${this.defaultSubindexesClass} {`,
       `}`,
       () => {
         this.p(`// Convert parent fixedKeys + ikey to subindex fixedKeys`)
-        this.b(`const fixedKeys: ${fixedKeysName} = {`, `}`, ()=>{
+        this.b(`const fixedKeys: ${fixedKeysName} = {`, `}`, () => {
           if (this.namedIndex instanceof IM.SubIndex) {
             this.p(`...this.fixedKeys,`)
           }
@@ -219,8 +297,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
               const keyProp = keyProperties[0]!
               const name = keyProp.property.name
               this.p(`${name}: ikey,`)
-            }
-            else {
+            } else {
               for (const keyProp of keyProperties) {
                 const name = keyProp.property.name
                 this.p(`${name}: ikey.${name},`)
@@ -228,7 +305,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
             }
           }
         })
-        this.p(`return ${createIndexName}(this.context, fixedKeys)`)
+        this.p(`return ${createIndexName}(this.model, this.context, fixedKeys)`)
       }
     )
   }
@@ -412,28 +489,12 @@ export class EntityIndexImplSourceFile extends SourceFile {
               `create${subindex.name}Impl`
             )
             this.p(
-              `this.${subindex.name} = ${createIndexName}(this.config.context, config.fixedKeys)`
+              `this.${subindex.name} = ${createIndexName}(config.model, config.context, config.fixedKeys)`
             )
           }
         }
       }
     )
-  }
-
-  generateAdd() {
-    const addProps = this.importFrom(
-      Filenames.entityIndex(this.entity, this.namedIndex),
-      `${this.entity.name}AddProps`
-    )
-    const entityProp = this.importFrom(
-      Filenames.entity(this.entity),
-      `${this.entity.name}`
-    )
-    const canAcceptEntity = this.areAllFixedKeyPropertiesMutable(this.namedIndex)
-    const entityArg = canAcceptEntity ? `${entityProp} | ${addProps}` : `${addProps}`
-    this.b(`add(entity: ${entityArg}): void {`, `}`, ()=>{
-      this.p(`// FIXME - implement this`)
-    })
   }
 
   get indexBaseClass() {
@@ -444,21 +505,25 @@ export class EntityIndexImplSourceFile extends SourceFile {
   }
 
   get indexBaseClassParameters() {
+    const addable = this.importFrom(
+      Filenames.entityIndex(this.entity, this.namedIndex),
+      `Addable`
+    )
     const index = this.namedIndex.index
     if (index instanceof IM.UnkeyedIndex) {
-      return `${this.entity.name}Impl`
+      return `${this.entity.name}Impl, Addable`
     } else if (index instanceof IM.KeyedIndex) {
       if (index instanceof IM.MapIndex) {
         if (index.unique) {
-          return `${this.entity.name}Impl, Key, MapKey`
+          return `${this.entity.name}Impl, Addable, Key, MapKey`
         } else {
-          return `${this.entity.name}Impl, Key, IndexKey, MapKey, ${this.defaultSubindexesClass}`
+          return `${this.entity.name}Impl, Addable, Key, IndexKey, MapKey, ${this.defaultSubindexesClass}`
         }
       } else {
         if (index.unique) {
-          return `${this.entity.name}Impl, Key`
+          return `${this.entity.name}Impl, Addable, Key`
         } else {
-          return `${this.entity.name}Impl, Key, IndexKey, ${this.defaultSubindexesClass}`
+          return `${this.entity.name}Impl, Addable, Key, IndexKey, ${this.defaultSubindexesClass}`
         }
       }
     } else {
@@ -469,7 +534,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
   get indexConfigBaseClass() {
     const irt = this.IRTImport
     const className = `${irt}.indexes.${this.indexBaseClassName}Config`
-    const params = this.indexBaseClassParameters
+    const params = this.indexConfigBaseClassParameters
     return `${className}<${params}>`
   }
 
@@ -781,16 +846,12 @@ export class EntityIndexImplSourceFile extends SourceFile {
   // expected to correspond to a key in that MapIndex)
   generateFixedKeys(index: IM.SubIndex) {
     const parent = index.parentIndex
-    const extendsDecl = (()=>{
+    const extendsDecl = (() => {
       if (parent instanceof IM.SubIndex) {
         const parentFile = Filenames.entityIndexImpl(this.entity, parent)
-        const parentFixedKeysName = this.importFrom(
-          parentFile,
-          `FixedKeys`
-        )
+        const parentFixedKeysName = this.importFrom(parentFile, `FixedKeys`)
         return `extends ${parentFixedKeysName} `
-      }
-      else {
+      } else {
         return ""
       }
     })()

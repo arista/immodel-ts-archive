@@ -5,14 +5,15 @@ import {MapIndexImpl} from "./MapIndexImpl"
 import {MapIndexImplConfig} from "./MapIndexImpl"
 import {ValueSupplier} from "../ValueSupplier"
 
-export interface UniqueMapIndexImplConfig<E, K>
-  extends MapIndexImplConfig<E, K> {}
+export interface UniqueMapIndexImplConfig<E, A, K>
+  extends MapIndexImplConfig<E, A, K> {}
 
 export abstract class UniqueMapIndexImpl<
   E,
+  A,
   K,
-  C extends UniqueMapIndexImplConfig<E, K>,
-> extends MapIndexImpl<E, K, C> {
+  C extends UniqueMapIndexImplConfig<E, A, K>,
+> extends MapIndexImpl<E, A, K, C> {
   constructor(config: C) {
     super(config)
   }

@@ -3,15 +3,17 @@
 import {SetIndexImpl} from "./SetIndexImpl"
 import {SetIndexImplConfig} from "./SetIndexImpl"
 
-export interface ListSetIndexImplConfig<E> extends SetIndexImplConfig<E> {}
+export interface ListSetIndexImplConfig<E, A>
+  extends SetIndexImplConfig<E, A> {}
 
-export class ListSetIndexImpl<E> extends SetIndexImpl<
+export class ListSetIndexImpl<E, A> extends SetIndexImpl<
   E,
-  ListSetIndexImplConfig<E>
+  A,
+  ListSetIndexImplConfig<E, A>
 > {
   entries: Array<E> = []
 
-  constructor(config: ListSetIndexImplConfig<E>) {
+  constructor(config: ListSetIndexImplConfig<E, A>) {
     super(config)
   }
 

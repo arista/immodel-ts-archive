@@ -10,8 +10,8 @@ import {MapIndexImplConfig} from "./MapIndexImpl"
 import {ValueSupplier} from "../ValueSupplier"
 import {IndexImplContext} from "./IndexImpl"
 
-export interface ManyMapIndexImplConfig<E, K, IK, S>
-  extends MapIndexImplConfig<E, K> {
+export interface ManyMapIndexImplConfig<E, A, K, IK, S>
+  extends MapIndexImplConfig<E, A, K> {
   toIKey(key: K): IK
   ikeysEqual(key1: IK, key2: IK): boolean
   createSubindexes(context: IndexImplContext, ikey: IK): S
@@ -29,11 +29,12 @@ export interface ManyMapIndexImplConfig<E, K, IK, S>
 
 export abstract class ManyMapIndexImpl<
   E,
+  A,
   K,
   IK,
   S,
-  C extends ManyMapIndexImplConfig<E, K, IK, S>,
-> extends MapIndexImpl<E, K, C> {
+  C extends ManyMapIndexImplConfig<E, A, K, IK, S>,
+> extends MapIndexImpl<E, A, K, C> {
   constructor(config: C) {
     super(config)
   }

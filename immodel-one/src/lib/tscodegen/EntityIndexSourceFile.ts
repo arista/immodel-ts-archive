@@ -30,8 +30,6 @@ export class EntityIndexSourceFile extends SourceFile {
       `export interface ${this.namedIndex.name}Index extends ${baseClass} {`,
       `}`,
       () => {
-        this.generateAdd()
-
         if (this.namedIndex.isDefaultSubindex) {
           this.generateSiblingSubindexes()
         }
@@ -41,6 +39,8 @@ export class EntityIndexSourceFile extends SourceFile {
       this.p()
       this.generateIndexKey(index)
     }
+    this.p()
+    this.generateAddable()
     this.p()
     this.generateAddProps()
   }
@@ -70,17 +70,17 @@ export class EntityIndexSourceFile extends SourceFile {
   get indexTypeParams() {
     const index = this.namedIndex.index
     if (index instanceof IM.UnkeyedIndex) {
-      return `${this.entityName}`
+      return `${this.entityName}, Addable`
     } else if (index instanceof IM.KeyedIndex) {
       if (index.unique) {
-        return `${this.entityName}, IndexKey`
+        return `${this.entityName}, Addable, IndexKey`
       } else {
         const defaultSubindex = index.defaultSubindex
         const valueName = this.importFrom(
           Filenames.entityIndex(this.entity, defaultSubindex),
           `defaultIndex`
         )
-        return `${this.entityName}, IndexKey, ${valueName}`
+        return `${this.entityName}, Addable, IndexKey, ${valueName}`
       }
     } else {
       throw new Error(`Unknown index class`)
@@ -116,14 +116,16 @@ export class EntityIndexSourceFile extends SourceFile {
     }
   }
 
-  generateAdd() {
+  generateAddable() {
     // If all of the key properties are mutable, then allow an
     // already-created entity to be added.  Otherwise, only allow the
     // entity to be added by its props (which won't include the key
     // properties, since those will be set automatically when added to
     // the index)
-    const entityArg = this.areAllFixedKeyPropertiesMutable(this.namedIndex) ? `${this.entityName} | ${this.entityName}AddProps` : `${this.entityName}AddProps`
-    this.p(`add(entity: ${entityArg}): void`)
+    const addable = this.areAllFixedKeyPropertiesMutable(this.namedIndex)
+      ? `${this.entityName} | ${this.entityName}AddProps`
+      : `${this.entityName}AddProps`
+    this.p(`export type Addable = ${addable}`)
   }
 
   generateAddProps() {
@@ -148,7 +150,7 @@ export class EntityIndexSourceFile extends SourceFile {
   isFixedKeyProperty(index: IM.NamedIndex, prop: IM.Property): boolean {
     // If this is a subindex, check the parent index's key properties
     if (index instanceof IM.SubIndex) {
-      return this.isFixedKeyPropertyOfParent(index, prop)
+      return this.isFixedKeyPropertyOfParent(index.parentIndex, prop)
     } else {
       return false
     }

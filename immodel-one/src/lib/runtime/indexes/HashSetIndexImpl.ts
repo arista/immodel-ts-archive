@@ -3,15 +3,17 @@
 import {SetIndexImpl} from "./SetIndexImpl"
 import {SetIndexImplConfig} from "./SetIndexImpl"
 
-export interface HashSetIndexImplConfig<E> extends SetIndexImplConfig<E> {}
+export interface HashSetIndexImplConfig<E, A>
+  extends SetIndexImplConfig<E, A> {}
 
-export class HashSetIndexImpl<E> extends SetIndexImpl<
+export class HashSetIndexImpl<E, A> extends SetIndexImpl<
   E,
-  HashSetIndexImplConfig<E>
+  A,
+  HashSetIndexImplConfig<E, A>
 > {
   entries = new Map<E, E>()
 
-  constructor(config: HashSetIndexImplConfig<E>) {
+  constructor(config: HashSetIndexImplConfig<E, A>) {
     super(config)
   }
 

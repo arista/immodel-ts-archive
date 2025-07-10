@@ -3,16 +3,17 @@ import {Entry} from "./UniqueMapIndexImpl"
 import {UniqueSortedIndexImplConfig} from "./UniqueSortedIndexImpl"
 import * as sorting from "./Sorting"
 
-export interface UniqueBTreeIndexImplConfig<E, K>
-  extends UniqueSortedIndexImplConfig<E, K> {}
+export interface UniqueBTreeIndexImplConfig<E, A, K>
+  extends UniqueSortedIndexImplConfig<E, A, K> {}
 
 // A BTree index in which a key can map to at most one Entity
-export class UniqueBTreeIndexImpl<E, K> extends UniqueSortedIndexImpl<
+export class UniqueBTreeIndexImpl<E, A, K> extends UniqueSortedIndexImpl<
   E,
+  A,
   K,
-  UniqueBTreeIndexImplConfig<E, K>
+  UniqueBTreeIndexImplConfig<E, A, K>
 > {
-  constructor(config: UniqueBTreeIndexImplConfig<E, K>) {
+  constructor(config: UniqueBTreeIndexImplConfig<E, A, K>) {
     super(config)
   }
 

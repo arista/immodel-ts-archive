@@ -5,19 +5,20 @@ import * as sorting from "./Sorting"
 import {assertNonNull} from "../assertNonNull"
 import type {Integer} from "./Integer"
 
-export interface UniqueSortedListIndexImplConfig<E, K>
-  extends UniqueSortedIndexImplConfig<E, K> {}
+export interface UniqueSortedListIndexImplConfig<E, A, K>
+  extends UniqueSortedIndexImplConfig<E, A, K> {}
 
 // A SortedList index in which a key can map to at most one Entity
-export class UniqueSortedListIndexImpl<E, K> extends UniqueSortedIndexImpl<
+export class UniqueSortedListIndexImpl<E, A, K> extends UniqueSortedIndexImpl<
   E,
+  A,
   K,
-  UniqueSortedListIndexImplConfig<E, K>
+  UniqueSortedListIndexImplConfig<E, A, K>
 > {
   entries: Array<Entry<E, K>> = []
   getKey = (ix: Integer) => this.entries[ix]!.key
 
-  constructor(config: UniqueSortedListIndexImplConfig<E, K>) {
+  constructor(config: UniqueSortedListIndexImplConfig<E, A, K>) {
     super(config)
   }
 

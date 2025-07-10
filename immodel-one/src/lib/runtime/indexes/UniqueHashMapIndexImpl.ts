@@ -3,20 +3,30 @@ import {UniqueMapIndexImplConfig} from "./UniqueMapIndexImpl"
 
 export type AllowedMapKeys = string | number | boolean | null
 
-export interface UniqueHashMapIndexImplConfig<E, K, MK extends AllowedMapKeys>
-  extends UniqueMapIndexImplConfig<E, K> {
+export interface UniqueHashMapIndexImplConfig<
+  E,
+  A,
+  K,
+  MK extends AllowedMapKeys,
+> extends UniqueMapIndexImplConfig<E, A, K> {
   toMapKey(key: K): MK
 }
 
 // A HashMap index in which a key can map to at most one Entity
 export class UniqueHashMapIndexImpl<
   E,
+  A,
   K,
   MK extends AllowedMapKeys,
-> extends UniqueMapIndexImpl<E, K, UniqueHashMapIndexImplConfig<E, K, MK>> {
+> extends UniqueMapIndexImpl<
+  E,
+  A,
+  K,
+  UniqueHashMapIndexImplConfig<E, A, K, MK>
+> {
   entries = new Map<MK, Entry<E, K>>()
 
-  constructor(config: UniqueHashMapIndexImplConfig<E, K, MK>) {
+  constructor(config: UniqueHashMapIndexImplConfig<E, A, K, MK>) {
     super(config)
   }
 

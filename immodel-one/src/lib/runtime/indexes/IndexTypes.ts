@@ -1,39 +1,43 @@
-export interface IndexBase<E> {
+export interface IndexBase<E, A> {
   count: number
   entities: IterableIterator<E>
   entitiesArray: Array<E>
+  add(entity: A): void
 }
 
-export interface SetIndex<E> extends IndexBase<E> {}
+export interface SetIndex<E, A> extends IndexBase<E, A> {}
 
-export interface HashSetIndex<E> extends SetIndex<E> {}
+export interface HashSetIndex<E, A> extends SetIndex<E, A> {}
 
-export interface ListSetIndex<E> extends SetIndex<E> {}
+export interface ListSetIndex<E, A> extends SetIndex<E, A> {}
 
-export interface MapIndex<E, K, V> extends IndexBase<E> {
+export interface MapIndex<E, A, K, V> extends IndexBase<E, A> {
   hasKey(key: K): boolean
   tryGet(key: K): V | null
   get(key: K): V
   get keys(): IterableIterator<K>
 }
 
-export interface UniqueMapIndex<E, K> extends MapIndex<E, K, E> {}
+export interface UniqueMapIndex<E, A, K> extends MapIndex<E, A, K, E> {}
 
-export interface UniqueHashMapIndex<E, K> extends UniqueMapIndex<E, K> {}
+export interface UniqueHashMapIndex<E, A, K> extends UniqueMapIndex<E, A, K> {}
 
-export interface UniqueSortedIndex<E, K> extends UniqueMapIndex<E, K> {}
+export interface UniqueSortedIndex<E, A, K> extends UniqueMapIndex<E, A, K> {}
 
-export interface UniqueSortedListIndex<E, K> extends UniqueSortedIndex<E, K> {}
+export interface UniqueSortedListIndex<E, A, K>
+  extends UniqueSortedIndex<E, A, K> {}
 
-export interface UniqueBTreeIndex<E, K> extends UniqueSortedIndex<E, K> {}
+export interface UniqueBTreeIndex<E, A, K> extends UniqueSortedIndex<E, A, K> {}
 
-export interface ManyMapIndex<E, K, V> extends MapIndex<E, K, V> {}
+export interface ManyMapIndex<E, A, K, V> extends MapIndex<E, A, K, V> {}
 
-export interface ManyHashMapIndex<E, K, V> extends ManyMapIndex<E, K, V> {}
+export interface ManyHashMapIndex<E, A, K, V>
+  extends ManyMapIndex<E, A, K, V> {}
 
-export interface ManySortedIndex<E, K, V> extends ManyMapIndex<E, K, V> {}
+export interface ManySortedIndex<E, A, K, V> extends ManyMapIndex<E, A, K, V> {}
 
-export interface ManySortedListIndex<E, K, V>
-  extends ManySortedIndex<E, K, V> {}
+export interface ManySortedListIndex<E, A, K, V>
+  extends ManySortedIndex<E, A, K, V> {}
 
-export interface ManyBTreeIndex<E, K, V> extends ManySortedIndex<E, K, V> {}
+export interface ManyBTreeIndex<E, A, K, V>
+  extends ManySortedIndex<E, A, K, V> {}

@@ -3,15 +3,16 @@
 import {IndexImpl} from "./IndexImpl"
 import {IndexImplConfig} from "./IndexImpl"
 
-export interface MapIndexImplConfig<E, K> extends IndexImplConfig<E> {
+export interface MapIndexImplConfig<E, A, K> extends IndexImplConfig<E, A> {
   toKey(entity: E): K
 }
 
 export abstract class MapIndexImpl<
   E,
+  A,
   K,
-  C extends MapIndexImplConfig<E, K>,
-> extends IndexImpl<E, C> {
+  C extends MapIndexImplConfig<E, A, K>,
+> extends IndexImpl<E, A, C> {
   constructor(config: C) {
     super(config)
   }

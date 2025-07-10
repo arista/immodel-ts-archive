@@ -86,7 +86,10 @@ export abstract class SourceFile {
   get IRTImport() {
     // FIXME - implement this
     //return this.importAllFromExternal("immodel-ts-runtime", "IRT")
-    return this.importAllFromExternal("/data/repos/github/arista/immodel-ts/immodel-one/src/lib/runtime/index", "IRT")
+    return this.importAllFromExternal(
+      "/data/repos/github/arista/immodel-ts/immodel-one/src/lib/runtime/index",
+      "IRT"
+    )
   }
 
   generateType(type: IM.Type): string {

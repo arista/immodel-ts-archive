@@ -7,30 +7,33 @@ export type AllowedMapKeys = string | number | boolean | null
 
 export interface ManyHashMapIndexImplConfig<
   E,
+  A,
   K,
   IK,
   MK extends AllowedMapKeys,
   S,
-> extends ManyMapIndexImplConfig<E, K, IK, S> {
+> extends ManyMapIndexImplConfig<E, A, K, IK, S> {
   toMapKey(key: IK): MK
 }
 
 export class ManyHashMapIndexImpl<
   E,
+  A,
   K,
   IK,
   MK extends AllowedMapKeys,
   S,
 > extends ManyMapIndexImpl<
   E,
+  A,
   K,
   IK,
   S,
-  ManyHashMapIndexImplConfig<E, K, IK, MK, S>
+  ManyHashMapIndexImplConfig<E, A, K, IK, MK, S>
 > {
   entries = new Map<MK, Entry<S, IK>>()
 
-  constructor(config: ManyHashMapIndexImplConfig<E, K, IK, MK, S>) {
+  constructor(config: ManyHashMapIndexImplConfig<E, A, K, IK, MK, S>) {
     super(config)
   }
 

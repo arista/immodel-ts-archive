@@ -7,22 +7,24 @@ import * as sorting from "./Sorting"
 import {assertNonNull} from "../assertNonNull"
 import type {Integer} from "./Integer"
 
-export interface ManySortedListIndexImplConfig<E, K, IK, S>
-  extends ManySortedIndexImplConfig<E, K, IK, S> {}
+export interface ManySortedListIndexImplConfig<E, A, K, IK, S>
+  extends ManySortedIndexImplConfig<E, A, K, IK, S> {}
 
 export abstract class ManySortedListIndexImpl<
   E,
+  A,
   K,
   IK,
   S,
 > extends ManySortedIndexImpl<
   E,
+  A,
   K,
   IK,
   S,
-  ManySortedListIndexImplConfig<E, K, IK, S>
+  ManySortedListIndexImplConfig<E, A, K, IK, S>
 > {
-  constructor(config: ManySortedListIndexImplConfig<E, K, IK, S>) {
+  constructor(config: ManySortedListIndexImplConfig<E, A, K, IK, S>) {
     super(config)
   }
 

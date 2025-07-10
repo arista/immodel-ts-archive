@@ -3,12 +3,13 @@
 import {IndexImpl} from "./IndexImpl"
 import {IndexImplConfig} from "./IndexImpl"
 
-export interface SetIndexImplConfig<E> extends IndexImplConfig<E> {}
+export interface SetIndexImplConfig<E, A> extends IndexImplConfig<E, A> {}
 
 export abstract class SetIndexImpl<
   E,
-  C extends SetIndexImplConfig<E>,
-> extends IndexImpl<E, C> {
+  A,
+  C extends SetIndexImplConfig<E, A>,
+> extends IndexImpl<E, A, C> {
   constructor(config: C) {
     super(config)
   }
