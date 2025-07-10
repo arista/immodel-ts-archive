@@ -9,7 +9,7 @@ export interface IndexImplContext {
 export interface IndexImplConfig<E, A> {
   context: IndexImplContext
   shouldInclude(entity: E): boolean
-  add(entity: A): void
+  add(entity: A): E
 }
 
 export abstract class IndexImpl<E, A, C extends IndexImplConfig<E, A>>
@@ -64,8 +64,8 @@ export abstract class IndexImpl<E, A, C extends IndexImplConfig<E, A>>
 
   // App method for adding an entity directly to an index, usually
   // used on relationships and subindexes
-  add(entity: A): void {
-    this.config.add(entity)
+  add(entity: A): E {
+    return this.config.add(entity)
   }
 
   //--------------------------------------------------

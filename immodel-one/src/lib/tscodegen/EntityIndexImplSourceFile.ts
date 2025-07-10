@@ -167,16 +167,16 @@ export class EntityIndexImplSourceFile extends SourceFile {
       indexTypesFile,
       `${this.entity.name}AddProps`
     )
-    this.b(`add(entity: ${addable}): void {`, `}`, () => {
+    this.b(`add(entity: ${addable}): ${addableEntity} {`, `}`, () => {
       if (this.areAllFixedKeyPropertiesMutable(this.namedIndex)) {
         this.b(`if (this._isAddableEntity(entity)) {`, `}`, () => {
-          this.p(`this._addEntity(entity)`)
+          this.p(`return this._addEntity(entity)`)
         })
         this.b(`else {`, `}`, () => {
-          this.p(`this._addFromProps(entity)`)
+          this.p(`return this._addFromProps(entity)`)
         })
       } else {
-        this.p(`this._addFromProps(entity)`)
+        this.p(`return this._addFromProps(entity)`)
       }
     })
     this.p()
@@ -191,29 +191,41 @@ export class EntityIndexImplSourceFile extends SourceFile {
       }
     )
     this.p()
-    this.b(`_addEntity(entity: ${addableEntity}): void {`, `}`, () => {
-      if (this.namedIndex instanceof IM.SubIndex) {
-        this.generateEntityFixedKeyAssignments(this.namedIndex.parentIndex)
-      } else {
-        this.p(
-          `// This is a top-level index, so adding an existing entity to it has no effect`
-        )
-      }
-    })
-    this.p()
-    this.b(`_addFromProps(props: ${addableProps}): void {`, `}`, () => {
-      const constructPropsName = this.importFrom(
-        Filenames.entity(this.entity),
-        `${this.entity.name}ConstructProps`
-      )
-      this.b(`const constructProps: ${constructPropsName} = {`, `}`, () => {
-        this.p(`...props,`)
+    this.b(
+      `_addEntity(entity: ${addableEntity}): ${addableEntity} {`,
+      `}`,
+      () => {
         if (this.namedIndex instanceof IM.SubIndex) {
-          this.p(`...this.fixedKeys,`)
+          this.generateEntityFixedKeyAssignments(this.namedIndex.parentIndex)
+        } else {
+          this.p(
+            `// This is a top-level index, so adding an existing entity to it has no effect`
+          )
         }
-      })
-      this.p(`this.model.entities.${this.entity.fullName}.add(constructProps)`)
-    })
+        this.p(`return entity`)
+      }
+    )
+    this.p()
+    this.b(
+      `_addFromProps(props: ${addableProps}): ${addableEntity} {`,
+      `}`,
+      () => {
+        const constructPropsName = this.importFrom(
+          Filenames.entity(this.entity),
+          `${this.entity.name}ConstructProps`
+        )
+        this.b(`const constructProps: ${constructPropsName} = {`, `}`, () => {
+          this.p(`...props,`)
+          if (this.namedIndex instanceof IM.SubIndex) {
+            this.p(`...this.fixedKeys,`)
+          }
+        })
+        this.p(
+          `const instance = this.model.entities.${this.entity.fullName}.add(constructProps)`
+        )
+        this.p(`return instance`)
+      }
+    )
   }
 
   generateEntityFixedKeyAssignments(namedIndex: IM.NamedIndex) {
@@ -305,7 +317,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
             }
           }
         })
-        this.p(`return ${createIndexName}(this.model, this.context, fixedKeys)`)
+        this.p(`return ${createIndexName}(this.model, context, fixedKeys)`)
       }
     )
   }
@@ -420,7 +432,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   generateConfigGetSubindexesEntities(index: IM.KeyedIndex) {
     this.b(
-      `getSubindexesEntities(subindexes: ${this.defaultSubindexesClass}): IterableIterator<${this.entity.name}Impl> {`,
+      `getSubindexesEntities(subindexes: ${this.defaultSubindexesClass}): IterableIterator<${this.entity.name}> {`,
       `}`,
       () => {
         this.p(`return subindexes.entities`)
@@ -511,19 +523,19 @@ export class EntityIndexImplSourceFile extends SourceFile {
     )
     const index = this.namedIndex.index
     if (index instanceof IM.UnkeyedIndex) {
-      return `${this.entity.name}Impl, Addable`
+      return `${this.entity.name}, Addable`
     } else if (index instanceof IM.KeyedIndex) {
       if (index instanceof IM.MapIndex) {
         if (index.unique) {
-          return `${this.entity.name}Impl, Addable, Key, MapKey`
+          return `${this.entity.name}, Addable, Key, MapKey`
         } else {
-          return `${this.entity.name}Impl, Addable, Key, IndexKey, MapKey, ${this.defaultSubindexesClass}`
+          return `${this.entity.name}, Addable, Key, IndexKey, MapKey, ${this.defaultSubindexesClass}`
         }
       } else {
         if (index.unique) {
-          return `${this.entity.name}Impl, Addable, Key`
+          return `${this.entity.name}, Addable, Key`
         } else {
-          return `${this.entity.name}Impl, Addable, Key, IndexKey, ${this.defaultSubindexesClass}`
+          return `${this.entity.name}, Addable, Key, IndexKey, ${this.defaultSubindexesClass}`
         }
       }
     } else {

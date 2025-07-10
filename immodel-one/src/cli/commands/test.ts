@@ -41,6 +41,7 @@ export class Command extends OC.Command {
               .equals("id")
               .subindexes({
                 orderJobName: i.sorted([k("jobName").desc(), "id"]).if("good"),
+                byJobName: i.hashMap("jobName"),
               }),
           })
           .indexes({
@@ -122,9 +123,15 @@ export class Command extends OC.Command {
       good: true,
     })
 
+    const j5 = u1.jobs.add({
+      jobName: "Dealer",
+      good: true,
+    })
+    console.log(`j5: ${JSON.stringify(j5.toJSON())}`)
+
     console.log(`u1.jobs:`)
     console.log(`u1.jobs: ${u1.jobs}`)
-    for (const j of u1.jobs.entities) {
+    for (const j of u1.jobs) {
       console.log(`  ${j} (${JSON.stringify(j.toJSON())})`)
     }
 

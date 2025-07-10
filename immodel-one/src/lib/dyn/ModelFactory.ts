@@ -668,7 +668,9 @@ function createEntitiesImpl(
       for (const index of entity.declaredIndexes) {
         const indexModule = indexModules.get(index)
         ;(this as any)[index.name] = indexModule?.createIndexImpl(
-          this.__model.indexImplContext
+          this.__model,
+          this.__model.indexImplContext,
+          null
         )
       }
     }
@@ -792,7 +794,8 @@ type IndexImplConfigClass<
     E,
     any
   >,
-> = new (context: IRT.indexes.IndexImplContext) => C
+  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+> = new (model: M, context: IRT.indexes.IndexImplContext, fixedKeys: any) => C
 
 type CreateIndexImplFn<
   E extends IRT.EntityBase = IRT.EntityBase,
@@ -805,7 +808,8 @@ type CreateIndexImplFn<
     any,
     C
   >,
-> = (context: IRT.indexes.IndexImplContext) => IX
+  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+> = (model: M, context: IRT.indexes.IndexImplContext, fixedKeys: any) => IX
 
 type IndexModule<
   E extends IRT.EntityBase = IRT.EntityBase,
@@ -901,8 +905,12 @@ function createIndexModule<
     indexModules
   )
 
-  const createIndexImpl: CreateIndexImplFn<E, C, IX> = (context) => {
-    const config = new indexImplConfig(context)
+  const createIndexImpl: CreateIndexImplFn<E, C, IX> = (
+    model,
+    context,
+    fixedKeys
+  ) => {
+    const config = new indexImplConfig(model, context, fixedKeys)
     return new indexImpl(config)
   }
 
@@ -968,7 +976,9 @@ function createIndexImplClass<
         for (const subindex of namedIndex.siblingSubindexes) {
           const subindexModule = indexModules.get(subindex)!
           ;(this as any)[subindex.name] = subindexModule.createIndexImpl(
-            config.context
+            config.model,
+            config.context,
+            config.fixedKeys
           )
         }
       }
@@ -1029,11 +1039,70 @@ function createIndexImplConfigClass<
   indexModules: IndexModules
 ): IndexImplConfigClass<E, C> {
   const {index} = namedIndex
+
+  function assignEntityFixedKeyAssignments(
+    namedIndex: IM.NamedIndex,
+    entity: E,
+    fixedKeys: any
+  ) {
+    if (namedIndex instanceof IM.SubIndex) {
+      assignEntityFixedKeyAssignments(namedIndex.parentIndex, entity, fixedKeys)
+    }
+    if (namedIndex.index instanceof IM.KeyedIndex) {
+      for (const keyProp of namedIndex.index.keyProperties) {
+        const name = keyProp.property.name
+        ;(entity as any)[name] = fixedKeys[name]
+      }
+    }
+  }
+
   const clazz = class IndexImplConfig {
-    constructor(public context: IRT.indexes.IndexImplContext) {}
+    constructor(
+      public model: IM.Model,
+      public context: IRT.indexes.IndexImplContext,
+      public fixedKeys: any
+    ) {}
 
     shouldInclude(entity: E): boolean {
       return indexModule.shouldInclude(entity)
+    }
+
+    add(entity: any): E {
+      if (this._isAddableEntity(entity)) {
+        return this._addEntity(entity)
+      } else {
+        return this._addFromProps(entity)
+      }
+    }
+
+    _isAddableEntity(entity: any): entity is E {
+      // Distinguish between the entity and props cases by
+      // looking for the presence of the remove() method, which
+      // will always be present only on the entity
+      return typeof (entity as any).remove === "function"
+    }
+
+    _addEntity(entity: E) {
+      if (namedIndex instanceof IM.SubIndex) {
+        assignEntityFixedKeyAssignments(
+          namedIndex.parentIndex,
+          entity,
+          this.fixedKeys
+        )
+      } else {
+        // This is a top-level index, so adding an existing entity to it has no effect
+      }
+      return entity
+    }
+
+    _addFromProps(props: any) {
+      const constructProps = {
+        ...props,
+        ...this.fixedKeys,
+      }
+      const entities = navigate(this.model.entities, entity.fullNameParts)
+      const instance = entities.add(constructProps)
+      return instance
     }
   }
 
@@ -1085,7 +1154,27 @@ function createIndexImplConfigClass<
       ) {
         const subindex = index.defaultSubindex
         const subindexModule = indexModules.get(subindex)!
-        return subindexModule.createIndexImpl(context)
+
+        // Convert parent fixedKeys + ikey to subindex fixedKeys
+        const fixedKeys: any = {}
+        if (namedIndex instanceof IM.SubIndex) {
+          Object.assign(fixedKeys, this.fixedKeys)
+        }
+        if (index instanceof IM.KeyedIndex) {
+          const keyProperties = index.keyProperties
+          if (keyProperties.length === 1) {
+            const keyProp = keyProperties[0]!
+            const name = keyProp.property.name
+            fixedKeys[name] = ikey
+          } else {
+            for (const keyProp of keyProperties) {
+              const name = keyProp.property.name
+              fixedKeys[name] = ikey[name]
+            }
+          }
+        }
+
+        return subindexModule.createIndexImpl(this.model, context, fixedKeys)
       }
 
       clazzProto.addEntityToSubindexes = function (
@@ -1520,7 +1609,7 @@ function generateRelationshipGetter(
     if (relationship.isManyType) {
       const ret = ix.tryGet(key)
       if (ret == null) {
-        return ix.createSubindexes()
+        return ix.createSubindexes(key)
       }
       return ret
     } else if (!relationship.optional) {

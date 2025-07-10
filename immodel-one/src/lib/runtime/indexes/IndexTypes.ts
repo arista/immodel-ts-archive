@@ -2,7 +2,7 @@ export interface IndexBase<E, A> {
   count: number
   entities: IterableIterator<E>
   entitiesArray: Array<E>
-  add(entity: A): void
+  add(entity: A): E
 }
 
 export interface SetIndex<E, A> extends IndexBase<E, A> {}
