@@ -208,7 +208,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `createSubindexes(context: ${irt}.indexes.IndexImplContext, ikey: IndexKey): ${this.defaultSubindexesClass} {`,
       `}`,
       () => {
-        this.b(`// Convert parent fixedKeys + ikey to subindex fixedKeys`)
+        this.p(`// Convert parent fixedKeys + ikey to subindex fixedKeys`)
         this.b(`const fixedKeys: ${fixedKeysName} = {`, `}`, ()=>{
           if (this.namedIndex instanceof IM.SubIndex) {
             this.p(`...this.fixedKeys,`)
@@ -429,7 +429,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
       Filenames.entity(this.entity),
       `${this.entity.name}`
     )
-    const entityArg = this.areAllFixedKeyPropertiesMutable(this.namedIndex) ? `${entityProp} | ${addProps}` : `${addProps}`
+    const canAcceptEntity = this.areAllFixedKeyPropertiesMutable(this.namedIndex)
+    const entityArg = canAcceptEntity ? `${entityProp} | ${addProps}` : `${addProps}`
     this.b(`add(entity: ${entityArg}): void {`, `}`, ()=>{
       this.p(`// FIXME - implement this`)
     })
