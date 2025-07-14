@@ -1,4 +1,4 @@
-export interface IndexBase<E, A> {
+export interface IndexBase<E, A> extends Iterable<E> {
   count: number
   entities: IterableIterator<E>
   entitiesArray: Array<E>
