@@ -35,6 +35,7 @@ const schema = buildSchema(({b, d, p, i, r, k, f}) =>
       .indexes({
         byUserId: i.hashMap("userId").subindexes({
           byName2: i.hashMap(["name2"]),
+          byName3: i.hashMap(["name2"]),
         }),
       }),
     Address: d.entity().properties({

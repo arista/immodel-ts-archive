@@ -38,7 +38,7 @@ export class ASTToIModel {
     this.addEntitiesProperties()
     this.addEntitiesIndexes()
     this.addEntitiesRelationships()
-    this.deduplicateIndexes()
+    this.deduplicateEntitiesIndexes()
     this.assignIndexesToProperties()
   }
 
@@ -1054,28 +1054,41 @@ export class ASTToIModel {
     }
   }
 
-  deduplicateIndexes() {
+  deduplicateEntitiesIndexes() {
     this.prepareImplSubindexes()
 
     for (const entity of this.entities) {
-      for (const index of entity.declaredIndexes) {
-        // Search through all the other sibling indexes, excluding
-        // those that have already been found to be duplicates, and
-        // see if any of them are compatible
-        for (const targetIndex of entity.declaredIndexes) {
-          if (
-            targetIndex !== index &&
-            targetIndex.aliasToSibling == null &&
-            index.index.isCompatibleWith(targetIndex.index)
-          ) {
-            index.aliasToSibling = targetIndex
-            this.mergeSiblingSubindexes(index, targetIndex, index)
-          }
+      this.deduplicateIndexes(entity.declaredIndexes)
+    }
+  }
+
+  deduplicateIndexes(indexes: Array<IM.NamedIndex>) {
+    for (const index of indexes) {
+      // Search through all the other sibling indexes, excluding
+      // those that have already been found to be duplicates, and
+      // see if any of them are compatible
+      for (const targetIndex of indexes) {
+        if (
+          targetIndex !== index &&
+          targetIndex.aliasToSibling == null &&
+          index.index.isCompatibleWith(targetIndex.index)
+        ) {
+          index.aliasToSibling = targetIndex
+          this.mergeSiblingSubindexes(index, targetIndex, index)
         }
       }
     }
 
-    // FIXME - recursively deduplicate the subindexes in each index
+    // Now go through the indexes again, and deduplicate the
+    // subindexes
+    for (const index of indexes) {
+      if (index.aliasToSibling == null) {
+        const ix = index.index
+        if (ix instanceof IM.KeyedIndex) {
+          this.deduplicateIndexes(ix.implSubindexes)
+        }
+      }
+    }
   }
 
   // Copy the subindex lists to the implSubindex lists, in preparation

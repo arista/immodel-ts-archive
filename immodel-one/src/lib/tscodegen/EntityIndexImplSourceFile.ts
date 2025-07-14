@@ -49,6 +49,9 @@ export class EntityIndexImplSourceFile extends SourceFile {
           this.p()
         }
         this.generateConstructor()
+        if (this.namedIndex.isDefaultSubindex) {
+          this.generateSiblingGetters()
+        }
       }
     )
     this.p()
@@ -336,24 +339,28 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `}`,
       () => {
         for (const subindex of index.implSubindexes) {
-          if (!subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              this.p(
-                `subindexes.${subindex.name}.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
-              )
-            } else {
-              this.p(`subindexes.${subindex.name}.addEntity(entity)`)
+          if (subindex.aliasToSibling == null) {
+            if (!subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                this.p(
+                  `subindexes.${subindex.name}.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+                )
+              } else {
+                this.p(`subindexes.${subindex.name}.addEntity(entity)`)
+              }
             }
           }
         }
         for (const subindex of index.implSubindexes) {
-          if (subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              this.p(
-                `return subindexes.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
-              )
-            } else {
-              this.p(`return subindexes.addEntity(entity)`)
+          if (subindex.aliasToSibling == null) {
+            if (subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                this.p(
+                  `return subindexes.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+                )
+              } else {
+                this.p(`return subindexes.addEntity(entity)`)
+              }
             }
           }
         }
@@ -367,24 +374,28 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `}`,
       () => {
         for (const subindex of index.implSubindexes) {
-          if (!subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              this.p(
-                `subindexes.${subindex.name}.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
-              )
-            } else {
-              this.p(`subindexes.${subindex.name}.removeEntity(entity)`)
+          if (subindex.aliasToSibling == null) {
+            if (!subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                this.p(
+                  `subindexes.${subindex.name}.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+                )
+              } else {
+                this.p(`subindexes.${subindex.name}.removeEntity(entity)`)
+              }
             }
           }
         }
         for (const subindex of index.implSubindexes) {
-          if (subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              this.p(
-                `return subindexes.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
-              )
-            } else {
-              this.p(`return subindexes.removeEntity(entity)`)
+          if (subindex.aliasToSibling == null) {
+            if (subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                this.p(
+                  `return subindexes.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+                )
+              } else {
+                this.p(`return subindexes.removeEntity(entity)`)
+              }
             }
           }
         }
@@ -398,22 +409,26 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `}`,
       () => {
         for (const subindex of index.implSubindexes) {
-          if (!subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              this.p(
-                `subindexes.${subindex.name}.entityKeyChanged(entity, oldKey.subindexKeys.${subindex.name}, newKey.subindexKeys.${subindex.name})`
-              )
+          if (subindex.aliasToSibling == null) {
+            if (!subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                this.p(
+                  `subindexes.${subindex.name}.entityKeyChanged(entity, oldKey.subindexKeys.${subindex.name}, newKey.subindexKeys.${subindex.name})`
+                )
+              }
             }
           }
         }
         for (const subindex of index.implSubindexes) {
-          if (subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              this.p(
-                `return subindexes.entityKeyChanged(entity, oldKey.subindexKeys.${subindex.name}, newKey.subindexKeys.${subindex.name})`
-              )
-            } else {
-              this.p(`return 0`)
+          if (subindex.aliasToSibling == null) {
+            if (subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                this.p(
+                  `return subindexes.entityKeyChanged(entity, oldKey.subindexKeys.${subindex.name}, newKey.subindexKeys.${subindex.name})`
+                )
+              } else {
+                this.p(`return 0`)
+              }
             }
           }
         }
@@ -427,10 +442,12 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `}`,
       () => {
         for (const subindex of index.implSubindexes) {
-          if (subindex.isDefault) {
-            this.p(`if (!subindexes.isEmpty) return false`)
-          } else {
-            this.p(`if (!subindexes.${subindex.name}.isEmpty) return false`)
+          if (subindex.aliasToSibling == null) {
+            if (subindex.isDefault) {
+              this.p(`if (!subindexes.isEmpty) return false`)
+            } else {
+              this.p(`if (!subindexes.${subindex.name}.isEmpty) return false`)
+            }
           }
         }
         this.p(`return true`)
@@ -486,7 +503,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
           subindexFile,
           `${subindex.name}Impl`
         )
-        this.p(`${subindex.name}: ${subindexClassName}`)
+        this.p(`__${subindex.name}: ${subindexClassName}`)
       }
     }
   }
@@ -502,21 +519,36 @@ export class EntityIndexImplSourceFile extends SourceFile {
           this.p()
           this.p(`// Other subindexes accessed through this default subindex`)
           for (const subindex of this.namedIndex.siblingImplSubindexes) {
-            const subindexFile = Filenames.entityIndexImpl(
-              this.entity,
-              subindex
-            )
-            const createIndexName = this.importFrom(
-              subindexFile,
-              `create${subindex.name}Impl`
-            )
-            this.p(
-              `this.${subindex.name} = ${createIndexName}(config.model, config.context, config.fixedKeys)`
-            )
+            if (subindex.aliasToSibling == null) {
+              const subindexFile = Filenames.entityIndexImpl(
+                this.entity,
+                subindex
+              )
+              const createIndexName = this.importFrom(
+                subindexFile,
+                `create${subindex.name}Impl`
+              )
+              this.p(
+                `this.__${subindex.name} = ${createIndexName}(config.model, config.context, config.fixedKeys)`
+              )
+            }
           }
         }
       }
     )
+  }
+
+  generateSiblingGetters() {
+    for (const subindex of this.namedIndex.siblingImplSubindexes) {
+      this.p()
+      this.b(`get ${subindex.name}() {`, `}`, () => {
+        if (subindex.aliasToSibling == null) {
+          this.p(`return this.__${subindex.name}`)
+        } else {
+          this.p(`return this.__${subindex.aliasToSibling.name}`)
+        }
+      })
+    }
   }
 
   get indexBaseClass() {
@@ -689,14 +721,19 @@ export class EntityIndexImplSourceFile extends SourceFile {
     this.p()
     this.b(`export interface SubindexKeys {`, `}`, () => {
       for (const subindex of index.implSubindexes) {
-        if (subindex.index instanceof IM.KeyedIndex) {
-          const subindexFile = Filenames.entityIndexImpl(this.entity, subindex)
-          const subindexKeyName = this.importFrom(
-            subindexFile,
-            `Key`,
-            `${subindex.name}Key`
-          )
-          this.p(`${subindex.name}: ${subindexKeyName}`)
+        if (subindex.aliasToSibling == null) {
+          if (subindex.index instanceof IM.KeyedIndex) {
+            const subindexFile = Filenames.entityIndexImpl(
+              this.entity,
+              subindex
+            )
+            const subindexKeyName = this.importFrom(
+              subindexFile,
+              `Key`,
+              `${subindex.name}Key`
+            )
+            this.p(`${subindex.name}: ${subindexKeyName}`)
+          }
         }
       }
     })
@@ -707,17 +744,19 @@ export class EntityIndexImplSourceFile extends SourceFile {
       () => {
         this.b(`return {`, `}`, () => {
           for (const subindex of index.implSubindexes) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              const subindexFile = Filenames.entityIndexImpl(
-                this.entity,
-                subindex
-              )
-              const toSubindexKeyName = this.importFrom(
-                subindexFile,
-                `toKey`,
-                `${subindex.name}toKey`
-              )
-              this.p(`${subindex.name}: ${toSubindexKeyName}(entity),`)
+            if (subindex.aliasToSibling == null) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                const subindexFile = Filenames.entityIndexImpl(
+                  this.entity,
+                  subindex
+                )
+                const toSubindexKeyName = this.importFrom(
+                  subindexFile,
+                  `toKey`,
+                  `${subindex.name}toKey`
+                )
+                this.p(`${subindex.name}: ${toSubindexKeyName}(entity),`)
+              }
             }
           }
         })

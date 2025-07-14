@@ -81,7 +81,9 @@ export class IModelToTSCode {
     )
     if (index.index instanceof IM.KeyedIndex) {
       for (const subindex of index.index.subindexes) {
-        this.createEntityIndexSourceFile(entity, subindex)
+        if (subindex.aliasToSibling == null) {
+          this.createEntityIndexSourceFile(entity, subindex)
+        }
       }
     }
   }
@@ -100,7 +102,9 @@ export class IModelToTSCode {
     )
     if (index.index instanceof IM.KeyedIndex) {
       for (const subindex of index.index.implSubindexes) {
-        this.createEntityIndexImplSourceFile(entity, subindex)
+        if (subindex.aliasToSibling == null) {
+          this.createEntityIndexImplSourceFile(entity, subindex)
+        }
       }
     }
   }

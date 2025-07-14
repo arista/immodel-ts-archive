@@ -893,7 +893,9 @@ function createNamedIndexModules(
   const {index} = namedIndex
   if (index instanceof IM.KeyedIndex) {
     for (const subindex of index.implSubindexes) {
-      createNamedIndexModules(model, entity, subindex, modules)
+      if (subindex.aliasToSibling == null) {
+        createNamedIndexModules(model, entity, subindex, modules)
+      }
     }
   }
 }
@@ -1001,16 +1003,34 @@ function createIndexImplClass<
 
       if (namedIndex.isDefaultSubindex) {
         // Generate the other subindexes accessed through this default subindex
-        for (const subindex of namedIndex.siblingSubindexes) {
-          const subindexModule = indexModules.get(subindex)!
-          ;(this as any)[subindex.name] = subindexModule.createIndexImpl(
-            config.model,
-            config.context,
-            config.fixedKeys
-          )
+        for (const subindex of namedIndex.siblingImplSubindexes) {
+          if (subindex.aliasToSibling == null) {
+            const subindexModule = indexModules.get(subindex)!
+            ;(this as any)[`__${subindex.name}`] =
+              subindexModule.createIndexImpl(
+                config.model,
+                config.context,
+                config.fixedKeys
+              )
+          }
         }
       }
     }
+  }
+
+  // Add the getters for each index
+  const clazzProto = clazz.prototype as any
+  for (const subindex of namedIndex.siblingImplSubindexes) {
+    Object.defineProperty(clazzProto, subindex.name, {
+      get: function (this: any) {
+        if (subindex.aliasToSibling == null) {
+          return this[`__${subindex.name}`]
+        } else {
+          return this[`__${subindex.aliasToSibling.name}`]
+        }
+      },
+      enumerable: true,
+    })
   }
 
   if (index instanceof IM.KeyedIndex) {
@@ -1214,22 +1234,32 @@ function createIndexImplConfigClass<
         subindexes: any
       ) {
         for (const subindex of index.implSubindexes) {
-          const {name} = subindex
-          if (!subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              subindexes[name].addEntityWithKey(entity, key.subindexKeys[name])
-            } else {
-              subindexes[name].addEntity(entity)
+          if (subindex.aliasToSibling == null) {
+            const {name} = subindex
+            if (!subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                subindexes[name].addEntityWithKey(
+                  entity,
+                  key.subindexKeys[name]
+                )
+              } else {
+                subindexes[name].addEntity(entity)
+              }
             }
           }
         }
         for (const subindex of index.implSubindexes) {
-          const {name} = subindex
-          if (subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              return subindexes.addEntityWithKey(entity, key.subindexKeys[name])
-            } else {
-              return subindexes.addEntity(entity)
+          if (subindex.aliasToSibling == null) {
+            const {name} = subindex
+            if (subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                return subindexes.addEntityWithKey(
+                  entity,
+                  key.subindexKeys[name]
+                )
+              } else {
+                return subindexes.addEntity(entity)
+              }
             }
           }
         }
@@ -1241,28 +1271,32 @@ function createIndexImplConfigClass<
         subindexes: any
       ) {
         for (const subindex of index.implSubindexes) {
-          const {name} = subindex
-          if (!subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              subindexes[name].removeEntityWithKey(
-                entity,
-                key.subindexKeys[name]
-              )
-            } else {
-              subindexes[name].removeEntity(entity)
+          if (subindex.aliasToSibling == null) {
+            const {name} = subindex
+            if (!subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                subindexes[name].removeEntityWithKey(
+                  entity,
+                  key.subindexKeys[name]
+                )
+              } else {
+                subindexes[name].removeEntity(entity)
+              }
             }
           }
         }
         for (const subindex of index.implSubindexes) {
-          const {name} = subindex
-          if (subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              return subindexes.removeEntityWithKey(
-                entity,
-                key.subindexKeys[name]
-              )
-            } else {
-              return subindexes.removeEntity(entity)
+          if (subindex.aliasToSibling == null) {
+            const {name} = subindex
+            if (subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                return subindexes.removeEntityWithKey(
+                  entity,
+                  key.subindexKeys[name]
+                )
+              } else {
+                return subindexes.removeEntity(entity)
+              }
             }
           }
         }
@@ -1275,26 +1309,30 @@ function createIndexImplConfigClass<
         subindexes: any
       ) {
         for (const subindex of index.implSubindexes) {
-          const {name} = subindex
-          if (!subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              subindexes[name].entityKeyChanged(
-                entity,
-                oldKey.subindexKeys[name],
-                newKey.subindexKeys[name]
-              )
+          if (subindex.aliasToSibling == null) {
+            const {name} = subindex
+            if (!subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                subindexes[name].entityKeyChanged(
+                  entity,
+                  oldKey.subindexKeys[name],
+                  newKey.subindexKeys[name]
+                )
+              }
             }
           }
         }
         for (const subindex of index.implSubindexes) {
-          const {name} = subindex
-          if (subindex.isDefault) {
-            if (subindex.index instanceof IM.KeyedIndex) {
-              return subindexes.entityKeyChanged(
-                entity,
-                oldKey.subindexKeys[name],
-                newKey.subindexKeys[name]
-              )
+          if (subindex.aliasToSibling == null) {
+            const {name} = subindex
+            if (subindex.isDefault) {
+              if (subindex.index instanceof IM.KeyedIndex) {
+                return subindexes.entityKeyChanged(
+                  entity,
+                  oldKey.subindexKeys[name],
+                  newKey.subindexKeys[name]
+                )
+              }
             }
           }
         }
@@ -1302,13 +1340,15 @@ function createIndexImplConfigClass<
 
       clazzProto.areSubindexesEmpty = function (subindexes: any) {
         for (const subindex of index.implSubindexes) {
-          if (subindex.isDefault) {
-            if (!subindexes.isEmpty) {
-              return false
-            }
-          } else {
-            if (!subindexes[subindex.name].isEmpty) {
-              return false
+          if (subindex.aliasToSibling == null) {
+            if (subindex.isDefault) {
+              if (!subindexes.isEmpty) {
+                return false
+              }
+            } else {
+              if (!subindexes[subindex.name].isEmpty) {
+                return false
+              }
             }
           }
         }
@@ -1394,9 +1434,11 @@ function generateManyKey<
   indexModule.toSubindexKeys = function (entity) {
     const ret: {[subindex: string]: any} = {}
     for (const subindex of index.implSubindexes) {
-      if (subindex.index instanceof IM.KeyedIndex) {
-        const subindexModule = indexModules.get(subindex)!
-        ret[subindex.name] = subindexModule.toKey!(entity)
+      if (subindex.aliasToSibling == null) {
+        if (subindex.index instanceof IM.KeyedIndex) {
+          const subindexModule = indexModules.get(subindex)!
+          ret[subindex.name] = subindexModule.toKey!(entity)
+        }
       }
     }
     return ret
