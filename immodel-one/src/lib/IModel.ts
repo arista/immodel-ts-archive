@@ -257,12 +257,12 @@ export class SubIndex extends NamedIndex {
 export abstract class Index {
   filter: IndexFilter | null = null
 
-  // Returns true if the given index can serve as a substitute for
-  // this index.  This requires the specified index to be exactly the
-  // same as this index, except that the specified index may have
-  // additional subindexes, and its subindexes may have their own
-  // additional subindexes, etc.
-  abstract isImplementedBy(index: Index): boolean
+  // Returns true if the given index can be combined with this index
+  // to avoid redundancy.  This requires the specified index to be
+  // exactly the same as this index, except for the subindexes - they
+  // may have different sets of subindexes, but the ones that have the
+  // same name must be compatible with each other
+  abstract isCompatibleWith(index: Index): boolean
 }
 
 // Indexes that can't access their elements by a key
@@ -274,7 +274,7 @@ export class HashSetIndex extends UnkeyedIndex {
     super()
   }
 
-  isImplementedBy(index: Index): boolean {
+  isCompatibleWith(index: Index): boolean {
     return (
       index instanceof HashSetIndex && filterEqual(this.filter, index.filter)
     )
@@ -287,7 +287,7 @@ export class ListSetIndex extends UnkeyedIndex {
     super()
   }
 
-  isImplementedBy(index: Index): boolean {
+  isCompatibleWith(index: Index): boolean {
     return (
       index instanceof ListSetIndex && filterEqual(this.filter, index.filter)
     )
@@ -300,7 +300,7 @@ export class ListSetIndex extends UnkeyedIndex {
 // collection of Entities associated with that key.
 export abstract class KeyedIndex extends Index {
   subindexes: Array<SubIndex> = []
-  subindexesByName = new Map<String, SubIndex>()
+  subindexesByName = new Map<string, SubIndex>()
 
   constructor(public unique: boolean) {
     super()
@@ -352,13 +352,13 @@ export class HashMapIndex extends MapIndex {
     super(unique)
   }
 
-  isImplementedBy(index: Index): boolean {
+  isCompatibleWith(index: Index): boolean {
     return (
       index instanceof HashMapIndex &&
       this.unique === index.unique &&
       filterEqual(this.filter, index.filter) &&
       mapIndexPropertiesEqual(this.properties, index.properties) &&
-      subindexesImplementedBy(this.subindexesByName, index.subindexesByName)
+      subindexesCompatibleWith(this.subindexesByName, index.subindexesByName)
     )
   }
 }
@@ -382,17 +382,18 @@ function mapIndexPropertyEqual(p1: KeyProperty, p2: KeyProperty): boolean {
   return p1.property === p2.property && p1.includeNull === p2.includeNull
 }
 
-function subindexesImplementedBy(
-  s1: Map<String, SubIndex>,
-  s2: Map<String, SubIndex>
+function subindexesCompatibleWith(
+  s1: Map<string, SubIndex>,
+  s2: Map<string, SubIndex>
 ): boolean {
-  for (const name of s1.keys()) {
+  // Get the list of keys common to both, and make sure they're
+  const s1Keys = new Set(...s1.keys())
+  const commonKeys = s2.keys().filter(k=>s1Keys.has(k))
+  
+  for (const name of commonKeys) {
     const si1 = s1.get(name)!
-    const si2 = s2.get(name)
-    if (si2 == null) {
-      return false
-    }
-    if (!si1.index.isImplementedBy(si2.index)) {
+    const si2 = s2.get(name)!
+    if (!si1.index.isCompatibleWith(si2.index)) {
       return false
     }
   }
@@ -432,13 +433,13 @@ export class BTreeIndex extends SortIndex {
     super(unique)
   }
 
-  isImplementedBy(index: Index): boolean {
+  isCompatibleWith(index: Index): boolean {
     return (
       index instanceof BTreeIndex &&
       this.unique === index.unique &&
       filterEqual(this.filter, index.filter) &&
       sortIndexPropertiesEqual(this.properties, index.properties) &&
-      subindexesImplementedBy(this.subindexesByName, index.subindexesByName)
+      subindexesCompatibleWith(this.subindexesByName, index.subindexesByName)
     )
   }
 }
@@ -476,13 +477,13 @@ export class SortedListIndex extends SortIndex {
     super(unique)
   }
 
-  isImplementedBy(index: Index): boolean {
+  isCompatibleWith(index: Index): boolean {
     return (
       index instanceof SortedListIndex &&
       this.unique === index.unique &&
       filterEqual(this.filter, index.filter) &&
       sortIndexPropertiesEqual(this.properties, index.properties) &&
-      subindexesImplementedBy(this.subindexesByName, index.subindexesByName)
+      subindexesCompatibleWith(this.subindexesByName, index.subindexesByName)
     )
   }
 }
