@@ -943,6 +943,27 @@ export class ASTToIModel {
     ix.subindexesByName.set(subindex.name, subindex)
   }
 
+  getExistingSubindexThatCanActAsDefault(parentIndex: IM.NamedIndex): IM.SubIndex | null {
+    // See if there is an existing subindex that can serve as the
+    // default index.  The only requirement is that it be able to
+    // iterate over all of the entities in the parent index.  That
+    // would eliminate any indexes with filters.
+    const ix = parentIndex.index
+    if (!(ix instanceof IM.KeyedIndex)) {
+      return null
+    }
+    for(const subindex of ix.subindexes) {
+      if (this.canSubindexActAsDefault(subindex)) {
+        return subindex
+      }
+    }
+    return null
+  }
+
+  canSubindexActAsDefault(subindex: IM.SubIndex): boolean {
+    return subindex.index.filter == null
+  }
+
   getIndexTypeOptions(src: AST.EntityIndex) {
     let unique = false
     let uniqueSpecified = false
