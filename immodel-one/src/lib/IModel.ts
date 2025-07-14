@@ -256,6 +256,13 @@ export class SubIndex extends NamedIndex {
 // Superclass for indexes
 export abstract class Index {
   filter: IndexFilter | null = null
+
+  // Returns true if the given index can serve as a substitute for
+  // this index.  This requires the specified index to be exactly the
+  // same as this index, except that the specified index may have
+  // additional subindexes, and its subindexes may have their own
+  // additional subindexes, etc.
+  abstract isImplementedBy(index: Index): boolean
 }
 
 // Indexes that can't access their elements by a key
@@ -266,12 +273,24 @@ export class HashSetIndex extends UnkeyedIndex {
   constructor() {
     super()
   }
+
+  isImplementedBy(index: Index): boolean {
+    return (
+      index instanceof HashSetIndex && filterEqual(this.filter, index.filter)
+    )
+  }
 }
 
 // Index that is just a list of its Entities
 export class ListSetIndex extends UnkeyedIndex {
   constructor() {
     super()
+  }
+
+  isImplementedBy(index: Index): boolean {
+    return (
+      index instanceof ListSetIndex && filterEqual(this.filter, index.filter)
+    )
   }
 }
 
@@ -332,6 +351,52 @@ export class HashMapIndex extends MapIndex {
   constructor(unique: boolean) {
     super(unique)
   }
+
+  isImplementedBy(index: Index): boolean {
+    return (
+      index instanceof HashMapIndex &&
+      this.unique === index.unique &&
+      filterEqual(this.filter, index.filter) &&
+      mapIndexPropertiesEqual(this.properties, index.properties) &&
+      subindexesImplementedBy(this.subindexesByName, index.subindexesByName)
+    )
+  }
+}
+
+function mapIndexPropertiesEqual(
+  props1: Array<KeyProperty>,
+  props2: Array<KeyProperty>
+): boolean {
+  if (props1.length !== props2.length) {
+    return false
+  }
+  for (let i = 0; i < props1.length; i++) {
+    if (!mapIndexPropertyEqual(props1[i]!, props2[i]!)) {
+      return false
+    }
+  }
+  return true
+}
+
+function mapIndexPropertyEqual(p1: KeyProperty, p2: KeyProperty): boolean {
+  return p1.property === p2.property && p1.includeNull === p2.includeNull
+}
+
+function subindexesImplementedBy(
+  s1: Map<String, SubIndex>,
+  s2: Map<String, SubIndex>
+): boolean {
+  for (const name of s1.keys()) {
+    const si1 = s1.get(name)!
+    const si2 = s2.get(name)
+    if (si2 == null) {
+      return false
+    }
+    if (!si1.index.isImplementedBy(si2.index)) {
+      return false
+    }
+  }
+  return true
 }
 
 // Index that sorts its keys, and allows for the keys to be queried or
@@ -366,6 +431,43 @@ export class BTreeIndex extends SortIndex {
   constructor(unique: boolean) {
     super(unique)
   }
+
+  isImplementedBy(index: Index): boolean {
+    return (
+      index instanceof BTreeIndex &&
+      this.unique === index.unique &&
+      filterEqual(this.filter, index.filter) &&
+      sortIndexPropertiesEqual(this.properties, index.properties) &&
+      subindexesImplementedBy(this.subindexesByName, index.subindexesByName)
+    )
+  }
+}
+
+function sortIndexPropertiesEqual(
+  props1: Array<SortIndexProperty>,
+  props2: Array<SortIndexProperty>
+): boolean {
+  if (props1.length !== props2.length) {
+    return false
+  }
+  for (let i = 0; i < props1.length; i++) {
+    if (!sortIndexPropertyEqual(props1[i]!, props2[i]!)) {
+      return false
+    }
+  }
+  return true
+}
+
+function sortIndexPropertyEqual(
+  p1: SortIndexProperty,
+  p2: SortIndexProperty
+): boolean {
+  return (
+    p1.property === p2.property &&
+    p1.includeNull === p2.includeNull &&
+    p1.nullSortOrder === p2.nullSortOrder &&
+    p1.sortDirection === p2.sortDirection
+  )
 }
 
 // SortIndex implemented as a sorted list
@@ -373,13 +475,57 @@ export class SortedListIndex extends SortIndex {
   constructor(unique: boolean) {
     super(unique)
   }
+
+  isImplementedBy(index: Index): boolean {
+    return (
+      index instanceof SortedListIndex &&
+      this.unique === index.unique &&
+      filterEqual(this.filter, index.filter) &&
+      sortIndexPropertiesEqual(this.properties, index.properties) &&
+      subindexesImplementedBy(this.subindexesByName, index.subindexesByName)
+    )
+  }
 }
 
-export abstract class IndexFilter {}
+export abstract class IndexFilter {
+  abstract equalsFilter(filter: IndexFilter): boolean
+}
+
+function filterEqual(
+  filter1: IndexFilter | null | undefined,
+  filter2: IndexFilter | null | undefined
+): boolean {
+  return (
+    (filter1 == null && filter2 == null) ||
+    (filter1 != null && filter2 != null && filter1.equalsFilter(filter2))
+  )
+}
+
+function filtersEqual(
+  filters1: Array<IndexFilter>,
+  filters2: Array<IndexFilter>
+): boolean {
+  if (filters1.length !== filters2.length) {
+    return false
+  }
+  for (let i = 0; i < filters1.length; i++) {
+    if (!filterEqual(filters1[i], filters2[i])) {
+      return false
+    }
+  }
+  return true
+}
 
 export class OrIndexFilter extends IndexFilter {
   constructor(public expressions: Array<IndexFilter>) {
     super()
+  }
+
+  equalsFilter(filter: IndexFilter): boolean {
+    return (
+      filter instanceof OrIndexFilter &&
+      filtersEqual(this.expressions, filter.expressions)
+    )
   }
 }
 
@@ -387,17 +533,37 @@ export class AndIndexFilter extends IndexFilter {
   constructor(public expressions: Array<IndexFilter>) {
     super()
   }
+
+  equalsFilter(filter: IndexFilter): boolean {
+    return (
+      filter instanceof AndIndexFilter &&
+      filtersEqual(this.expressions, filter.expressions)
+    )
+  }
 }
 
 export class NotIndexFilter extends IndexFilter {
   constructor(public expression: IndexFilter) {
     super()
   }
+
+  equalsFilter(filter: IndexFilter): boolean {
+    return (
+      filter instanceof NotIndexFilter &&
+      this.expression.equalsFilter(filter.expression)
+    )
+  }
 }
 
 export class PropertyIndexFilter extends IndexFilter {
   constructor(public property: Property) {
     super()
+  }
+
+  equalsFilter(filter: IndexFilter): boolean {
+    return (
+      filter instanceof PropertyIndexFilter && this.property === filter.property
+    )
   }
 }
 
