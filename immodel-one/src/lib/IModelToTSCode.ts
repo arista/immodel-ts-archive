@@ -70,7 +70,7 @@ export class IModelToTSCode {
   }
 
   createEntityIndexSourceFiles(entity: IM.Entity) {
-    for (const index of entity.indexes) {
+    for (const index of entity.declaredIndexes) {
       this.createEntityIndexSourceFile(entity, index)
     }
   }
@@ -87,8 +87,10 @@ export class IModelToTSCode {
   }
 
   createEntityIndexImplSourceFiles(entity: IM.Entity) {
-    for (const index of entity.indexes) {
-      this.createEntityIndexImplSourceFile(entity, index)
+    for (const index of entity.declaredIndexes) {
+      if (index.aliasToSibling == null) {
+        this.createEntityIndexImplSourceFile(entity, index)
+      }
     }
   }
 
@@ -97,7 +99,7 @@ export class IModelToTSCode {
       new cg.EntityIndexImplSourceFile(entity, index, this.model)
     )
     if (index.index instanceof IM.KeyedIndex) {
-      for (const subindex of index.index.subindexes) {
+      for (const subindex of index.index.implSubindexes) {
         this.createEntityIndexImplSourceFile(entity, subindex)
       }
     }

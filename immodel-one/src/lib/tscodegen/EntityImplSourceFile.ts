@@ -111,8 +111,10 @@ export class EntityImplSourceFile extends SourceFile {
     this.b(`override __removeFromIndexes() {`, `}`, () => {
       this.p(`super.__removeFromIndexes()`)
       for (const index of this.entity.declaredIndexes) {
-        const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
-        this.p(`${indexPath}.removeEntity(this)`)
+        if (index.aliasToSibling == null) {
+          const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+          this.p(`${indexPath}.removeEntity(this)`)
+        }
       }
     })
   }
@@ -121,8 +123,10 @@ export class EntityImplSourceFile extends SourceFile {
     this.b(`override __addToIndexes() {`, `}`, () => {
       this.p(`super.__addToIndexes()`)
       for (const index of this.entity.declaredIndexes) {
-        const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
-        this.p(`${indexPath}.addEntity(this)`)
+        if (index.aliasToSibling == null) {
+          const indexPath = `this.__model.entities.${index.declaringEntity.fullName}.${index.name}`
+          this.p(`${indexPath}.addEntity(this)`)
+        }
       }
     })
   }

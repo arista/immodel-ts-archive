@@ -20,13 +20,23 @@ const schema = buildSchema(({b, d, p, i, r, k, f}) =>
       })
       .indexes({
         byName: i.hashMap(["name"]),
+        byName2: i.hashMap(["name"]).subindexes({
+          byId: i.hashMap(["id"]).unique(),
+        }),
       }),
-    Job: d.entity().properties({
-      id: p.string().autoShortUuid(),
-      name: p.string().mutable(),
-      name2: p.string().mutable(),
-      userId: p.string().mutable(),
-    }),
+    Job: d
+      .entity()
+      .properties({
+        id: p.string().autoShortUuid(),
+        name: p.string().mutable(),
+        name2: p.string().mutable(),
+        userId: p.string().mutable(),
+      })
+      .indexes({
+        byUserId: i.hashMap("userId").subindexes({
+          byName2: i.hashMap(["name2"]),
+        }),
+      }),
     Address: d.entity().properties({
       id: p.string().autoShortUuid(),
       userId: p.string().mutable(),

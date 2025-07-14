@@ -38,6 +38,7 @@ export class ASTToIModel {
     this.addEntitiesProperties()
     this.addEntitiesIndexes()
     this.addEntitiesRelationships()
+    this.deduplicateIndexes()
     this.assignIndexesToProperties()
   }
 
@@ -943,7 +944,9 @@ export class ASTToIModel {
     ix.subindexesByName.set(subindex.name, subindex)
   }
 
-  getExistingSubindexThatCanActAsDefault(parentIndex: IM.NamedIndex): IM.SubIndex | null {
+  getExistingSubindexThatCanActAsDefault(
+    parentIndex: IM.NamedIndex
+  ): IM.SubIndex | null {
     // See if there is an existing subindex that can serve as the
     // default index.  The only requirement is that it be able to
     // iterate over all of the entities in the parent index.  That
@@ -952,7 +955,7 @@ export class ASTToIModel {
     if (!(ix instanceof IM.KeyedIndex)) {
       return null
     }
-    for(const subindex of ix.subindexes) {
+    for (const subindex of ix.subindexes) {
       if (this.canSubindexActAsDefault(subindex)) {
         return subindex
       }
@@ -1051,10 +1054,98 @@ export class ASTToIModel {
     }
   }
 
+  deduplicateIndexes() {
+    this.prepareImplSubindexes()
+
+    for (const entity of this.entities) {
+      for (const index of entity.declaredIndexes) {
+        // Search through all the other sibling indexes, excluding
+        // those that have already been found to be duplicates, and
+        // see if any of them are compatible
+        for (const targetIndex of entity.declaredIndexes) {
+          if (
+            targetIndex !== index &&
+            targetIndex.aliasToSibling == null &&
+            index.index.isCompatibleWith(targetIndex.index)
+          ) {
+            index.aliasToSibling = targetIndex
+            this.mergeSiblingSubindexes(index, targetIndex, index)
+          }
+        }
+      }
+    }
+
+    // FIXME - recursively deduplicate the subindexes in each index
+  }
+
+  // Copy the subindex lists to the implSubindex lists, in preparation
+  // for deduplicating and merging indexes
+  prepareImplSubindexes() {
+    for (const entity of this.entities) {
+      for (const index of entity.declaredIndexes) {
+        this.prepareIndexImplSubindexes(index)
+      }
+    }
+  }
+
+  prepareIndexImplSubindexes(index: IM.NamedIndex) {
+    const ix = index.index
+    if (ix instanceof IM.KeyedIndex) {
+      ix.implSubindexes = []
+      ix.implSubindexesByName = new Map()
+      for (const si of ix.subindexes) {
+        ix.implSubindexes.push(si)
+        ix.implSubindexesByName.set(si.name, si)
+
+        // Proceed recursively
+        this.prepareIndexImplSubindexes(si)
+      }
+    }
+  }
+
+  // Recursively merges the subindexes of the given sibling into the target
+  mergeSiblingSubindexes(
+    parentIndex: IM.NamedIndex,
+    target: IM.NamedIndex,
+    sibling: IM.NamedIndex
+  ) {
+    const targetIndex = target.index
+    const siblingIndex = sibling.index
+    if (
+      targetIndex instanceof IM.KeyedIndex &&
+      siblingIndex instanceof IM.KeyedIndex
+    ) {
+      for (const si of siblingIndex.implSubindexes) {
+        const existing = targetIndex.implSubindexesByName.get(si.name)
+
+        if (existing == null) {
+          // If the sibling has a subindex that the target doesn't
+          // have, then add a new subindex
+          const fullName = `${parentIndex.fullName}.${si.name}`
+          const newSubindex = new IM.SubIndex(
+            si.name,
+            fullName,
+            si.index,
+            parentIndex,
+            false
+          )
+          targetIndex.implSubindexes.push(newSubindex)
+          targetIndex.implSubindexesByName.set(newSubindex.name, newSubindex)
+        } else {
+          // Merge recursively
+          this.mergeSiblingSubindexes(target, existing, si)
+        }
+      }
+    }
+  }
+
   assignIndexesToProperties() {
     for (const entity of this.entities) {
       for (const index of entity.declaredIndexes) {
-        this.assignIndexToProperties(index, index.index)
+        // Don't bother with indexes that are going to be aliased away
+        if (index.aliasToSibling == null) {
+          this.assignIndexToProperties(index, index.index)
+        }
       }
     }
   }
@@ -1118,8 +1209,6 @@ export class ASTToIModel {
     const domain = notNull(this.entityDomainsByEntity.get(entity))
     const fullName = `${entity.fullName}.${src.name}`
     const index = this.createRelationshipIndex(src, entity, domain)
-
-    // FIXME - check to see if another index exists that could satisfy
 
     this.addEntityItem(index, index.declaringEntity)
 

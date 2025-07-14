@@ -153,8 +153,10 @@ function createEntityImpl(
       if (entity.declaredIndexes.length > 0) {
         const entities = getEntities(this, entity)
         for (const index of entity.declaredIndexes) {
-          const ix = entities[index.name]
-          ix.addEntity(this)
+          if (index.aliasToSibling == null) {
+            const ix = entities[index.name]
+            ix.addEntity(this)
+          }
         }
       }
     }
@@ -165,8 +167,10 @@ function createEntityImpl(
       if (entity.declaredIndexes.length > 0) {
         const entities = getEntities(this, entity)
         for (const index of entity.declaredIndexes) {
-          const ix = entities[index.name]
-          ix.removeEntity(this)
+          if (index.aliasToSibling == null) {
+            const ix = entities[index.name]
+            ix.removeEntity(this)
+          }
         }
       }
     }
@@ -666,12 +670,14 @@ function createEntitiesImpl(
     constructor(public __model: IRT.ModelBase<any>) {
       // Create the indexes
       for (const index of entity.declaredIndexes) {
-        const indexModule = indexModules.get(index)
-        ;(this as any)[index.name] = indexModule?.createIndexImpl(
-          this.__model,
-          this.__model.indexImplContext,
-          null
-        )
+        if (index.aliasToSibling == null) {
+          const indexModule = indexModules.get(index)
+          ;(this as any)[`__${index.name}`] = indexModule?.createIndexImpl(
+            this.__model,
+            this.__model.indexImplContext,
+            null
+          )
+        }
       }
     }
 
@@ -682,6 +688,21 @@ function createEntitiesImpl(
       })
       return entity
     }
+  }
+
+  // Add the getters for each index
+  const clazzProto = clazz.prototype as any
+  for (const index of entity.declaredIndexes) {
+    Object.defineProperty(clazzProto, index.name, {
+      get: function (this: any) {
+        if (index.aliasToSibling == null) {
+          return this[`__${index.name}`]
+        } else {
+          return this[`__${index.aliasToSibling.name}`]
+        }
+      },
+      enumerable: true,
+    })
   }
 
   // Assign a name that may help with error messages
@@ -854,7 +875,9 @@ function createEntityIndexModules(
   modules: IndexModules
 ) {
   for (const entityIndex of entity.declaredIndexes) {
-    createNamedIndexModules(model, entity, entityIndex, modules)
+    if (entityIndex.aliasToSibling == null) {
+      createNamedIndexModules(model, entity, entityIndex, modules)
+    }
   }
 }
 
@@ -869,7 +892,7 @@ function createNamedIndexModules(
 
   const {index} = namedIndex
   if (index instanceof IM.KeyedIndex) {
-    for (const subindex of index.subindexes) {
+    for (const subindex of index.implSubindexes) {
       createNamedIndexModules(model, entity, subindex, modules)
     }
   }
@@ -1190,7 +1213,7 @@ function createIndexImplConfigClass<
         key: any,
         subindexes: any
       ) {
-        for (const subindex of index.subindexes) {
+        for (const subindex of index.implSubindexes) {
           const {name} = subindex
           if (!subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
@@ -1200,7 +1223,7 @@ function createIndexImplConfigClass<
             }
           }
         }
-        for (const subindex of index.subindexes) {
+        for (const subindex of index.implSubindexes) {
           const {name} = subindex
           if (subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
@@ -1217,7 +1240,7 @@ function createIndexImplConfigClass<
         key: any,
         subindexes: any
       ) {
-        for (const subindex of index.subindexes) {
+        for (const subindex of index.implSubindexes) {
           const {name} = subindex
           if (!subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
@@ -1230,7 +1253,7 @@ function createIndexImplConfigClass<
             }
           }
         }
-        for (const subindex of index.subindexes) {
+        for (const subindex of index.implSubindexes) {
           const {name} = subindex
           if (subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
@@ -1251,7 +1274,7 @@ function createIndexImplConfigClass<
         newKey: any,
         subindexes: any
       ) {
-        for (const subindex of index.subindexes) {
+        for (const subindex of index.implSubindexes) {
           const {name} = subindex
           if (!subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
@@ -1263,7 +1286,7 @@ function createIndexImplConfigClass<
             }
           }
         }
-        for (const subindex of index.subindexes) {
+        for (const subindex of index.implSubindexes) {
           const {name} = subindex
           if (subindex.isDefault) {
             if (subindex.index instanceof IM.KeyedIndex) {
@@ -1278,7 +1301,7 @@ function createIndexImplConfigClass<
       }
 
       clazzProto.areSubindexesEmpty = function (subindexes: any) {
-        for (const subindex of index.subindexes) {
+        for (const subindex of index.implSubindexes) {
           if (subindex.isDefault) {
             if (!subindexes.isEmpty) {
               return false
@@ -1370,7 +1393,7 @@ function generateManyKey<
   }
   indexModule.toSubindexKeys = function (entity) {
     const ret: {[subindex: string]: any} = {}
-    for (const subindex of index.subindexes) {
+    for (const subindex of index.implSubindexes) {
       if (subindex.index instanceof IM.KeyedIndex) {
         const subindexModule = indexModules.get(subindex)!
         ret[subindex.name] = subindexModule.toKey!(entity)

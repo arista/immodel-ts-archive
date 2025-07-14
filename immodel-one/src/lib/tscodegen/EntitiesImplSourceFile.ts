@@ -24,17 +24,20 @@ export class EntitiesImplSourceFile extends SourceFile {
         this.generateConstructor()
         this.p()
         this.generateAdd()
+        this.generateIndexGetters()
       }
     )
   }
 
   generateIndexFields() {
     for (const index of this.entity.declaredIndexes) {
-      const indexClassName = this.importFrom(
-        Filenames.entityIndexImpl(this.entity, index),
-        `${index.name}Impl`
-      )
-      this.p(`${index.name}: ${indexClassName}`)
+      if (index.aliasToSibling == null) {
+        const indexClassName = this.importFrom(
+          Filenames.entityIndexImpl(this.entity, index),
+          `${index.name}Impl`
+        )
+        this.p(`__${index.name}: ${indexClassName}`)
+      }
     }
   }
 
@@ -42,15 +45,30 @@ export class EntitiesImplSourceFile extends SourceFile {
     const modelName = this.importFrom(Filenames.modelImpl, "ModelImpl")
     this.b(`constructor(public __model: ${modelName}) {`, `}`, () => {
       for (const index of this.entity.declaredIndexes) {
-        const createIndexName = this.importFrom(
-          Filenames.entityIndexImpl(this.entity, index),
-          `create${index.name}Impl`
-        )
-        this.p(
-          `this.${index.name} = ${createIndexName}(this.__model, this.__model.indexImplContext)`
-        )
+        if (index.aliasToSibling == null) {
+          const createIndexName = this.importFrom(
+            Filenames.entityIndexImpl(this.entity, index),
+            `create${index.name}Impl`
+          )
+          this.p(
+            `this.__${index.name} = ${createIndexName}(this.__model, this.__model.indexImplContext)`
+          )
+        }
       }
     })
+  }
+
+  generateIndexGetters() {
+    for (const index of this.entity.declaredIndexes) {
+      this.p()
+      this.b(`get ${index.name}() {`, `}`, () => {
+        if (index.aliasToSibling == null) {
+          this.p(`return this.__${index.name}`)
+        } else {
+          this.p(`return this.__${index.aliasToSibling.name}`)
+        }
+      })
+    }
   }
 
   generateAdd() {

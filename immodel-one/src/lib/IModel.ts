@@ -188,6 +188,11 @@ export type PropertyRequirement = "nonNull" | "nullable" | "nonNullAssertion"
 // Superclass for indexes named in either an Entity or as a SubIndex
 // of another Index
 export abstract class NamedIndex {
+  // If non-null, then this entity is compatible with the given
+  // sibling index and can simply be aliased to it instead of
+  // requiring a separate index instance
+  aliasToSibling: NamedIndex | null = null
+
   constructor(
     public name: string,
     public fullName: string,
@@ -197,6 +202,7 @@ export abstract class NamedIndex {
   abstract get indexPathName(): string
   abstract get isDefaultSubindex(): boolean
   abstract get siblingSubindexes(): Array<SubIndex>
+  abstract get siblingImplSubindexes(): Array<SubIndex>
 }
 
 // An index declared directly on an Entity
@@ -219,6 +225,10 @@ export class EntityIndex extends NamedIndex {
   }
 
   get siblingSubindexes(): Array<SubIndex> {
+    return []
+  }
+
+  get siblingImplSubindexes(): Array<SubIndex> {
     return []
   }
 }
@@ -247,6 +257,15 @@ export class SubIndex extends NamedIndex {
     const parentIx = this.parentIndex.index
     if (parentIx instanceof KeyedIndex) {
       return parentIx.subindexes.filter((subIx) => subIx !== this)
+    } else {
+      return []
+    }
+  }
+
+  get siblingImplSubindexes(): Array<SubIndex> {
+    const parentIx = this.parentIndex.index
+    if (parentIx instanceof KeyedIndex) {
+      return parentIx.implSubindexes.filter((subIx) => subIx !== this)
     } else {
       return []
     }
@@ -301,6 +320,16 @@ export class ListSetIndex extends UnkeyedIndex {
 export abstract class KeyedIndex extends Index {
   subindexes: Array<SubIndex> = []
   subindexesByName = new Map<string, SubIndex>()
+
+  // The subindexes that will actually be implemented, as opposed to
+  // the above subindexes that will appear in the interfaces.  The
+  // difference is that if some indexes are found to be compatible
+  // with each other and are merged for efficiency, their subindexes
+  // will also be merged, meaning that the actual subindexes in the
+  // merged index will be a combination of the subindexes from the
+  // separate interfaces
+  implSubindexes: Array<SubIndex> = []
+  implSubindexesByName = new Map<string, SubIndex>()
 
   constructor(public unique: boolean) {
     super()
@@ -358,7 +387,10 @@ export class HashMapIndex extends MapIndex {
       this.unique === index.unique &&
       filterEqual(this.filter, index.filter) &&
       mapIndexPropertiesEqual(this.properties, index.properties) &&
-      subindexesCompatibleWith(this.subindexesByName, index.subindexesByName)
+      subindexesCompatibleWith(
+        this.implSubindexesByName,
+        index.implSubindexesByName
+      )
     )
   }
 }
@@ -388,8 +420,8 @@ function subindexesCompatibleWith(
 ): boolean {
   // Get the list of keys common to both, and make sure they're
   const s1Keys = new Set(...s1.keys())
-  const commonKeys = s2.keys().filter(k=>s1Keys.has(k))
-  
+  const commonKeys = s2.keys().filter((k) => s1Keys.has(k))
+
   for (const name of commonKeys) {
     const si1 = s1.get(name)!
     const si2 = s2.get(name)!
@@ -439,7 +471,10 @@ export class BTreeIndex extends SortIndex {
       this.unique === index.unique &&
       filterEqual(this.filter, index.filter) &&
       sortIndexPropertiesEqual(this.properties, index.properties) &&
-      subindexesCompatibleWith(this.subindexesByName, index.subindexesByName)
+      subindexesCompatibleWith(
+        this.implSubindexesByName,
+        index.implSubindexesByName
+      )
     )
   }
 }
@@ -483,7 +518,10 @@ export class SortedListIndex extends SortIndex {
       this.unique === index.unique &&
       filterEqual(this.filter, index.filter) &&
       sortIndexPropertiesEqual(this.properties, index.properties) &&
-      subindexesCompatibleWith(this.subindexesByName, index.subindexesByName)
+      subindexesCompatibleWith(
+        this.implSubindexesByName,
+        index.implSubindexesByName
+      )
     )
   }
 }
