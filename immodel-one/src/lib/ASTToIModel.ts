@@ -39,6 +39,7 @@ export class ASTToIModel {
     this.addEntitiesIndexes()
     this.addEntitiesRelationships()
     this.deduplicateEntitiesIndexes()
+    this.assignAllValueEntitiesSubindex()
     this.assignIndexesToProperties()
   }
 
@@ -1148,6 +1149,65 @@ export class ASTToIModel {
           // Merge recursively
           this.mergeSiblingSubindexes(target, existing, si)
         }
+      }
+    }
+  }
+
+  // Go through every non-unique keyed index and assign its
+  // "allValueEntitiesSubindex" to a subindex that will contain all
+  // entities: either an existing subindex with no filters,
+  // or a new HashSet index
+  assignAllValueEntitiesSubindex() {
+    for (const entity of this.entities) {
+      for (const index of entity.declaredIndexes) {
+        this.assignAllValueEntitiesSubindexForIndex(index)
+      }
+    }
+  }
+
+  assignAllValueEntitiesSubindexForIndex(index: IM.NamedIndex) {
+    const ix = index.index
+    if (ix instanceof IM.KeyedIndex && !ix.unique) {
+      const subindex = this.subindexThatCanActAsAllValueEntities(ix)
+      if (subindex != null) {
+        ix.allSubindex = subindex
+      } else {
+        const newIx = new IM.HashSetIndex()
+        const name = this.generateSubindexName("all", ix.implSubindexesByName)
+        const fullName = `${index.fullName}.${name}`
+        const subindex = new IM.SubIndex(name, fullName, newIx, index, false)
+        subindex.isInternalIndex = true
+        ix.subindexes.push(subindex)
+        ix.subindexesByName.set(subindex.name, subindex)
+        ix.implSubindexes.push(subindex)
+        ix.implSubindexesByName.set(subindex.name, subindex)
+        ix.allSubindex = subindex
+      }
+
+      // Continue recursively
+      for (const subindex of ix.implSubindexes) {
+        this.assignAllValueEntitiesSubindexForIndex(subindex)
+      }
+    }
+  }
+
+  subindexThatCanActAsAllValueEntities(ix: IM.KeyedIndex) {
+    for (const subindex of ix.implSubindexes) {
+      if (subindex.index.filter == null) {
+        return subindex
+      }
+    }
+    return null
+  }
+
+  generateSubindexName(
+    base: string,
+    subindexesByName: Map<string, IM.SubIndex>
+  ): string {
+    for (let i = 0; true; i++) {
+      const tryName = i === 0 ? base : `${base}${i}`
+      if (!subindexesByName.has(tryName)) {
+        return tryName
       }
     }
   }

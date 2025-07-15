@@ -27,6 +27,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
     this.reserveName(`${this.namedIndex.name}Impl`)
     this.reserveName(`${this.namedIndex.name}ImplConfig`)
     this.reserveName(`FixedKeys`)
+    this.reserveName(`IndexValueImpl`)
+    this.reserveName(`IndexValueFixedKeys`)
 
     this.generateCreate()
     this.p()
@@ -67,6 +69,12 @@ export class EntityIndexImplSourceFile extends SourceFile {
     if (this.namedIndex instanceof IM.SubIndex) {
       this.p()
       this.generateFixedKeys(this.namedIndex)
+    }
+    if (index instanceof IM.KeyedIndex && !index.unique) {
+      this.p()
+      this.generateIndexValueFixedKeys()
+      this.p()
+      this.generateIndexValueClass()
     }
   }
 
@@ -940,5 +948,130 @@ export class EntityIndexImplSourceFile extends SourceFile {
         }
       }
     })
+  }
+
+  generateIndexValueFixedKeys() {
+    const ix = this.namedIndex.index
+    if (ix instanceof IM.KeyedIndex) {
+      const extendsDecl = (() => {
+        if (this.namedIndex instanceof IM.SubIndex) {
+          const parent1 = this.namedIndex.parentIndex
+          const parent = parent1.aliasToSibling ?? parent1
+          const parentFile = Filenames.entityIndexImpl(this.entity, parent)
+          const parentFixedKeysName = this.importFrom(
+            parentFile,
+            `IndexValueFixedKeys`
+          )
+          return `extends ${parentFixedKeysName} `
+        } else {
+          return ""
+        }
+      })()
+
+      this.b(
+        `export interface IndexValueFixedKeys ${extendsDecl}{`,
+        `}`,
+        () => {
+          for (const keyProp of ix.keyProperties) {
+            const keyPropType = this.keyPropertyType(keyProp)
+            this.p(`${keyProp.property.name}: ${keyPropType}`)
+          }
+        }
+      )
+    }
+  }
+
+  generateIndexValueClass() {
+    const ix = this.namedIndex.index
+    if (ix instanceof IM.KeyedIndex) {
+      const iface = this.importFrom(
+        Filenames.entityIndex(this.entity, this.namedIndex),
+        `IndexValue`
+      )
+      const addable = this.importFrom(
+        Filenames.entityIndex(this.entity, this.namedIndex),
+        `IndexValueAddable`
+      )
+      this.b(`export class IndexValueImpl implements ${iface} {`, `}`, () => {
+        for (const subindex of ix.implSubindexes) {
+          if (subindex.aliasToSibling == null) {
+            const subindexFile = Filenames.entityIndexImpl(
+              this.entity,
+              subindex
+            )
+            const subindexClassName = this.importFrom(
+              subindexFile,
+              `${subindex.name}Impl`
+            )
+            this.p(`__${subindex.name}: ${subindexClassName}`)
+          }
+        }
+
+        this.p()
+        const irt = this.IRTImport
+        this.b(
+          `constructor(public model: ${this.modelName}, public context: ${irt}.indexes.IndexImplContext, public fixedKeys: IndexValueFixedKeys) {`,
+          `}`,
+          () => {
+            for (const subindex of ix.implSubindexes) {
+              if (subindex.aliasToSibling == null) {
+                const subindexFile = Filenames.entityIndexImpl(
+                  this.entity,
+                  subindex
+                )
+                const createIndexName = this.importFrom(
+                  subindexFile,
+                  `create${subindex.name}Impl`
+                )
+                this.p(
+                  `this.__${subindex.name} = ${createIndexName}(model, context, fixedKeys)`
+                )
+              }
+            }
+          }
+        )
+
+        for (const subindex of ix.implSubindexes) {
+          this.p()
+          this.b(`get ${subindex.name}() {`, `}`, () => {
+            if (subindex.aliasToSibling == null) {
+              this.p(`return this.__${subindex.name}`)
+            } else {
+              this.p(`return this.__${subindex.aliasToSibling.name}`)
+            }
+          })
+        }
+
+        // Implement IndexImpl
+        this.p()
+        this.p(
+          `// The subindex that acts as the implementation of the IndexValue's IndexBase methods.  This can be any subindex that doesn't have any filters.`
+        )
+        this.b(`get allSubindex() {`, `}`, () => {
+          this.p(`return this.__${ix.allSubindex!.name}`)
+        })
+        this.p()
+        this.p(`// IndexBase methods`)
+        this.b(`get count() {`, `}`, () => {
+          this.p(`return this.allSubindex.count`)
+        })
+        this.p()
+        this.b(`get entities() {`, `}`, () => {
+          this.p(`return this.allSubindex.entities`)
+        })
+        this.p()
+        this.b(`get entitiesArray() {`, `}`, () => {
+          this.p(`return this.allSubindex.entitiesArray`)
+        })
+        this.p()
+        this.b(`add(addable: ${addable}) {`, `}`, () => {
+          this.p(`return this.allSubindex.add(addable)`)
+        })
+        this.p()
+        this.b(`[Symbol.iterator]() {`, `}`, () => {
+          this.p(`return this.allSubindex[Symbol.iterator]()`)
+        })
+      })
+    }
   }
 }

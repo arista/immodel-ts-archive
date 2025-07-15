@@ -193,6 +193,12 @@ export abstract class NamedIndex {
   // requiring a separate index instance
   aliasToSibling: NamedIndex | null = null
 
+  // True if this index is an internally-constructed index that isn't
+  // meant to be visible to applications.  This is typically set for
+  // HashSet subindexes that are intended to expose all the entity
+  // values for a particular non-unique KeyedIndex's value
+  isInternalIndex: boolean = false
+
   constructor(
     public name: string,
     public fullName: string,
@@ -320,6 +326,12 @@ export class ListSetIndex extends UnkeyedIndex {
 export abstract class KeyedIndex extends Index {
   subindexes: Array<SubIndex> = []
   subindexesByName = new Map<string, SubIndex>()
+
+  // The subindex that will handle the implementation of the index
+  // value's "IndexBase" methods, basically allowing iteration over
+  // all the value's entities.  This can be any of the subindexes that
+  // doesn't have a filter.
+  allSubindex: SubIndex | null = null
 
   // The subindexes that will actually be implemented, as opposed to
   // the above subindexes that will appear in the interfaces.  The
