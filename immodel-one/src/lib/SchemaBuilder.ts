@@ -7,12 +7,12 @@ export function buildSchema(fn: (b: ISchemaBuilder) => S.Schema): S.Schema {
 
 export interface ISchemaBuilder {
   import(spec: ImportSpec, moduleName: string): SchemaBuilder
-  entities(newItems: S.DomainItems): SchemaBuilder
+  entities(newItems: DomainItemsSpec): SchemaBuilder
 
   domain(): DomainItemBuilder
 
-  entity(options: EntityOptions, items: S.EntityInstanceItems): EntityBuilder
-  entity(items: S.EntityInstanceItems): EntityBuilder
+  entity(options: EntityOptions, items: EntityInstanceItemsSpec): EntityBuilder
+  entity(items: EntityInstanceItemsSpec): EntityBuilder
 
   string(): PropertyBuilder
   number(): PropertyBuilder
@@ -50,41 +50,10 @@ export interface ISchemaBuilder {
 
 export class SchemaBuilder implements S.Schema {
   domainBuilder = new DomainItemBuilder()
-  propBuilder = new PropertiesBuilder()
-  indexBuilder = new IndexesBuilder()
-  relBuilder = new RelationshipsBuilder()
-  keyBuilder: IndexPropertiesBuilder = Object.assign(
-    (name: string) => {
-      return new IndexPropertyBuilder(name)
-    },
-    {
-      asc: (name: string) => {
-        return new IndexPropertyBuilder(name, ["asc"])
-      },
-      desc: (name: string) => {
-        return new IndexPropertyBuilder(name, ["desc"])
-      },
-    }
-  )
-  filterBuilder: FilterExpBuilder = Object.assign(
-    (name: string) => {
-      return new PropertyFilterExpBuilder(name)
-    },
-    {
-      and: (...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder => {
-        const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
-        return new AndFilterExpBuilder(exps)
-      },
-      or: (...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder => {
-        const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
-        return new OrFilterExpBuilder(exps)
-      },
-      not: (expSpec: FilterExpSpec): NotFilterExpBuilder => {
-        const exp = _toFilterExp(expSpec)
-        return new NotFilterExpBuilder(exp)
-      },
-    }
-  )
+  instanceBuilder = new EntityInstanceItemBuilder()
+  classBuilder = new EntityClassItemBuilder()
+  keyBuilder: IndexPropertiesBuilder = indexPropertiesBuilderImpl
+  filterBuilder: FilterExpBuilder = filterExpBuilderImpl
 
   constructor(
     public _imports: Array<S.ImportDeclaration> = [],
@@ -108,7 +77,11 @@ export class SchemaBuilder implements S.Schema {
     }
   }
 
-  entities(newItems: S.DomainItems): SchemaBuilder {
+  entities(newItemsSpec: DomainItemsSpec): SchemaBuilder {
+    const newItems =
+      typeof newItemsSpec === "function"
+        ? newItemsSpec(new DomainItemBuilder())
+        : newItemsSpec
     const newDomain = new DomainBuilder().entities(newItems)
     return new SchemaBuilder(this._imports, newDomain)
   }
@@ -118,15 +91,15 @@ export class SchemaBuilder implements S.Schema {
     return this.domainBuilder
   }
 
-  entity(options: EntityOptions, items: S.EntityInstanceItems): EntityBuilder
-  entity(items: S.EntityInstanceItems): EntityBuilder
+  entity(options: EntityOptions, items: EntityInstanceItemsSpec): EntityBuilder
+  entity(items: EntityInstanceItemsSpec): EntityBuilder
 
   entity(
-    arg1: EntityOptions | S.EntityInstanceItems,
-    arg2?: S.EntityInstanceItems | null
+    arg1: EntityOptions | EntityInstanceItemsSpec,
+    arg2?: EntityInstanceItemsSpec | null
   ): EntityBuilder {
     if (arg2 == null) {
-      return this.domainBuilder.entity(arg1 as S.EntityInstanceItems)
+      return this.domainBuilder.entity(arg1 as EntityInstanceItemsSpec)
     } else {
       return this.domainBuilder.entity(arg1 as EntityOptions, arg2)
     }
@@ -134,90 +107,90 @@ export class SchemaBuilder implements S.Schema {
 
   // PropertiesBuilder
   string() {
-    return this.propBuilder.string()
+    return this.instanceBuilder.string()
   }
 
   number() {
-    return this.propBuilder.number()
+    return this.instanceBuilder.number()
   }
 
   boolean() {
-    return this.propBuilder.boolean()
+    return this.instanceBuilder.boolean()
   }
 
   date() {
-    return this.propBuilder.date()
+    return this.instanceBuilder.date()
   }
 
   type(typeName: string) {
-    return this.propBuilder.type(typeName)
+    return this.instanceBuilder.type(typeName)
   }
 
   // IndexesBuilder
   hashSet() {
-    return this.indexBuilder.hashSet()
+    return this.classBuilder.hashSet()
   }
 
   listSet() {
-    return this.indexBuilder.listSet()
+    return this.classBuilder.listSet()
   }
 
   hashMap(...keys: Array<IndexKeysSpec>) {
-    return this.indexBuilder.hashMap(...keys)
+    return this.classBuilder.hashMap(...keys)
   }
 
   sortedList(...keys: Array<IndexKeysSpec>) {
-    return this.indexBuilder.sortedList(...keys)
+    return this.classBuilder.sortedList(...keys)
   }
 
   btree(...keys: Array<IndexKeysSpec>) {
-    return this.indexBuilder.btree(...keys)
+    return this.classBuilder.btree(...keys)
   }
 
   set() {
-    return this.indexBuilder.set()
+    return this.classBuilder.set()
   }
 
   // Convenience shortcuts
   unique(...keys: Array<IndexKeysSpec>) {
-    return this.indexBuilder.unique(...keys)
+    return this.classBuilder.unique(...keys)
   }
 
   map(...keys: Array<IndexKeysSpec>) {
-    return this.indexBuilder.map(...keys)
+    return this.classBuilder.map(...keys)
   }
 
   index(...keys: Array<IndexKeysSpec>) {
-    return this.indexBuilder.index(...keys)
+    return this.classBuilder.index(...keys)
   }
 
   sorted(...keys: Array<IndexKeysSpec>) {
-    return this.indexBuilder.sorted(...keys)
+    return this.classBuilder.sorted(...keys)
   }
 
   uniqueSorted(...keys: Array<IndexKeysSpec>) {
-    return this.indexBuilder.uniqueSorted(...keys)
+    return this.classBuilder.uniqueSorted(...keys)
   }
 
   // RelationshipsBuilder
   hasMany(entity: string) {
-    return this.relBuilder.hasMany(entity)
+    return this.instanceBuilder.hasMany(entity)
   }
 
   hasOne(entity: string) {
-    return this.relBuilder.hasOne(entity)
+    return this.instanceBuilder.hasOne(entity)
   }
 
   ownsMany(entity: string) {
-    return this.relBuilder.ownsMany(entity)
+    return this.instanceBuilder.ownsMany(entity)
   }
 
   ownsOne(entity: string) {
-    return this.relBuilder.ownsOne(entity)
+    return this.instanceBuilder.ownsOne(entity)
   }
 
   belongsTo(entity: string) {
-    return this.relBuilder.belongsTo(entity)
+    return this.instanceBuilder.belongsTo(entity)
   }
 
   // IndexPropertiesBuilder
@@ -257,12 +230,20 @@ export type NamedImportsSpec = Record<string, NamedImportSpec>
 
 export type NamedImportSpec = string | true
 
+export type DomainItemsSpec = DomainItemsSpecFunc | S.DomainItems
+
+export type DomainItemsSpecFunc = (b: DomainItemBuilder) => S.DomainItems
+
 export class DomainBuilder implements S.Domain {
   _kind = "Domain" as const
 
   constructor(public _items: S.DomainItems = {}) {}
 
-  entities(newItems: S.DomainItems): DomainBuilder {
+  entities(newItemsSpec: DomainItemsSpec): DomainBuilder {
+    const newItems =
+      typeof newItemsSpec === "function"
+        ? newItemsSpec(new DomainItemBuilder())
+        : newItemsSpec
     return new DomainBuilder({...this._items, ...newItems})
   }
 }
@@ -272,18 +253,23 @@ export class DomainItemBuilder {
     return new DomainBuilder()
   }
 
-  entity(options: EntityOptions, items: S.EntityInstanceItems): EntityBuilder
-  entity(items: S.EntityInstanceItems): EntityBuilder
+  entity(options: EntityOptions, items: EntityInstanceItemsSpec): EntityBuilder
+  entity(items: EntityInstanceItemsSpec): EntityBuilder
 
   entity(
-    arg1: EntityOptions | S.EntityInstanceItems,
-    arg2?: S.EntityInstanceItems | null
+    arg1: EntityOptions | EntityInstanceItemsSpec,
+    arg2?: EntityInstanceItemsSpec | null
   ): EntityBuilder {
     const options: EntityOptions | null =
       arg2 == null ? (arg1 as EntityOptions) : null
-    const items: S.EntityInstanceItems = arg2 ?? (arg1 as S.EntityInstanceItems)
+    const itemsSpec: EntityInstanceItemsSpec =
+      arg2 ?? (arg1 as EntityInstanceItemsSpec)
 
     const entityExtends = options && _toName(options.extends)
+    const items =
+      typeof itemsSpec === "function"
+        ? itemsSpec(new EntityInstanceItemBuilder())
+        : itemsSpec
     return new EntityBuilder(entityExtends, items)
   }
 }
@@ -291,6 +277,14 @@ export class DomainItemBuilder {
 export type EntityOptions = {
   extends: string
 }
+
+export type EntityInstanceItemsSpec =
+  | EntityInstanceItemsSpecFunc
+  | S.EntityInstanceItems
+
+export type EntityInstanceItemsSpecFunc = (
+  b: EntityInstanceItemBuilder
+) => S.EntityInstanceItems
 
 export class EntityBuilder implements S.Entity {
   _kind = "Entity" as const
@@ -300,7 +294,7 @@ export class EntityBuilder implements S.Entity {
     public _classItems: S.EntityClassItems = {}
   ) {}
 
-  members(newItems: S.EntityInstanceItems) {
+  members(newItems: EntityInstanceItemsSpec) {
     return new EntityBuilder(
       this._entityExtends,
       {...this._instanceItems, ...newItems},
@@ -308,19 +302,23 @@ export class EntityBuilder implements S.Entity {
     )
   }
 
-  classMembers(newItems: S.EntityClassItems) {
+  classMembers(newItemsSpec: EntityClassItemsSpec) {
+    const newItems =
+      typeof newItemsSpec === "function"
+        ? newItemsSpec(new EntityClassItemBuilder())
+        : newItemsSpec
     return new EntityBuilder(this._entityExtends, this._instanceItems, {
       ...this._classItems,
       ...newItems,
     })
   }
 
-  indexes(newItems: S.EntityClassItems) {
+  indexes(newItems: EntityClassItemsSpec) {
     return this.classMembers(newItems)
   }
 }
 
-export class PropertiesBuilder {
+export class EntityInstanceItemBuilder {
   string() {
     return new PropertyBuilder({
       _kind: "PrimitiveType",
@@ -354,6 +352,26 @@ export class PropertiesBuilder {
       _kind: "NamedType",
       _typeName: _toName(typeName),
     })
+  }
+
+  hasMany(entity: string) {
+    return new RelationshipBuilderStart("has-many", _toName(entity))
+  }
+
+  hasOne(entity: string) {
+    return new RelationshipBuilderStart("has-one", _toName(entity))
+  }
+
+  ownsMany(entity: string) {
+    return new RelationshipBuilderStart("owns-many", _toName(entity))
+  }
+
+  ownsOne(entity: string) {
+    return new RelationshipBuilderStart("owns-one", _toName(entity))
+  }
+
+  belongsTo(entity: string) {
+    return new RelationshipBuilderStart("belongs-to", _toName(entity))
   }
 }
 
@@ -415,7 +433,13 @@ export class PropertyBuilder implements S.EntityProperty {
   }
 }
 
-export class IndexesBuilder {
+export type EntityClassItemsSpec = EntityClassItemsSpecFunc | S.EntityClassItems
+
+export type EntityClassItemsSpecFunc = (
+  b: EntityClassItemBuilder
+) => S.EntityClassItems
+
+export class EntityClassItemBuilder {
   hashSet() {
     return new IndexBuilder("HashSet")
   }
@@ -462,10 +486,15 @@ export class IndexesBuilder {
   }
 }
 
-export type IndexKeysSpec =
-  | string
-  | S.IndexProperty
-  | Array<string | S.IndexProperty>
+export type IndexKeysSpec = IndexKeyOrKeysSpec | IndexKeysSpecFunc
+
+export type IndexKeysSpecFunc = (
+  b: IndexPropertiesBuilder
+) => IndexKeyOrKeysSpec
+
+export type IndexKeyOrKeysSpec = IndexKeySpec | Array<IndexKeySpec>
+
+export type IndexKeySpec = string | S.IndexProperty
 
 export type IndexPropertiesBuilder = IndexPropertiesBuilderFunc &
   IndexPropertiesBuilderMethods
@@ -476,6 +505,20 @@ export type IndexPropertiesBuilderMethods = {
   asc: (name: string) => IndexPropertyBuilder
   desc: (name: string) => IndexPropertyBuilder
 }
+
+export const indexPropertiesBuilderImpl: IndexPropertiesBuilder = Object.assign(
+  (name: string) => {
+    return new IndexPropertyBuilder(name)
+  },
+  {
+    asc: (name: string) => {
+      return new IndexPropertyBuilder(name, ["asc"])
+    },
+    desc: (name: string) => {
+      return new IndexPropertyBuilder(name, ["desc"])
+    },
+  }
+)
 
 export class IndexPropertyBuilder implements S.IndexProperty {
   constructor(
@@ -578,7 +621,11 @@ export class IndexBuilder implements S.EntityIndex {
   }
 }
 
-export type FilterExpSpec = string | S.IndexFilterExpression
+export type FilterExpSpec = FilterExpItemSpec | FilterExpSpecFunc
+
+export type FilterExpSpecFunc = (b: FilterExpBuilder) => FilterExpItemSpec
+
+export type FilterExpItemSpec = string | S.IndexFilterExpression
 
 export type FilterExpBuilder = FilterExpBuilderFunc & FilterExpBuilderMethods
 
@@ -591,6 +638,26 @@ export type FilterExpBuilderMethods = {
   or(...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder
   not(expSpec: FilterExpSpec): NotFilterExpBuilder
 }
+
+const filterExpBuilderImpl: FilterExpBuilder = Object.assign(
+  (name: string) => {
+    return new PropertyFilterExpBuilder(name)
+  },
+  {
+    and: (...expSpec: Array<FilterExpSpec>): AndFilterExpBuilder => {
+      const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
+      return new AndFilterExpBuilder(exps)
+    },
+    or: (...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder => {
+      const exps = expSpec.map((expSpec) => _toFilterExp(expSpec))
+      return new OrFilterExpBuilder(exps)
+    },
+    not: (expSpec: FilterExpSpec): NotFilterExpBuilder => {
+      const exp = _toFilterExp(expSpec)
+      return new NotFilterExpBuilder(exp)
+    },
+  }
+)
 
 export class NotFilterExpBuilder implements S.NotIndexFilterExpression {
   _kind = "NotIndexFilterExpression" as const
@@ -662,24 +729,6 @@ export class PropertyFilterExpBuilder
   or(...expSpec: Array<FilterExpSpec>): OrFilterExpBuilder {
     const e = _toOr(expSpec)
     return new OrFilterExpBuilder([this, e])
-  }
-}
-
-export class RelationshipsBuilder {
-  hasMany(entity: string) {
-    return new RelationshipBuilderStart("has-many", _toName(entity))
-  }
-  hasOne(entity: string) {
-    return new RelationshipBuilderStart("has-one", _toName(entity))
-  }
-  ownsMany(entity: string) {
-    return new RelationshipBuilderStart("owns-many", _toName(entity))
-  }
-  ownsOne(entity: string) {
-    return new RelationshipBuilderStart("owns-one", _toName(entity))
-  }
-  belongsTo(entity: string) {
-    return new RelationshipBuilderStart("belongs-to", _toName(entity))
   }
 }
 
@@ -791,7 +840,11 @@ function _toIndexProperties(
   keys: Array<IndexKeysSpec>
 ): Array<S.IndexProperty> {
   const ret: Array<S.IndexProperty> = []
-  for (const key of keys) {
+  for (const keySpec of keys) {
+    const key =
+      typeof keySpec === "function"
+        ? keySpec(indexPropertiesBuilderImpl)
+        : keySpec
     if (typeof key === "string") {
       ret.push({
         _name: key,
@@ -830,7 +883,9 @@ function _toName(name: string): S.Name {
   }
 }
 
-function _toFilterExp(exp: FilterExpSpec): S.IndexFilterExpression {
+function _toFilterExp(expSpec: FilterExpSpec): S.IndexFilterExpression {
+  const exp =
+    typeof expSpec === "function" ? expSpec(filterExpBuilderImpl) : expSpec
   if (typeof exp === "string") {
     return {
       _kind: "PropertyIndexFilterExpression",

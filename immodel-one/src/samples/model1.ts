@@ -17,7 +17,7 @@ const schema = buildSchema((imm) =>
       })
       .indexes({
         byName: imm.hashMap(["name"]),
-        byName2: imm.hashMap(["name"]).subindexes({
+        byName2: imm.hashMap("name").subindexes({
           byId: imm.hashMap(["id"]).unique(),
         }),
       }),
