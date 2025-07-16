@@ -27,6 +27,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
     this.reserveName(`${this.namedIndex.name}Impl`)
     this.reserveName(`${this.namedIndex.name}ImplConfig`)
     this.reserveName(`FixedKeys`)
+    this.reserveName(`IndexValueImpl`)
+    this.reserveName(`IndexValueFixedKeys`)
 
     this.generateCreate()
     this.p()
@@ -44,14 +46,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `export class ${this.namedIndex.name}Impl extends ${baseClass} implements ${iface} {`,
       `}`,
       () => {
-        if (this.namedIndex.isDefaultSubindex) {
-          this.generateSiblingSubindexes()
-          this.p()
-        }
         this.generateConstructor()
-        if (this.namedIndex.isDefaultSubindex) {
-          this.generateSiblingGetters()
-        }
       }
     )
     this.p()
@@ -64,16 +59,29 @@ export class EntityIndexImplSourceFile extends SourceFile {
       }
       this.generateKey(index)
     }
-    if (this.namedIndex instanceof IM.SubIndex) {
+    if (index instanceof IM.KeyedIndex && !index.unique) {
       this.p()
-      this.generateFixedKeys(this.namedIndex)
+      this.generateIndexValueFixedKeys()
+      this.p()
+      this.generateIndexValueClass()
     }
   }
 
   generateCreate() {
     const irt = this.IRTImport
-    const fixedKeysDecl =
-      this.namedIndex instanceof IM.SubIndex ? `, fixedKeys: FixedKeys` : ``
+    const fixedKeysDecl = (() => {
+      if (this.namedIndex instanceof IM.SubIndex) {
+        const parent = this.namedIndex.parentIndex.resolveAliases()
+        const parentFile = Filenames.entityIndexImpl(this.entity, parent)
+        const parentFixedKeysName = this.importFrom(
+          parentFile,
+          `IndexValueFixedKeys`
+        )
+        return `, fixedKeys: ${parentFixedKeysName}`
+      } else {
+        return ``
+      }
+    })()
     const fixedKeysArg =
       this.namedIndex instanceof IM.SubIndex ? `, fixedKeys` : ``
     this.b(
@@ -92,10 +100,19 @@ export class EntityIndexImplSourceFile extends SourceFile {
     const index = this.namedIndex.index
     const irt = this.IRTImport
     const baseClass = this.indexConfigBaseClass
-    const fixedKeysDecl =
-      this.namedIndex instanceof IM.SubIndex
-        ? ", public fixedKeys: FixedKeys"
-        : ""
+    const fixedKeysDecl = (() => {
+      if (this.namedIndex instanceof IM.SubIndex) {
+        const parent = this.namedIndex.parentIndex.resolveAliases()
+        const parentFile = Filenames.entityIndexImpl(this.entity, parent)
+        const parentFixedKeysName = this.importFrom(
+          parentFile,
+          `IndexValueFixedKeys`
+        )
+        return `, public fixedKeys: ${parentFixedKeysName}`
+      } else {
+        return ``
+      }
+    })()
     this.b(
       `class ${this.namedIndex.name}ImplConfig implements ${baseClass} {`,
       `}`,
@@ -168,10 +185,19 @@ export class EntityIndexImplSourceFile extends SourceFile {
       Filenames.entity(this.entity),
       `${this.entity.name}`
     )
-    const addableProps = this.importFrom(
-      indexTypesFile,
-      `${this.entity.name}AddProps`
-    )
+    const addableProps = (() => {
+      if (this.namedIndex instanceof IM.SubIndex) {
+        const parent = this.namedIndex.parentIndex.resolveAliases()
+        const parentFile = Filenames.entityIndex(this.entity, parent)
+        const parentAddPropsName = this.importFrom(
+          parentFile,
+          `IndexValueAddProps`
+        )
+        return parentAddPropsName
+      } else {
+        return this.importFrom(indexTypesFile, `${this.entity.name}AddProps`)
+      }
+    })()
     this.b(`add(entity: ${addable}): ${addableEntity} {`, `}`, () => {
       if (this.areAllFixedKeyPropertiesMutable(this.namedIndex)) {
         this.b(`if (this._isAddableEntity(entity)) {`, `}`, () => {
@@ -201,7 +227,9 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `}`,
       () => {
         if (this.namedIndex instanceof IM.SubIndex) {
-          this.generateEntityFixedKeyAssignments(this.namedIndex.parentIndex)
+          this.generateEntityFixedKeyAssignments(
+            this.namedIndex.parentIndex.resolveAliases()
+          )
         } else {
           this.p(
             `// This is a top-level index, so adding an existing entity to it has no effect`
@@ -235,7 +263,9 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   generateEntityFixedKeyAssignments(namedIndex: IM.NamedIndex) {
     if (namedIndex instanceof IM.SubIndex) {
-      this.generateEntityFixedKeyAssignments(namedIndex.parentIndex)
+      this.generateEntityFixedKeyAssignments(
+        namedIndex.parentIndex.resolveAliases()
+      )
     }
     if (namedIndex.index instanceof IM.KeyedIndex) {
       for (const keyProp of namedIndex.index.keyProperties) {
@@ -298,19 +328,12 @@ export class EntityIndexImplSourceFile extends SourceFile {
 
   generateConfigCreateSubindexes(index: IM.KeyedIndex) {
     const irt = this.IRTImport
-    const subindex = index.defaultSubindex
-    const subindexFile = Filenames.entityIndexImpl(this.entity, subindex)
-    const createIndexName = this.importFrom(
-      subindexFile,
-      `create${subindex.name}Impl`
-    )
-    const fixedKeysName = this.importFrom(subindexFile, `FixedKeys`)
     this.b(
       `createSubindexes(context: ${irt}.indexes.IndexImplContext, ikey: IndexKey): ${this.defaultSubindexesClass} {`,
       `}`,
       () => {
         this.p(`// Convert parent fixedKeys + ikey to subindex fixedKeys`)
-        this.b(`const fixedKeys: ${fixedKeysName} = {`, `}`, () => {
+        this.b(`const fixedKeys: IndexValueFixedKeys = {`, `}`, () => {
           if (this.namedIndex instanceof IM.SubIndex) {
             this.p(`...this.fixedKeys,`)
           }
@@ -328,7 +351,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
             }
           }
         })
-        this.p(`return ${createIndexName}(this.model, context, fixedKeys)`)
+        this.p(`return new IndexValueImpl(this.model, context, fixedKeys)`)
       }
     )
   }
@@ -340,7 +363,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       () => {
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
-            if (!subindex.isDefault) {
+            if (subindex !== index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
                 this.p(
                   `subindexes.${subindex.name}.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
@@ -353,13 +376,13 @@ export class EntityIndexImplSourceFile extends SourceFile {
         }
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
-            if (subindex.isDefault) {
+            if (subindex === index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
                 this.p(
-                  `return subindexes.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+                  `return subindexes.${subindex.name}.addEntityWithKey(entity, key.subindexKeys.${subindex.name})`
                 )
               } else {
-                this.p(`return subindexes.addEntity(entity)`)
+                this.p(`return subindexes.${subindex.name}.addEntity(entity)`)
               }
             }
           }
@@ -375,7 +398,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       () => {
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
-            if (!subindex.isDefault) {
+            if (subindex !== index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
                 this.p(
                   `subindexes.${subindex.name}.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
@@ -388,13 +411,15 @@ export class EntityIndexImplSourceFile extends SourceFile {
         }
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
-            if (subindex.isDefault) {
+            if (subindex === index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
                 this.p(
-                  `return subindexes.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
+                  `return subindexes.${subindex.name}.removeEntityWithKey(entity, key.subindexKeys.${subindex.name})`
                 )
               } else {
-                this.p(`return subindexes.removeEntity(entity)`)
+                this.p(
+                  `return subindexes.${subindex.name}.removeEntity(entity)`
+                )
               }
             }
           }
@@ -410,7 +435,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       () => {
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
-            if (!subindex.isDefault) {
+            if (subindex !== index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
                 this.p(
                   `subindexes.${subindex.name}.entityKeyChanged(entity, oldKey.subindexKeys.${subindex.name}, newKey.subindexKeys.${subindex.name})`
@@ -421,10 +446,10 @@ export class EntityIndexImplSourceFile extends SourceFile {
         }
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
-            if (subindex.isDefault) {
+            if (subindex === index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
                 this.p(
-                  `return subindexes.entityKeyChanged(entity, oldKey.subindexKeys.${subindex.name}, newKey.subindexKeys.${subindex.name})`
+                  `return subindexes.${subindex.name}.entityKeyChanged(entity, oldKey.subindexKeys.${subindex.name}, newKey.subindexKeys.${subindex.name})`
                 )
               } else {
                 this.p(`return 0`)
@@ -443,11 +468,7 @@ export class EntityIndexImplSourceFile extends SourceFile {
       () => {
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
-            if (subindex.isDefault) {
-              this.p(`if (!subindexes.isEmpty) return false`)
-            } else {
-              this.p(`if (!subindexes.${subindex.name}.isEmpty) return false`)
-            }
+            this.p(`if (!subindexes.${subindex.name}.isEmpty) return false`)
           }
         }
         this.p(`return true`)
@@ -494,20 +515,6 @@ export class EntityIndexImplSourceFile extends SourceFile {
     )
   }
 
-  generateSiblingSubindexes() {
-    this.p(`// Other subindexes accessed through this default subindex`)
-    for (const subindex of this.namedIndex.siblingImplSubindexes) {
-      if (subindex.aliasToSibling == null) {
-        const subindexFile = Filenames.entityIndexImpl(this.entity, subindex)
-        const subindexClassName = this.importFrom(
-          subindexFile,
-          `${subindex.name}Impl`
-        )
-        this.p(`__${subindex.name}: ${subindexClassName}`)
-      }
-    }
-  }
-
   generateConstructor() {
     const irt = this.IRTImport
     this.b(
@@ -515,40 +522,8 @@ export class EntityIndexImplSourceFile extends SourceFile {
       `}`,
       () => {
         this.p(`super(config)`)
-        if (this.namedIndex.isDefaultSubindex) {
-          this.p()
-          this.p(`// Other subindexes accessed through this default subindex`)
-          for (const subindex of this.namedIndex.siblingImplSubindexes) {
-            if (subindex.aliasToSibling == null) {
-              const subindexFile = Filenames.entityIndexImpl(
-                this.entity,
-                subindex
-              )
-              const createIndexName = this.importFrom(
-                subindexFile,
-                `create${subindex.name}Impl`
-              )
-              this.p(
-                `this.__${subindex.name} = ${createIndexName}(config.model, config.context, config.fixedKeys)`
-              )
-            }
-          }
-        }
       }
     )
-  }
-
-  generateSiblingGetters() {
-    for (const subindex of this.namedIndex.siblingImplSubindexes) {
-      this.p()
-      this.b(`get ${subindex.name}() {`, `}`, () => {
-        if (subindex.aliasToSibling == null) {
-          this.p(`return this.__${subindex.name}`)
-        } else {
-          this.p(`return this.__${subindex.aliasToSibling.name}`)
-        }
-      })
-    }
   }
 
   get indexBaseClass() {
@@ -908,37 +883,130 @@ export class EntityIndexImplSourceFile extends SourceFile {
     if (!(index instanceof IM.KeyedIndex)) {
       throw new Error(`Assertion failed: index is not a KeyedIndex`)
     }
-    const subindex = index.defaultSubindex
-    const subindexFile = Filenames.entityIndexImpl(this.entity, subindex)
-    const subindexClassName = this.importFrom(
-      subindexFile,
-      `${subindex.name}Impl`
-    )
-    return subindexClassName
+    return "IndexValueImpl"
   }
 
-  // The "fixed keys" are the property values that every entity in
-  // this index is expected to have (presumably because it's a
-  // subindex of a MapIndex, so all entities in one subindex are
-  // expected to correspond to a key in that MapIndex)
-  generateFixedKeys(index: IM.SubIndex) {
-    const parent = index.parentIndex
-    const extendsDecl = (() => {
-      if (parent instanceof IM.SubIndex) {
-        const parentFile = Filenames.entityIndexImpl(this.entity, parent)
-        const parentFixedKeysName = this.importFrom(parentFile, `FixedKeys`)
-        return `extends ${parentFixedKeysName} `
-      } else {
-        return ""
-      }
-    })()
-    this.b(`export interface FixedKeys ${extendsDecl}{`, `}`, () => {
-      if (parent.index instanceof IM.KeyedIndex) {
-        for (const keyProp of parent.index.keyProperties) {
-          const keyPropType = this.keyPropertyType(keyProp)
-          this.p(`${keyProp.property.name}: ${keyPropType}`)
+  generateIndexValueFixedKeys() {
+    const ix = this.namedIndex.index
+    if (ix instanceof IM.KeyedIndex) {
+      const extendsDecl = (() => {
+        if (this.namedIndex instanceof IM.SubIndex) {
+          const parent = this.namedIndex.parentIndex.resolveAliases()
+          const parentFile = Filenames.entityIndexImpl(this.entity, parent)
+          const parentFixedKeysName = this.importFrom(
+            parentFile,
+            `IndexValueFixedKeys`
+          )
+          return `extends ${parentFixedKeysName} `
+        } else {
+          return ""
         }
-      }
-    })
+      })()
+
+      this.b(
+        `export interface IndexValueFixedKeys ${extendsDecl}{`,
+        `}`,
+        () => {
+          for (const keyProp of ix.keyProperties) {
+            const keyPropType = this.keyPropertyType(keyProp)
+            this.p(`${keyProp.property.name}: ${keyPropType}`)
+          }
+        }
+      )
+    }
+  }
+
+  generateIndexValueClass() {
+    const ix = this.namedIndex.index
+    if (ix instanceof IM.KeyedIndex) {
+      const iface = this.importFrom(
+        Filenames.entityIndex(this.entity, this.namedIndex),
+        `IndexValue`
+      )
+      const addable = this.importFrom(
+        Filenames.entityIndex(this.entity, this.namedIndex),
+        `IndexValueAddable`
+      )
+      this.b(`export class IndexValueImpl implements ${iface} {`, `}`, () => {
+        for (const subindex of ix.implSubindexes) {
+          if (subindex.aliasToSibling == null) {
+            const subindexFile = Filenames.entityIndexImpl(
+              this.entity,
+              subindex
+            )
+            const subindexClassName = this.importFrom(
+              subindexFile,
+              `${subindex.name}Impl`
+            )
+            this.p(`__${subindex.name}: ${subindexClassName}`)
+          }
+        }
+
+        this.p()
+        const irt = this.IRTImport
+        this.b(
+          `constructor(public model: ${this.modelName}, public context: ${irt}.indexes.IndexImplContext, public fixedKeys: IndexValueFixedKeys) {`,
+          `}`,
+          () => {
+            for (const subindex of ix.implSubindexes) {
+              if (subindex.aliasToSibling == null) {
+                const subindexFile = Filenames.entityIndexImpl(
+                  this.entity,
+                  subindex
+                )
+                const createIndexName = this.importFrom(
+                  subindexFile,
+                  `create${subindex.name}Impl`
+                )
+                this.p(
+                  `this.__${subindex.name} = ${createIndexName}(model, context, fixedKeys)`
+                )
+              }
+            }
+          }
+        )
+
+        for (const subindex of ix.implSubindexes) {
+          this.p()
+          this.b(`get ${subindex.name}() {`, `}`, () => {
+            if (subindex.aliasToSibling == null) {
+              this.p(`return this.__${subindex.name}`)
+            } else {
+              this.p(`return this.__${subindex.aliasToSibling.name}`)
+            }
+          })
+        }
+
+        // Implement IndexImpl
+        this.p()
+        this.p(
+          `// The subindex that acts as the implementation of the IndexValue's IndexBase methods.  This can be any subindex that doesn't have any filters.`
+        )
+        this.b(`get allSubindex() {`, `}`, () => {
+          this.p(`return this.__${ix.allSubindex!.name}`)
+        })
+        this.p()
+        this.p(`// IndexBase methods`)
+        this.b(`get count() {`, `}`, () => {
+          this.p(`return this.allSubindex.count`)
+        })
+        this.p()
+        this.b(`get entities() {`, `}`, () => {
+          this.p(`return this.allSubindex.entities`)
+        })
+        this.p()
+        this.b(`get entitiesArray() {`, `}`, () => {
+          this.p(`return this.allSubindex.entitiesArray`)
+        })
+        this.p()
+        this.b(`add(addable: ${addable}) {`, `}`, () => {
+          this.p(`return this.allSubindex.add(addable)`)
+        })
+        this.p()
+        this.b(`[Symbol.iterator]() {`, `}`, () => {
+          this.p(`return this.allSubindex[Symbol.iterator]()`)
+        })
+      })
+    }
   }
 }

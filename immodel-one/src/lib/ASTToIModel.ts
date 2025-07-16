@@ -39,6 +39,7 @@ export class ASTToIModel {
     this.addEntitiesIndexes()
     this.addEntitiesRelationships()
     this.deduplicateEntitiesIndexes()
+    this.assignAllValueEntitiesSubindex()
     this.assignIndexesToProperties()
   }
 
@@ -666,8 +667,6 @@ export class ASTToIModel {
         // then create a default one
         if (src.subindexes != null && src.subindexes.length > 0) {
           this.addKeyedIndexSubindexes(src.subindexes, parentIndex, entity)
-        } else {
-          this.addDefaultSubindex(parentIndex, entity)
         }
       }
     } else {
@@ -885,11 +884,6 @@ export class ASTToIModel {
     for (const subindex of src) {
       this.addKeyedIndexSubindex(subindex, parentIndex, entity)
     }
-
-    // If no subindexes are marked as default, then just add one
-    if (ix.subindexesByName.get("default") == null) {
-      this.addDefaultSubindex(parentIndex, entity)
-    }
   }
 
   addKeyedIndexSubindex(
@@ -909,37 +903,8 @@ export class ASTToIModel {
     this.addIndexFilter(src, index, entity)
 
     const fullName = `${parentIndex.fullName}.${src.name}`
-    const isDefault = src.name === "default"
-    const subindex = new IM.SubIndex(
-      src.name,
-      fullName,
-      index,
-      parentIndex,
-      isDefault
-    )
+    const subindex = new IM.SubIndex(src.name, fullName, index, parentIndex)
     this.addIndexSubindexes(src, subindex, entity)
-    ix.subindexes.push(subindex)
-    ix.subindexesByName.set(subindex.name, subindex)
-  }
-
-  addDefaultSubindex(parentIndex: IM.NamedIndex, entity: IM.Entity) {
-    const ix = parentIndex.index
-    if (!(ix instanceof IM.KeyedIndex)) {
-      throw new Error(`assertion failed - Index is not instanceof KeyedIndex`)
-    }
-
-    // By default, create a HashSetIndex
-    const index = new IM.HashSetIndex()
-    const name = "default"
-    const fullName = `${parentIndex.fullName}.${name}`
-    const isDefault = true
-    const subindex = new IM.SubIndex(
-      name,
-      fullName,
-      index,
-      parentIndex,
-      isDefault
-    )
     ix.subindexes.push(subindex)
     ix.subindexesByName.set(subindex.name, subindex)
   }
@@ -1139,8 +1104,7 @@ export class ASTToIModel {
             si.name,
             fullName,
             si.index,
-            parentIndex,
-            false
+            parentIndex
           )
           targetIndex.implSubindexes.push(newSubindex)
           targetIndex.implSubindexesByName.set(newSubindex.name, newSubindex)
@@ -1148,6 +1112,65 @@ export class ASTToIModel {
           // Merge recursively
           this.mergeSiblingSubindexes(target, existing, si)
         }
+      }
+    }
+  }
+
+  // Go through every non-unique keyed index and assign its
+  // "allValueEntitiesSubindex" to a subindex that will contain all
+  // entities: either an existing subindex with no filters,
+  // or a new HashSet index
+  assignAllValueEntitiesSubindex() {
+    for (const entity of this.entities) {
+      for (const index of entity.declaredIndexes) {
+        this.assignAllValueEntitiesSubindexForIndex(index)
+      }
+    }
+  }
+
+  assignAllValueEntitiesSubindexForIndex(index: IM.NamedIndex) {
+    const ix = index.index
+    if (ix instanceof IM.KeyedIndex && !ix.unique) {
+      const subindex = this.subindexThatCanActAsAllValueEntities(ix)
+      if (subindex != null) {
+        ix.allSubindex = subindex
+      } else {
+        const newIx = new IM.HashSetIndex()
+        const name = this.generateSubindexName("all", ix.implSubindexesByName)
+        const fullName = `${index.fullName}.${name}`
+        const subindex = new IM.SubIndex(name, fullName, newIx, index)
+        subindex.isInternalIndex = true
+        ix.subindexes.push(subindex)
+        ix.subindexesByName.set(subindex.name, subindex)
+        ix.implSubindexes.push(subindex)
+        ix.implSubindexesByName.set(subindex.name, subindex)
+        ix.allSubindex = subindex
+      }
+
+      // Continue recursively
+      for (const subindex of ix.implSubindexes) {
+        this.assignAllValueEntitiesSubindexForIndex(subindex)
+      }
+    }
+  }
+
+  subindexThatCanActAsAllValueEntities(ix: IM.KeyedIndex) {
+    for (const subindex of ix.implSubindexes) {
+      if (subindex.index.filter == null) {
+        return subindex
+      }
+    }
+    return null
+  }
+
+  generateSubindexName(
+    base: string,
+    subindexesByName: Map<string, IM.SubIndex>
+  ): string {
+    for (let i = 0; true; i++) {
+      const tryName = i === 0 ? base : `${base}${i}`
+      if (!subindexesByName.has(tryName)) {
+        return tryName
       }
     }
   }
@@ -1359,8 +1382,6 @@ export class ASTToIModel {
     if (!unique) {
       if (src.subindexes != null && src.subindexes.length > 0) {
         this.addKeyedIndexSubindexes(src.subindexes, namedIndex, otherEntity)
-      } else {
-        this.addDefaultSubindex(namedIndex, otherEntity)
       }
     } else {
       if (src.subindexes != null && src.subindexes.length > 0) {

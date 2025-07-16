@@ -193,6 +193,12 @@ export abstract class NamedIndex {
   // requiring a separate index instance
   aliasToSibling: NamedIndex | null = null
 
+  // True if this index is an internally-constructed index that isn't
+  // meant to be visible to applications.  This is typically set for
+  // HashSet subindexes that are intended to expose all the entity
+  // values for a particular non-unique KeyedIndex's value
+  isInternalIndex: boolean = false
+
   constructor(
     public name: string,
     public fullName: string,
@@ -200,9 +206,12 @@ export abstract class NamedIndex {
   ) {}
 
   abstract get indexPathName(): string
-  abstract get isDefaultSubindex(): boolean
-  abstract get siblingSubindexes(): Array<SubIndex>
-  abstract get siblingImplSubindexes(): Array<SubIndex>
+
+  resolveAliases(): NamedIndex {
+    return this.aliasToSibling == null
+      ? this
+      : this.aliasToSibling.resolveAliases()
+  }
 }
 
 // An index declared directly on an Entity
@@ -219,18 +228,6 @@ export class EntityIndex extends NamedIndex {
   get indexPathName() {
     return this.name
   }
-
-  get isDefaultSubindex(): boolean {
-    return false
-  }
-
-  get siblingSubindexes(): Array<SubIndex> {
-    return []
-  }
-
-  get siblingImplSubindexes(): Array<SubIndex> {
-    return []
-  }
 }
 
 // An index declared as a SubIndex of another Index
@@ -239,36 +236,13 @@ export class SubIndex extends NamedIndex {
     name: string,
     fullName: string,
     index: Index,
-    public parentIndex: NamedIndex,
-    public isDefault: boolean
+    public parentIndex: NamedIndex
   ) {
     super(name, fullName, index)
   }
 
   get indexPathName() {
     return `${this.parentIndex.indexPathName}.${this.name}`
-  }
-
-  get isDefaultSubindex(): boolean {
-    return this.isDefault
-  }
-
-  get siblingSubindexes(): Array<SubIndex> {
-    const parentIx = this.parentIndex.index
-    if (parentIx instanceof KeyedIndex) {
-      return parentIx.subindexes.filter((subIx) => subIx !== this)
-    } else {
-      return []
-    }
-  }
-
-  get siblingImplSubindexes(): Array<SubIndex> {
-    const parentIx = this.parentIndex.index
-    if (parentIx instanceof KeyedIndex) {
-      return parentIx.implSubindexes.filter((subIx) => subIx !== this)
-    } else {
-      return []
-    }
   }
 }
 
@@ -321,6 +295,12 @@ export abstract class KeyedIndex extends Index {
   subindexes: Array<SubIndex> = []
   subindexesByName = new Map<string, SubIndex>()
 
+  // The subindex that will handle the implementation of the index
+  // value's "IndexBase" methods, basically allowing iteration over
+  // all the value's entities.  This can be any of the subindexes that
+  // doesn't have a filter.
+  allSubindex: SubIndex | null = null
+
   // The subindexes that will actually be implemented, as opposed to
   // the above subindexes that will appear in the interfaces.  The
   // difference is that if some indexes are found to be compatible
@@ -336,17 +316,6 @@ export abstract class KeyedIndex extends Index {
   }
 
   abstract get keyProperties(): Array<KeyProperty>
-
-  get defaultSubindex(): SubIndex {
-    for (const subindex of this.subindexes) {
-      if (subindex.isDefault) {
-        return subindex
-      }
-    }
-    throw new Error(
-      `Assertion failed: KeyedIndex is expected to have a subindex named "default"`
-    )
-  }
 }
 
 export interface KeyProperty {

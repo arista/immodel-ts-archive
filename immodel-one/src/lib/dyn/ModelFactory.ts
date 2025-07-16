@@ -836,6 +836,20 @@ type CreateIndexImplFn<
   M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
 > = (model: M, context: IRT.indexes.IndexImplContext, fixedKeys: any) => IX
 
+type IndexValueImplClass<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
+  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+> = new (model: M, context: IRT.indexes.IndexImplContext, fixedKeys: any) => IX
+
 type IndexModule<
   E extends IRT.EntityBase = IRT.EntityBase,
   C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
@@ -857,6 +871,7 @@ type IndexModule<
   toIndexKey?: ToIndexKeyFn<E>
   toMapKey?: ToMapKeyFn<E>
   fromMapKey?: FromMapKeyFn<E>
+  IndexValueImplClass?: IndexValueImplClass<E, C>
 }
 
 type IndexModules = Map<IM.NamedIndex, IndexModule>
@@ -973,6 +988,15 @@ function createIndexModule<
   indexModule.createIndexImpl = createIndexImpl
   indexModule.shouldInclude = shouldInclude
 
+  if (index instanceof IM.KeyedIndex && !index.unique) {
+    indexModule.IndexValueImplClass = createIndexValueImplClass(
+      namedIndex,
+      index,
+      indexModules,
+      indexModule
+    )
+  }
+
   return indexModule
 }
 
@@ -1000,37 +1024,7 @@ function createIndexImplClass<
   const clazz = class IndexImpl extends baseClass {
     constructor(config: any) {
       super(config)
-
-      if (namedIndex.isDefaultSubindex) {
-        // Generate the other subindexes accessed through this default subindex
-        for (const subindex of namedIndex.siblingImplSubindexes) {
-          if (subindex.aliasToSibling == null) {
-            const subindexModule = indexModules.get(subindex)!
-            ;(this as any)[`__${subindex.name}`] =
-              subindexModule.createIndexImpl(
-                config.model,
-                config.context,
-                config.fixedKeys
-              )
-          }
-        }
-      }
     }
-  }
-
-  // Add the getters for each index
-  const clazzProto = clazz.prototype as any
-  for (const subindex of namedIndex.siblingImplSubindexes) {
-    Object.defineProperty(clazzProto, subindex.name, {
-      get: function (this: any) {
-        if (subindex.aliasToSibling == null) {
-          return this[`__${subindex.name}`]
-        } else {
-          return this[`__${subindex.aliasToSibling.name}`]
-        }
-      },
-      enumerable: true,
-    })
   }
 
   if (index instanceof IM.KeyedIndex) {
@@ -1094,7 +1088,11 @@ function createIndexImplConfigClass<
     fixedKeys: any
   ) {
     if (namedIndex instanceof IM.SubIndex) {
-      assignEntityFixedKeyAssignments(namedIndex.parentIndex, entity, fixedKeys)
+      assignEntityFixedKeyAssignments(
+        namedIndex.parentIndex.resolveAliases(),
+        entity,
+        fixedKeys
+      )
     }
     if (namedIndex.index instanceof IM.KeyedIndex) {
       for (const keyProp of namedIndex.index.keyProperties) {
@@ -1133,7 +1131,7 @@ function createIndexImplConfigClass<
     _addEntity(entity: E) {
       if (namedIndex instanceof IM.SubIndex) {
         assignEntityFixedKeyAssignments(
-          namedIndex.parentIndex,
+          namedIndex.parentIndex.resolveAliases(),
           entity,
           this.fixedKeys
         )
@@ -1203,9 +1201,6 @@ function createIndexImplConfigClass<
         context: IRT.indexes.IndexImplContext,
         ikey: any
       ) {
-        const subindex = index.defaultSubindex
-        const subindexModule = indexModules.get(subindex)!
-
         // Convert parent fixedKeys + ikey to subindex fixedKeys
         const fixedKeys: any = {}
         if (namedIndex instanceof IM.SubIndex) {
@@ -1225,7 +1220,11 @@ function createIndexImplConfigClass<
           }
         }
 
-        return subindexModule.createIndexImpl(this.model, context, fixedKeys)
+        return new indexModule.IndexValueImplClass!(
+          this.model,
+          context,
+          fixedKeys
+        )
       }
 
       clazzProto.addEntityToSubindexes = function (
@@ -1236,7 +1235,7 @@ function createIndexImplConfigClass<
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
             const {name} = subindex
-            if (!subindex.isDefault) {
+            if (subindex !== index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
                 subindexes[name].addEntityWithKey(
                   entity,
@@ -1251,14 +1250,14 @@ function createIndexImplConfigClass<
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
             const {name} = subindex
-            if (subindex.isDefault) {
+            if (subindex === index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
-                return subindexes.addEntityWithKey(
+                return subindexes[name].addEntityWithKey(
                   entity,
                   key.subindexKeys[name]
                 )
               } else {
-                return subindexes.addEntity(entity)
+                return subindexes[name].addEntity(entity)
               }
             }
           }
@@ -1273,7 +1272,7 @@ function createIndexImplConfigClass<
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
             const {name} = subindex
-            if (!subindex.isDefault) {
+            if (subindex !== index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
                 subindexes[name].removeEntityWithKey(
                   entity,
@@ -1288,14 +1287,14 @@ function createIndexImplConfigClass<
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
             const {name} = subindex
-            if (subindex.isDefault) {
+            if (subindex === index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
-                return subindexes.removeEntityWithKey(
+                return subindexes[name].removeEntityWithKey(
                   entity,
                   key.subindexKeys[name]
                 )
               } else {
-                return subindexes.removeEntity(entity)
+                return subindexes[name].removeEntity(entity)
               }
             }
           }
@@ -1311,7 +1310,7 @@ function createIndexImplConfigClass<
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
             const {name} = subindex
-            if (!subindex.isDefault) {
+            if (subindex !== index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
                 subindexes[name].entityKeyChanged(
                   entity,
@@ -1325,9 +1324,9 @@ function createIndexImplConfigClass<
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
             const {name} = subindex
-            if (subindex.isDefault) {
+            if (subindex === index.allSubindex) {
               if (subindex.index instanceof IM.KeyedIndex) {
-                return subindexes.entityKeyChanged(
+                return subindexes[name].entityKeyChanged(
                   entity,
                   oldKey.subindexKeys[name],
                   newKey.subindexKeys[name]
@@ -1341,14 +1340,8 @@ function createIndexImplConfigClass<
       clazzProto.areSubindexesEmpty = function (subindexes: any) {
         for (const subindex of index.implSubindexes) {
           if (subindex.aliasToSibling == null) {
-            if (subindex.isDefault) {
-              if (!subindexes.isEmpty) {
-                return false
-              }
-            } else {
-              if (!subindexes[subindex.name].isEmpty) {
-                return false
-              }
+            if (!subindexes[subindex.name].isEmpty) {
+              return false
             }
           }
         }
@@ -1528,6 +1521,89 @@ function keyPropertyValue<E extends IRT.EntityBase = IRT.EntityBase>(
   } else {
     return propertyValue(entity, property)
   }
+}
+
+function createIndexValueImplClass<
+  E extends IRT.EntityBase = IRT.EntityBase,
+  C extends IRT.indexes.IndexImplConfig<E, any> = IRT.indexes.IndexImplConfig<
+    E,
+    any
+  >,
+  IX extends IRT.indexes.IndexImpl<E, any, C> = IRT.indexes.IndexImpl<
+    E,
+    any,
+    C
+  >,
+  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+>(
+  namedIndex: IM.NamedIndex,
+  index: IM.KeyedIndex,
+  indexModules: IndexModules,
+  indexModule: IndexModule<E, C, IX>
+): IndexValueImplClass<E, C, IX, M> {
+  const clazz = class IndexValueImpl {
+    constructor(
+      public model: M,
+      public context: IRT.indexes.IndexImplContext,
+      public fixedKeys: any
+    ) {
+      // Create the subindexes
+      for (const subindex of index.implSubindexes) {
+        if (subindex.aliasToSibling == null) {
+          const subindexModule = indexModules.get(subindex)
+          ;(this as any)[`__${subindex.name}`] =
+            subindexModule?.createIndexImpl(model, context, fixedKeys)
+        }
+      }
+    }
+
+    get allSubindex() {
+      return (this as any)[`__${index.allSubindex!.name}`]
+    }
+
+    // IndexBase methods
+    get count() {
+      return this.allSubindex.count
+    }
+
+    get entities() {
+      return this.allSubindex.entities
+    }
+
+    get entitiesArray() {
+      return this.allSubindex.entitiesArray
+    }
+
+    add(addable: any) {
+      return this.allSubindex.add(addable)
+    }
+
+    [Symbol.iterator]() {
+      return this.allSubindex[Symbol.iterator]()
+    }
+  }
+
+  // Add the getters for each index
+  const clazzProto = clazz.prototype as any
+  for (const subindex of index.implSubindexes) {
+    Object.defineProperty(clazzProto, subindex.name, {
+      get: function (this: any) {
+        if (subindex.aliasToSibling == null) {
+          return this[`__${subindex.name}`]
+        } else {
+          return this[`__${subindex.aliasToSibling.name}`]
+        }
+      },
+      enumerable: true,
+    })
+  }
+
+  // Assign a name that may help with error messages
+  Object.defineProperty(clazz, "name", {
+    value: `${namedIndex.name}IndexValueImpl`,
+  })
+
+  return clazz as any as IndexValueImplClass<E, C, IX, M>
 }
 
 function generateConfigCompareKeys(

@@ -25,15 +25,14 @@ export class EntityIndexSourceFile extends SourceFile {
     const index = this.namedIndex.index
     const irt = this.IRTImport
     this.reserveName(`${this.namedIndex.name}Index`)
+    this.reserveName(`IndexValue`)
+    this.reserveName(`IndexValueAddable`)
+    this.reserveName(`IndexValueAddProps`)
     const baseClass = this.indexBaseClass
     this.b(
       `export interface ${this.namedIndex.name}Index extends ${baseClass} {`,
       `}`,
-      () => {
-        if (this.namedIndex.isDefaultSubindex) {
-          this.generateSiblingSubindexes()
-        }
-      }
+      () => {}
     )
     if (index instanceof IM.KeyedIndex) {
       this.p()
@@ -41,8 +40,17 @@ export class EntityIndexSourceFile extends SourceFile {
     }
     this.p()
     this.generateAddable()
-    this.p()
-    this.generateAddProps()
+    if (!(this.namedIndex instanceof IM.SubIndex)) {
+      this.p()
+      this.generateAddProps()
+    }
+    if (index instanceof IM.KeyedIndex) {
+      this.p()
+      if (!index.unique) {
+        this.p()
+        this.generateIndexValue(index)
+      }
+    }
   }
 
   get indexBaseClass() {
@@ -75,12 +83,7 @@ export class EntityIndexSourceFile extends SourceFile {
       if (index.unique) {
         return `${this.entityName}, Addable, IndexKey`
       } else {
-        const defaultSubindex = index.defaultSubindex
-        const valueName = this.importFrom(
-          Filenames.entityIndex(this.entity, defaultSubindex),
-          `defaultIndex`
-        )
-        return `${this.entityName}, Addable, IndexKey, ${valueName}`
+        return `${this.entityName}, Addable, IndexKey, IndexValue`
       }
     } else {
       throw new Error(`Unknown index class`)
@@ -101,31 +104,26 @@ export class EntityIndexSourceFile extends SourceFile {
     }
   }
 
-  generateSiblingSubindexes() {
-    if (this.namedIndex.siblingSubindexes.length > 0) {
-      this.p()
-      this.p(`// Additional subindexes`)
-      for (const subindex of this.namedIndex.siblingSubindexes) {
-        const subindexFile = Filenames.entityIndex(this.entity, subindex)
-        const subindexClassName = this.importFrom(
-          subindexFile,
-          `${subindex.name}Index`
-        )
-        this.p(`${subindex.name}: ${subindexClassName}`)
-      }
-    }
-  }
-
   generateAddable() {
-    // If all of the key properties are mutable, then allow an
-    // already-created entity to be added.  Otherwise, only allow the
-    // entity to be added by its props (which won't include the key
-    // properties, since those will be set automatically when added to
-    // the index)
-    const addable = this.areAllFixedKeyPropertiesMutable(this.namedIndex)
-      ? `${this.entityName} | ${this.entityName}AddProps`
-      : `${this.entityName}AddProps`
-    this.p(`export type Addable = ${addable}`)
+    if (this.namedIndex instanceof IM.SubIndex) {
+      const parent = this.namedIndex.parentIndex.resolveAliases()
+      const parentFile = Filenames.entityIndex(this.entity, parent)
+      const parentAddabaleName = this.importFrom(
+        parentFile,
+        `IndexValueAddable`
+      )
+      this.p(`export type Addable = ${parentAddabaleName}`)
+    } else {
+      // If all of the key properties are mutable, then allow an
+      // already-created entity to be added.  Otherwise, only allow the
+      // entity to be added by its props (which won't include the key
+      // properties, since those will be set automatically when added to
+      // the index)
+      const addable = this.areAllFixedKeyPropertiesMutable(this.namedIndex)
+        ? `${this.entityName} | ${this.entityName}AddProps`
+        : `${this.entityName}AddProps`
+      this.p(`export type Addable = ${addable}`)
+    }
   }
 
   generateAddProps() {
@@ -174,5 +172,59 @@ export class EntityIndexSourceFile extends SourceFile {
       }
     }
     return false
+  }
+
+  generateIndexValue(index: IM.KeyedIndex) {
+    const irt = this.IRTImport
+    this.b(
+      `export interface IndexValue extends ${irt}.indexes.IndexBase<${this.entityName}, IndexValueAddable> {`,
+      `}`,
+      () => {
+        for (const subindex of index.subindexes) {
+          if (!subindex.isInternalIndex) {
+            const subindexFile = Filenames.entityIndex(this.entity, subindex)
+            const subindexClassName = this.importFrom(
+              subindexFile,
+              `${subindex.name}Index`
+            )
+            this.p(`${subindex.name}: ${subindexClassName}`)
+          }
+        }
+      }
+    )
+    this.p()
+
+    // If all of the key properties are mutable, then allow an
+    // already-created entity to be added.  Otherwise, only allow the
+    // entity to be added by its props (which won't include the key
+    // properties, since those will be set automatically when added to
+    // the index)
+
+    // FIXME - this is confusing that it's calling
+    // "areAllFixedKeyPropertiesOfParentMutable", but really we're
+    // trying to check all the keyproperties of this and the ancestors
+    // - that method is a little misnamed
+    const addable = this.areAllFixedKeyPropertiesOfParentMutable(
+      this.namedIndex
+    )
+      ? `${this.entityName} | IndexValueAddProps`
+      : `IndexValueAddProps`
+    this.p(`export type IndexValueAddable = ${addable}`)
+    this.p()
+
+    // FIXME - this is confusing that it's calling
+    // "isFixedKeyPropertyOfParent", but really we're trying to check
+    // all the keyproperties of this and the ancestors - that method
+    // is a little misnamed
+    this.b(`export interface IndexValueAddProps {`, `}`, () => {
+      for (const property of this.entity.properties) {
+        if (!this.isFixedKeyPropertyOfParent(this.namedIndex, property)) {
+          const propStr = this.generateConstructProp(property)
+          if (propStr != null) {
+            this.p(propStr)
+          }
+        }
+      }
+    })
   }
 }

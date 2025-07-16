@@ -127,7 +127,6 @@ export abstract class SourceFile {
       if (!(keyedIndex instanceof IM.KeyedIndex)) {
         throw new Error(`Assertion failed - index is not a KeyedIndex`)
       }
-      const index = keyedIndex.defaultSubindex
 
       // Choose a "friendly" name, otherwise the relationship's type
       // will just show up as "defaultIndex" which might be
@@ -135,8 +134,8 @@ export abstract class SourceFile {
       const friendlyName = `${entity.name}CollectionFor${relationship.name}`
 
       return this.importFrom(
-        Filenames.entityIndex(entity, index),
-        `${index.name}Index`,
+        Filenames.entityIndex(entity, relationship.index),
+        `IndexValue`,
         friendlyName
       )
     } else {

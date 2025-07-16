@@ -37,17 +37,23 @@ export abstract class MapIndexImpl<
     }
   }
 
-  addEntityWithKey(entity: E, key: K) {
+  addEntityWithKey(entity: E, key: K): number {
     if (this.shouldInclude(entity)) {
       const countChange = this._addEntityWithKey(entity, key)
       this.adjustCount(countChange)
+      return countChange
+    } else {
+      return 0
     }
   }
 
-  removeEntityWithKey(entity: E, key: K) {
+  removeEntityWithKey(entity: E, key: K): number {
     if (this.shouldInclude(entity)) {
       const countChange = this._removeEntityWithKey(entity, key)
       this.adjustCount(countChange)
+      return countChange
+    } else {
+      return 0
     }
   }
 
