@@ -25,41 +25,41 @@ export class Command extends OC.Command {
     const {args, flags} = await this.parse(Command)
     this.log(JSON.stringify({args, flags}))
 
-    const modelFactory = createModelFactory(({b, d, p, i, r, k, f}) =>
-      b.entities({
-        User: d
-          .entity()
-          .properties({
-            id: p.string().autoShortUuid(),
-            name: p.string().mutable(),
-            name2: p.string().computed(),
-          })
-          .relationships({
-            jobs: r
+    const modelFactory = createModelFactory((imm) =>
+      imm.entities({
+        User: imm
+          .entity({
+            id: imm.string().autoShortUuid(),
+            name: imm.string().mutable(),
+            name2: imm.string().computed(),
+            jobs: imm
               .hasMany("Job")
               .whose("userId")
               .equals("id")
               .subindexes({
-                orderJobName: i.sorted([k("jobName").desc(), "id"]).if("good"),
-                byJobName: i.hashMap("jobName"),
+                orderJobName: imm
+                  .sorted([imm.key("jobName").desc(), "id"])
+                  .if("good"),
+                byJobName: imm.hashMap("jobName"),
               }),
           })
           .indexes({
-            byId: i.hashMap("id"),
-            byName: i.hashMap("name"),
+            byId: imm.hashMap("id"),
+            byName: imm.hashMap("name"),
           }),
-        Job: d
-          .entity()
-          .properties({
-            id: p.string().autoShortUuid(),
-            jobName: p.string(),
-            userId: p.string().mutable(),
-            title: p.string().auto(),
-            good: p.boolean(),
-            startsWithP: p.boolean().computed(),
+        Job: imm
+          .entity({
+            id: imm.string().autoShortUuid(),
+            jobName: imm.string(),
+            userId: imm.string().mutable(),
+            title: imm.string().auto(),
+            good: imm.boolean(),
+            startsWithP: imm.boolean().computed(),
           })
           .indexes({
-            orderJobName: i.sorted("jobName").if(f("good").and("startsWithP")),
+            orderJobName: imm
+              .sorted("jobName")
+              .if(imm.is("good").and("startsWithP")),
           }),
       })
     )
