@@ -284,7 +284,7 @@ function whileUpdatingPropertyIndexes(
     return {index, indexModule, indexInstance, oldInclude, oldKeyStruct}
   })
 
-  // If the property was define din a superclass, let that entity
+  // If the property was defined in a superclass, let that entity
   // handle its indexes
   if (property.declaringEntity !== entity) {
     whileUpdatingPropertyIndexes(
