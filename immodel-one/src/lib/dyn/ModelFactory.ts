@@ -353,19 +353,52 @@ function assignConstructorProperty<E extends IRT.EntityBase>(
   entity: E
 ) {
   const varName = `_${property.name}`
-  const value = getConstructorPropertyValue(property, props, __model)
+  const val = getConstructorPropertyValue(property, props, __model)
   switch (property.requirement) {
     case "nonNull":
-      ;(entity as any)[varName] = value
+      if (val == null) {
+        throw new Error(
+          `Constructor property "${property.fullName}" is expected to be non-null`
+        )
+      }
       break
     case "nullable":
     case "nonNullAssertion":
-      ;(entity as any)[varName] = value ?? null
+      if (val == null) {
+        ;(entity as any)[varName] = null
+        return
+      }
       break
     default:
       const unexpected: never = property.requirement
       throw new Error(`Unexpected property.requirement`)
   }
+  if (property.type.isBoolean) {
+    if (typeof val !== "boolean") {
+      throw new Error(
+        `Constructor property "${property.fullName}" is expected to be a boolean`
+      )
+    }
+  } else if (property.type.isString) {
+    if (typeof val !== "string") {
+      throw new Error(
+        `Constructor property "${property.fullName}" is expected to be a string`
+      )
+    }
+  } else if (property.type.isNumber) {
+    if (typeof val !== "number") {
+      throw new Error(
+        `Constructor property "${property.fullName}" is expected to be a number`
+      )
+    }
+  } else if (property.type.isDate) {
+    if (!(val instanceof Date)) {
+      throw new Error(
+        `Constructor property "${property.fullName}" is expected to be a Date`
+      )
+    }
+  }
+  ;(entity as any)[varName] = val
 }
 
 function getConstructorPropertyValue<E extends IRT.EntityBase>(

@@ -775,6 +775,7 @@ export class NamedImported {
 }
 
 export abstract class Type {
+  abstract get isBoolean(): boolean
   abstract get isNumber(): boolean
   abstract get isString(): boolean
   abstract get isDate(): boolean
@@ -783,6 +784,10 @@ export abstract class Type {
 export class PrimitiveType extends Type {
   constructor(public typeName: PrimitiveTypeName) {
     super()
+  }
+
+  get isBoolean(): boolean {
+    return this.typeName === "boolean"
   }
 
   get isNumber(): boolean {
@@ -803,6 +808,10 @@ export type PrimitiveTypeName = "number" | "boolean" | "string" | "Date"
 export class NamedType extends Type {
   constructor(public nameParts: Array<string>) {
     super()
+  }
+
+  get isBoolean(): boolean {
+    return false
   }
 
   get isNumber(): boolean {

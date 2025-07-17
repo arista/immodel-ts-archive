@@ -35,10 +35,79 @@ export async function test() {
         assert.equal(e1.d1.getTime(), new Date(1000000).getTime())
       })
       await it("should make sure required properties are set", async () => {
-        // FIXME - implement this
+        assert.throws(
+          () =>
+            model.entities.BasicProperties1.add({
+              b1: true,
+              n1: 3020,
+              d1: new Date(1000000),
+            }),
+          new Error(
+            `Constructor property "BasicProperties1.s1" is expected to be non-null`
+          )
+        )
+        assert.throws(
+          () =>
+            model.entities.BasicProperties1.add({
+              s1: null,
+              b1: true,
+              n1: 3020,
+              d1: new Date(1000000),
+            }),
+          new Error(
+            `Constructor property "BasicProperties1.s1" is expected to be non-null`
+          )
+        )
       })
       await it("should make sure properties are set to the expected types", async () => {
-        // FIXME - implement this
+        assert.throws(
+          () =>
+            model.entities.BasicProperties1.add({
+              s1: true,
+              b1: true,
+              n1: 3020,
+              d1: new Date(1000000),
+            }),
+          new Error(
+            `Constructor property "BasicProperties1.s1" is expected to be a string`
+          )
+        )
+        assert.throws(
+          () =>
+            model.entities.BasicProperties1.add({
+              s1: "string1",
+              b1: "string2",
+              n1: 3020,
+              d1: new Date(1000000),
+            }),
+          new Error(
+            `Constructor property "BasicProperties1.b1" is expected to be a boolean`
+          )
+        )
+        assert.throws(
+          () =>
+            model.entities.BasicProperties1.add({
+              s1: "string1",
+              b1: true,
+              n1: "abc",
+              d1: new Date(1000000),
+            }),
+          new Error(
+            `Constructor property "BasicProperties1.n1" is expected to be a number`
+          )
+        )
+        assert.throws(
+          () =>
+            model.entities.BasicProperties1.add({
+              s1: "string1",
+              b1: true,
+              n1: 3020,
+              d1: "abc",
+            }),
+          new Error(
+            `Constructor property "BasicProperties1.d1" is expected to be a Date`
+          )
+        )
       })
     })
   })

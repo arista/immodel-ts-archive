@@ -73,19 +73,58 @@ export class EntityImplSourceFile extends SourceFile {
   }
 
   generateConstructorProperty(property: IM.Property) {
-    const valueSource = this.generateConstructorValueSource(property)
-    switch (property.requirement) {
-      case "nonNull":
-        this.p(`this._${property.name} = ${valueSource}`)
-        break
-      case "nullable":
-      case "nonNullAssertion":
-        this.p(`this._${property.name} = (${valueSource}) ?? null`)
-        break
-      default:
-        const unexpected: never = property.requirement
-        throw new Error(`Unexpected property.requirement`)
-    }
+    this.b(`{`, `}`, () => {
+      this.p(`const val = ${this.generateConstructorValueSource(property)}`)
+      switch (property.requirement) {
+        case "nonNull":
+          this.b(`if (val == null) {`, `}`, () => {
+            this.p(
+              `throw new Error("Constructor property \\"${property.fullName}\\" is expected to be non-null")`
+            )
+          })
+          break
+        case "nullable":
+        case "nonNullAssertion":
+          this.b(`if (val == null) {`, `}`, () => {
+            this.p(`this._${property.name} = null`)
+          })
+          break
+        default:
+          const unexpected: never = property.requirement
+          throw new Error(`Unexpected property.requirement`)
+      }
+      if (property.type.isBoolean) {
+        this.b(`else if (typeof val !== "boolean") {`, `}`, () => {
+          this.p(
+            `throw new Error("Constructor property \\"${property.fullName}\\" is expected to be a boolean")`
+          )
+        })
+      }
+      if (property.type.isString) {
+        this.b(`else if (typeof val !== "string") {`, `}`, () => {
+          this.p(
+            `throw new Error("Constructor property \\"${property.fullName}\\" is expected to be a string")`
+          )
+        })
+      }
+      if (property.type.isNumber) {
+        this.b(`else if (typeof val !== "number") {`, `}`, () => {
+          this.p(
+            `throw new Error("Constructor property \\"${property.fullName}\\" is expected to be a number")`
+          )
+        })
+      }
+      if (property.type.isDate) {
+        this.b(`else if (!(val instanceof Date)) {`, `}`, () => {
+          this.p(
+            `throw new Error("Constructor property \\"${property.fullName}\\" is expected to be a Date")`
+          )
+        })
+      }
+      this.b(`else {`, `}`, () => {
+        this.p(`this._${property.name} = val`)
+      })
+    })
   }
 
   generateConstructorValueSource(property: IM.Property): string {
