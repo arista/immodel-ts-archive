@@ -261,7 +261,7 @@ export class DomainItemBuilder {
     arg2?: EntityInstanceItemsSpec | null
   ): EntityBuilder {
     const options: EntityOptions | null =
-      arg2 == null ? (arg1 as EntityOptions) : null
+      arg2 != null ? (arg1 as EntityOptions) : null
     const itemsSpec: EntityInstanceItemsSpec =
       arg2 ?? (arg1 as EntityInstanceItemsSpec)
 
