@@ -25,7 +25,7 @@ export class ModelImplSourceFile extends SourceFile {
     const entityName = this.importFrom(Filenames.modelEntity, "ModelEntity")
 
     this.b(
-      `export class ModelImpl extends ${irt}.ModelBase<${modelConfigName}> implements ${modelName} {`,
+      `export class ModelImpl extends ${irt}.ModelImplBase<${modelConfigName}> implements ${modelName} {`,
       `}`,
       () => {
         this.p(`entities: ${modelEntitiesImplName}`)

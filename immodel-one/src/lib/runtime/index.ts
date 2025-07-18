@@ -1,4 +1,6 @@
-export {ModelBase} from "./ModelBase"
+export type {ModelBase} from "./ModelBase"
+export type {CreateModel} from "./CreateModel"
+export {ModelImplBase} from "./ModelImplBase"
 export type {ModelConfigBase} from "./ModelConfigBase"
 export {DependencyTracker} from "./DependencyTracker"
 export {ValueSupplier} from "./ValueSupplier"
