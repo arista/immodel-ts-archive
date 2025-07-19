@@ -13,6 +13,12 @@ export async function test() {
           n1: imm.number(),
           d1: imm.date(),
         }),
+        BasicProperties2a: imm.entity({
+          s1: imm.string().orNull()
+        }),
+        BasicProperties2b: imm.entity({
+          s1: imm.string().assertNotNull().mutable()
+        }),
       })
     )
 
@@ -59,6 +65,48 @@ export async function test() {
               `Constructor property "BasicProperties1.s1" is expected to be non-null`
             )
           )
+        })
+        await it("should handle properties marked as orNull", async () => {
+          {
+            const e1 = model.entities.BasicProperties2a.add({s1: "abc"})
+            assert.strictEqual(e1.s1, "abc")
+          }
+          {
+            const e1 = model.entities.BasicProperties2a.add({})
+            assert.strictEqual(e1.s1, null)
+          }
+          {
+            const e1 = model.entities.BasicProperties2a.add({s1: null})
+            assert.strictEqual(e1.s1, null)
+          }
+          {
+            const e1 = model.entities.BasicProperties2a.add({s1: undefined})
+            assert.strictEqual(e1.s1, null)
+          }
+        })
+        await it("should handle properties marked as assertNonNull", async () => {
+          {
+            const e1 = model.entities.BasicProperties2b.add({s1: "abc"})
+            assert.strictEqual(e1.s1, "abc")
+          }
+          {
+            const e1 = model.entities.BasicProperties2b.add({})
+            assert.throws(()=>e1.s1, new Error("BasicProperties2b.s1 must be set to a non-null value before calling its getter"))
+            e1.s1 = "abc"
+            assert.strictEqual(e1.s1, "abc")
+          }
+          {
+            const e1 = model.entities.BasicProperties2b.add({s1: null})
+            assert.throws(()=>e1.s1, new Error("BasicProperties2b.s1 must be set to a non-null value before calling its getter"))
+            e1.s1 = "abc"
+            assert.strictEqual(e1.s1, "abc")
+          }
+          {
+            const e1 = model.entities.BasicProperties2b.add({s1: undefined})
+            assert.throws(()=>e1.s1, new Error("BasicProperties2b.s1 must be set to a non-null value before calling its getter"))
+            e1.s1 = "abc"
+            assert.strictEqual(e1.s1, "abc")
+          }
         })
         await it("should make sure properties are set to the expected types", async () => {
           assert.throws(

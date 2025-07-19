@@ -375,7 +375,7 @@ export class ASTToIModel {
     const {computed, auto} = this.toPropertyOptions(src.options)
     if (requirement === "nonNullAssertion" && !mutable) {
       throw new Error(
-        `A property specified with "!" must also be "mut", for example: "mut {propertyName}!: {propertyType}"`
+        `Property "${fullName}" specified with "assertNotNull" must also specify "mutable"`
       )
     }
     if (auto === "auto-increment" && !type.isNumber) {
