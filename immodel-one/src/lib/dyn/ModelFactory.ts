@@ -8,27 +8,29 @@ import {ASTToIModel} from "../ASTToIModel"
 //--------------------------------------------------
 // ModelFactory
 
-export type ModelFactory<
-  C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
-  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
-> = (config: C) => M
-
 export function modelToModelFactory<
   C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
-  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
->(model: IM.Model): ModelFactory<C, M> {
+  M extends IRT.ModelBase = IRT.ModelBase,
+>(model: IM.Model): IRT.CreateModel<C, M> {
   const modelImpl = createModelImpl<C>(model)
   return (config: C) => new modelImpl(config) as any as M
 }
 
 export function createModelFactory<
   C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
-  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
->(fn: (b: SB.ISchemaBuilder) => S.Schema): ModelFactory<C, M> {
+  M extends IRT.ModelBase = IRT.ModelBase,
+>(fn: (b: SB.ISchemaBuilder) => S.Schema): IRT.CreateModel<C, M> {
   const schema = SB.buildSchema(fn)
+  return schemaToModelFactory(schema)
+}
+
+export function schemaToModelFactory<
+  C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
+  M extends IRT.ModelBase = IRT.ModelBase,
+>(schema: S.Schema): IRT.CreateModel<C, M> {
   const ast = schemaToAST(schema)
   const imodel = ASTToIModel.run(ast)
-  const factory = modelToModelFactory(imodel) as ModelFactory<C, M>
+  const factory = modelToModelFactory(imodel) as IRT.CreateModel<C, M>
   return factory
 }
 
@@ -37,7 +39,7 @@ export function createModelFactory<
 
 type ModelImplClass<
   C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
-  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
+  M extends IRT.ModelImplBase<C> = IRT.ModelImplBase<C>,
 > = new (config: C) => M
 
 function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
@@ -57,14 +59,14 @@ function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
   )
 
   const entityFromJsonFns: {
-    [fullName: string]: (m: IRT.ModelBase<C>, json: any) => any
+    [fullName: string]: (m: IRT.ModelImplBase<C>, json: any) => any
   } = {}
   for (const entity of model.entities) {
     entityFromJsonFns[entity.fullName] = (m, json) =>
       (m as any).entities[entity.fullName].add(json)
   }
 
-  const clazz = class ModelImpl extends IRT.ModelBase<C> {
+  const clazz = class ModelImpl extends IRT.ModelImplBase<C> {
     entities: any
 
     constructor(config: C) {
@@ -95,7 +97,7 @@ function createModelImpl<C extends IRT.ModelConfigBase = IRT.ModelConfigBase>(
 // EntityImpl
 
 type EntityImplClass<T extends IRT.EntityBase = IRT.EntityBase> = new (
-  __model: IRT.ModelBase<any>,
+  __model: IRT.ModelImplBase<any>,
   props: any
 ) => T
 type EntityImplClasses = Map<IM.Entity, EntityImplClass>
@@ -136,7 +138,7 @@ function createEntityImpl(
   // Create the class
   const clazz: EntityImplClass = class EntityImpl extends extendsClass {
     constructor(
-      public __model: IRT.ModelBase<any>,
+      public __model: IRT.ModelImplBase<any>,
       props: any
     ) {
       super(__model, props)
@@ -323,13 +325,13 @@ function getEntities<E extends IRT.EntityBase>(
   entity: E,
   entityModel: IM.Entity
 ): any {
-  const model = entity.__modelBase as IRT.ModelBase<any>
+  const model = entity.__modelBase as IRT.ModelImplBase<any>
   return getModelEntities(model, entityModel)
 }
 
 function getModelEntities<
   E extends IRT.EntityBase,
-  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+  M extends IRT.ModelImplBase<any> = IRT.ModelImplBase<any>,
 >(model: M, entityModel: IM.Entity): any {
   return navigate((model as any).entities, entityModel.fullNameParts)
 }
@@ -349,7 +351,7 @@ function hasDependentIndexes(property: IM.Property, entity: IM.Entity) {
 function assignConstructorProperty<E extends IRT.EntityBase>(
   property: IM.Property,
   props: any,
-  __model: IRT.ModelBase<any>,
+  __model: IRT.ModelImplBase<any>,
   entity: E
 ) {
   const varName = `_${property.name}`
@@ -404,7 +406,7 @@ function assignConstructorProperty<E extends IRT.EntityBase>(
 function getConstructorPropertyValue<E extends IRT.EntityBase>(
   property: IM.Property,
   props: any,
-  __model: IRT.ModelBase<any>
+  __model: IRT.ModelImplBase<any>
 ): any {
   if (property.auto == null) {
     return props[property.name]
@@ -506,7 +508,7 @@ function generateComputeProperty(entity: IM.Entity, property: IM.Property) {
       ;`throw new Error("Circular dependency detected for computed property ${property.fullName}")`
     }
     this[computingField] = true
-    const model = this.__model as IRT.ModelBase<any>
+    const model = this.__model as IRT.ModelImplBase<any>
     const newValue = model.withValueConsumer(this[valueConsumerField], () => {
       // FIXME - just pass the entity's config into the constructor
       // Navigate to the compute function in the config and call it
@@ -572,7 +574,7 @@ function generateOnDependencyChange(property: IM.Property) {
       // If there are any indexes depending on this property, then
       // queue up a post-transaction step to recompute the value
       if (property.indexes.length > 0) {
-        const model = this.__model as IRT.ModelBase<any>
+        const model = this.__model as IRT.ModelImplBase<any>
         model.addPostTransactionStep(() => this[computeMethod]())
       }
     }
@@ -637,7 +639,7 @@ function generatePropertySetter(
     const currentValue = this[valueField]
     if (value !== currentValue) {
       if (property.hasDependentIndexes) {
-        const model = this.__model as IRT.ModelBase<any>
+        const model = this.__model as IRT.ModelImplBase<any>
         model.withTransaction((t) => {
           whileUpdatingPropertyIndexes(
             entity,
@@ -671,7 +673,7 @@ function generateNotifyPropertyValueSupplier(property: IM.Property) {
 //--------------------------------------------------
 // EntitiesImpl
 
-type EntitiesImplClass<T = any> = new (__model: IRT.ModelBase<any>) => T
+type EntitiesImplClass<T = any> = new (__model: IRT.ModelImplBase<any>) => T
 type EntitiesImplClasses = Map<IM.Entity, EntitiesImplClass>
 
 function createEntitiesImplClasses(
@@ -700,7 +702,7 @@ function createEntitiesImpl(
 
   // Create the class
   const clazz: EntitiesImplClass = class EntitiesImpl {
-    constructor(public __model: IRT.ModelBase<any>) {
+    constructor(public __model: IRT.ModelImplBase<any>) {
       // Create the indexes
       for (const index of entity.declaredIndexes) {
         if (index.aliasToSibling == null) {
@@ -750,13 +752,13 @@ function createEntitiesImpl(
 
 type DomainImplClass<
   C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
-  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
+  M extends IRT.ModelImplBase<C> = IRT.ModelImplBase<C>,
   T = any,
 > = new (__model: M) => T
 
 function createDomainImpl<
   C extends IRT.ModelConfigBase = IRT.ModelConfigBase,
-  M extends IRT.ModelBase<C> = IRT.ModelBase<C>,
+  M extends IRT.ModelImplBase<C> = IRT.ModelImplBase<C>,
   T = any,
 >(
   model: IM.Model,
@@ -852,7 +854,7 @@ type IndexImplConfigClass<
     E,
     any
   >,
-  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+  M extends IRT.ModelImplBase<any> = IRT.ModelImplBase<any>,
 > = new (model: M, context: IRT.indexes.IndexImplContext, fixedKeys: any) => C
 
 type CreateIndexImplFn<
@@ -866,7 +868,7 @@ type CreateIndexImplFn<
     any,
     C
   >,
-  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+  M extends IRT.ModelImplBase<any> = IRT.ModelImplBase<any>,
 > = (model: M, context: IRT.indexes.IndexImplContext, fixedKeys: any) => IX
 
 type IndexValueImplClass<
@@ -880,7 +882,7 @@ type IndexValueImplClass<
     any,
     C
   >,
-  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+  M extends IRT.ModelImplBase<any> = IRT.ModelImplBase<any>,
 > = new (model: M, context: IRT.indexes.IndexImplContext, fixedKeys: any) => IX
 
 type IndexModule<
@@ -1567,7 +1569,7 @@ function createIndexValueImplClass<
     any,
     C
   >,
-  M extends IRT.ModelBase<any> = IRT.ModelBase<any>,
+  M extends IRT.ModelImplBase<any> = IRT.ModelImplBase<any>,
 >(
   namedIndex: IM.NamedIndex,
   index: IM.KeyedIndex,

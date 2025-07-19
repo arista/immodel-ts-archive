@@ -8,6 +8,7 @@ export class ModelSourceFile extends SourceFile {
   }
 
   doGenerate() {
+    const irt = this.IRTImport
     const modelConfigName = this.importFrom(
       Filenames.modelConfig,
       "ModelConfig"
@@ -17,7 +18,7 @@ export class ModelSourceFile extends SourceFile {
       "ModelEntityJson"
     )
     const entityName = this.importFrom(Filenames.modelEntity, "ModelEntity")
-    this.b(`export interface Model {`, `}`, () => {
+    this.b(`export interface Model extends ${irt}.ModelBase {`, `}`, () => {
       this.p(
         `entities: ${this.importFrom(
           Filenames.domain(this.model.topLevelDomain),

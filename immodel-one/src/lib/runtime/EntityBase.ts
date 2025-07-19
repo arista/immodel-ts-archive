@@ -1,13 +1,13 @@
 import {DependencyTracker} from "./DependencyTracker"
 import {Transaction} from "./Transaction"
-import {ModelBase} from "./ModelBase"
+import {ModelImplBase} from "./ModelImplBase"
 import {assertNonNull} from "./assertNonNull"
 
 export class EntityBase {
   __removed = false
   __addedToIndexes = false
 
-  constructor(public __modelBase: ModelBase<any>) {}
+  constructor(public __modelBase: ModelImplBase<any>) {}
 
   __checkRemoved() {
     if (this.__removed) {

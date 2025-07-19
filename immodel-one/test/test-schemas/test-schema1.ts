@@ -1,0 +1,20 @@
+import {buildSchema} from "../../src/lib/SchemaBuilder"
+
+const schema = buildSchema((imm) =>
+  imm.entities({
+    BasicProperties1: imm.entity({
+      s1: imm.string(),
+      b1: imm.boolean(),
+      n1: imm.number(),
+      d1: imm.date(),
+    }),
+    BasicProperties2a: imm.entity({
+      s1: imm.string().orNull(),
+    }),
+    BasicProperties2b: imm.entity({
+      s1: imm.string().assertNotNull().mutable(),
+    }),
+  })
+)
+
+export default schema
