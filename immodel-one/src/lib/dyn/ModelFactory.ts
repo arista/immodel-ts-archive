@@ -607,6 +607,7 @@ function generateImmutableProperty(property: IM.Property, clazzProto: any) {
   // add getter
   Object.defineProperty(clazzProto, name, {
     get: generatePropertyGetter(property),
+    set: generatePropertyErrorSetter(property),
     enumerable: true,
   })
 }
@@ -656,6 +657,15 @@ function generatePropertySetter(
       }
       this[notifyValueSupplierMethod]()
     }
+  }
+}
+
+function generatePropertyErrorSetter(property: IM.Property) {
+  const {name} = property
+  return function (this: any, value: any) {
+    throw new Error(
+      `Cannot assign to property ${property.fullName} since it has not been marked as mutable in the schema`
+    )
   }
 }
 

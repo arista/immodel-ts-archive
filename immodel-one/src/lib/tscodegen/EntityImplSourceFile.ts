@@ -201,6 +201,8 @@ export class EntityImplSourceFile extends SourceFile {
         this.generatePropertyFields(property)
         this.p()
         this.generatePropertyGetter(property)
+        this.p()
+        this.generatePropertyErrorSetter(property)
       }
     }
   }
@@ -256,6 +258,17 @@ export class EntityImplSourceFile extends SourceFile {
         }
         this.p(`this._notify${name}ValueSupplier()`)
       })
+    })
+  }
+
+  generatePropertyErrorSetter(property: IM.Property) {
+    const nullableClause = property.requirement == "nullable" ? " | null" : ""
+    const typeStr = this.generateType(property.type)
+    const name = property.name
+    this.b(`set ${name}(value: ${typeStr}${nullableClause}) {`, `}`, () => {
+      this.p(
+        `throw new Error("Cannot assign to property ${property.fullName} since it has not been marked as mutable in the schema")`
+      )
     })
   }
 

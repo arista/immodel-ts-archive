@@ -178,5 +178,27 @@ export async function testWithSchemas(schemas: TestSchemas.TestSchemas) {
         )
       })
     })
+    await describe("Mutable properties", async () => {
+      await it("should allow a mutable property to be set", async () => {
+        const e1 = model.entities.MutableProperties1.add({
+          s1: "str1",
+          s2: "str2",
+        })
+        e1.s2 = "newstr"
+        assert.equal(e1.s2, "newstr")
+      })
+      await it("should throw trying to set an immutable property", async () => {
+        const e1 = model.entities.MutableProperties1.add({
+          s1: "str1",
+          s2: "str2",
+        })
+        assert.throws(
+          () => ((e1 as any).s1 = "newstr"),
+          new Error(
+            "Cannot assign to property MutableProperties1.s1 since it has not been marked as mutable in the schema"
+          )
+        )
+      })
+    })
   })
 }

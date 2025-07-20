@@ -14,6 +14,10 @@ const schema = buildSchema((imm) =>
     BasicProperties2b: imm.entity({
       s1: imm.string().assertNotNull().mutable(),
     }),
+    MutableProperties1: imm.entity({
+      s1: imm.string(),
+      s2: imm.string().mutable(),
+    }),
   })
 )
 
