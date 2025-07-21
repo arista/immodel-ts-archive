@@ -1,11 +1,12 @@
 export interface IndexBase<E, A> extends Iterable<E> {
   count: number
   entities: IterableIterator<E>
-  entitiesArray: Array<E>
   add(entity: A): E
 }
 
-export interface SetIndex<E, A> extends IndexBase<E, A> {}
+export interface SetIndex<E, A> extends IndexBase<E, A> {
+  has(entity: E): boolean
+}
 
 export interface HashSetIndex<E, A> extends SetIndex<E, A> {}
 

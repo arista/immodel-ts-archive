@@ -50,10 +50,6 @@ export abstract class IndexImpl<E, A, C extends IndexImplConfig<E, A>>
     return this.getEntitiesGenerator()
   }
 
-  get entitiesArray(): Array<E> {
-    return [...this.entities]
-  }
-
   abstract getEntitiesGenerator(): IterableIterator<E>
 
   abstract addEntity(entity: E): void

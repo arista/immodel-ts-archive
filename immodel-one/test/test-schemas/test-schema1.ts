@@ -18,6 +18,14 @@ const schema = buildSchema((imm) =>
       s1: imm.string(),
       s2: imm.string().mutable(),
     }),
+    Indexes1: imm
+      .entity({
+        s1: imm.string(),
+      })
+      .indexes({
+        allHashSet: imm.hashSet(),
+        allListSet: imm.listSet(),
+      }),
   })
 )
 

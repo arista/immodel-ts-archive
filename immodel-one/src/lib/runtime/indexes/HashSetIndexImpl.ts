@@ -17,11 +17,15 @@ export class HashSetIndexImpl<E, A> extends SetIndexImpl<
     super(config)
   }
 
+  has(entity: E): boolean {
+    return this.entries.get(entity) != null
+  }
+
   addEntity(entity: E): number {
     if (this.shouldInclude(entity)) {
       const entry = this.entries.get(entity)
-      // If there is no entry with that key, add a new one
-      if (entry == null) {
+      // If there is no entry for the entity, add a new one
+      if (!this.has(entity)) {
         this.entries.set(entity, entity)
         this.adjustCount(1)
         this.notifyEntriesDependents()

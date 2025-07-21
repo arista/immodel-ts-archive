@@ -17,11 +17,15 @@ export class ListSetIndexImpl<E, A> extends SetIndexImpl<
     super(config)
   }
 
+  has(entity: E): boolean {
+    const ix = this.entries.indexOf(entity)
+    return ix >= 0
+  }
+
   addEntity(entity: E): void {
     if (this.shouldInclude(entity)) {
-      const ix = this.entries.indexOf(entity)
-      // If there is no entry with that key, add a new one
-      if (ix < 0) {
+      // If there is no entry for the entity, add a new one
+      if (!this.has(entity)) {
         this.entries.push(entity)
         this.adjustCount(1)
         this.notifyEntriesDependents()

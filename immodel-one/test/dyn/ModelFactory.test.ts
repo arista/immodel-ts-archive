@@ -14,7 +14,7 @@ export async function test() {
 export async function testWithSchemas(schemas: TestSchemas.TestSchemas) {
   await describe("basic property assignment, getting, and setting", async () => {
     let model!: TestSchemas.Schema1.Model
-    beforeEach(async () => {
+    await beforeEach(async () => {
       model = schemas.schema1({})
     })
     await it("should handle property constructor and getters", async () => {
@@ -198,6 +198,105 @@ export async function testWithSchemas(schemas: TestSchemas.TestSchemas) {
             "Cannot assign to property MutableProperties1.s1 since it has not been marked as mutable in the schema"
           )
         )
+      })
+    })
+    await describe("basic indexes", async () => {
+      await describe("HashSet", async () => {
+        let entities!: TestSchemas.Schema1.entities.Indexes1Entities
+        await beforeEach(async () => {
+          entities = model.entities.Indexes1
+        })
+        function sortedEntities() {
+          return [...entities.allHashSet].sort((e1, e2) =>
+            e1.s1.localeCompare(e2.s1)
+          )
+        }
+        await it("should be empty before any entities are added", async () => {
+          assert(entities.allHashSet.count === 0)
+          assert.deepEqual([], sortedEntities())
+        })
+        await it("should contain an added entity", async () => {
+          const e1 = entities.add({s1: "e1"})
+          assert(entities.allHashSet.count === 1)
+          assert.deepEqual([e1], sortedEntities())
+          assert(entities.allHashSet.has(e1))
+        })
+        await it("should contain two added entities", async () => {
+          const e1 = entities.add({s1: "e1"})
+          assert(entities.allHashSet.has(e1))
+          const e2 = entities.add({s1: "e2"})
+          assert(entities.allHashSet.has(e1))
+          assert(entities.allHashSet.has(e2))
+          assert(e1 !== e2)
+          assert(entities.allHashSet.count === 2)
+          assert.deepEqual([e1, e2], sortedEntities())
+        })
+        await it("should remove the entities", async () => {
+          const e1 = entities.add({s1: "e1"})
+          const e2 = entities.add({s1: "e2"})
+          assert.deepEqual([e1, e2], sortedEntities())
+          assert(entities.allHashSet.has(e1))
+          e1.remove()
+          assert(!entities.allHashSet.has(e1))
+          assert.deepEqual([e2], sortedEntities())
+          assert(entities.allHashSet.has(e2))
+          e2.remove()
+          assert(!entities.allHashSet.has(e2))
+          assert.deepEqual([], sortedEntities())
+        })
+      })
+      await describe("ListSet", async () => {
+        let entities!: TestSchemas.Schema1.entities.Indexes1Entities
+        await beforeEach(async () => {
+          entities = model.entities.Indexes1
+        })
+        function setEntities() {
+          return [...entities.allListSet]
+        }
+        await it("should be empty before any entities are added", async () => {
+          assert(entities.allListSet.count === 0)
+          assert.deepEqual([], [...entities.allListSet.entities])
+        })
+        await it("should contain an added entity", async () => {
+          const e1 = entities.add({s1: "e1"})
+          assert(entities.allListSet.count === 1)
+          assert.deepEqual([e1], setEntities())
+          assert(entities.allListSet.has(e1))
+        })
+        await it("should contain two added entities", async () => {
+          const e1 = entities.add({s1: "e1"})
+          assert(entities.allListSet.has(e1))
+          const e2 = entities.add({s1: "e2"})
+          assert(entities.allListSet.has(e1))
+          assert(entities.allListSet.has(e2))
+          assert(e1 !== e2)
+          assert(entities.allListSet.count === 2)
+          assert.deepEqual([e1, e2], setEntities())
+        })
+        await it("should remove the entities", async () => {
+          const e1 = entities.add({s1: "e1"})
+          const e2 = entities.add({s1: "e2"})
+          assert.deepEqual([e1, e2], setEntities())
+          assert(entities.allListSet.has(e1))
+          e1.remove()
+          assert(!entities.allListSet.has(e1))
+          assert.deepEqual([e2], setEntities())
+          assert(entities.allListSet.has(e2))
+          e2.remove()
+          assert(!entities.allListSet.has(e2))
+          assert.deepEqual([], setEntities())
+        })
+        await it("should maintain the insertion order of the entities", async () => {
+          const e2 = entities.add({s1: "e2"})
+          const e1 = entities.add({s1: "e1"})
+          const e4 = entities.add({s1: "e4"})
+          const e3 = entities.add({s1: "e3"})
+          assert.deepEqual([e2, e1, e4, e3], setEntities())
+          e1.remove()
+          assert.deepEqual([e2, e4, e3], setEntities())
+          const e5 = entities.add({s1: "e5"})
+          assert.deepEqual([e2, e4, e3, e5], setEntities())
+        })
       })
     })
   })
