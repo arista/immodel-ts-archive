@@ -25,6 +25,7 @@ const schema = buildSchema((imm) =>
       .indexes({
         allHashSet: imm.hashSet(),
         allListSet: imm.listSet(),
+        byS1Unique: imm.hashMap("s1").unique(),
       }),
   })
 )
