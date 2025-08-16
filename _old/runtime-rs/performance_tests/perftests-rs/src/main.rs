@@ -674,6 +674,69 @@ impl TestRun for RunSlotMap {
 
 //--------------------------------------------------
 
+// slotmap - the model objects are stored in a SlotMap
+
+struct RunSlotMapBox {
+    model: RunSlotMapBoxModel
+}
+
+struct RunSlotMapBoxModel {
+    models: [DefaultKey; OBJ_COUNT],
+    model_storage: RunSlotMapBoxStorage
+}
+
+struct RunSlotMapBoxStorage {
+    model_storage: SlotMap<DefaultKey, Box<Model1>>
+}
+
+impl RunSlotMapBoxStorage {
+    fn new() -> RunSlotMapBoxStorage {
+        let model_storage: SlotMap<DefaultKey, Box<Model1>> = SlotMap::new();
+        RunSlotMapBoxStorage {model_storage}
+    }
+}
+
+impl RunSlotMapBox {
+    fn new() -> RunSlotMapBox {
+        let mut model_storage = RunSlotMapBoxStorage::new();
+        let mut models:[DefaultKey; OBJ_COUNT] = [DefaultKey::default(); OBJ_COUNT];
+
+        for i in 0..OBJ_COUNT {
+            let model = Box::new(Model1::new(i.try_into().unwrap()));
+            models[i] = model_storage.model_storage.insert(model);
+        }
+
+        let model = RunSlotMapBoxModel {models, model_storage};
+
+        RunSlotMapBox {
+            model: model
+        }
+    }
+
+    fn run(with_increment: bool) {
+        run_test("slotmapbox", with_increment, &mut RunSlotMapBox::new());
+    }
+}
+
+impl TestRun for RunSlotMapBox {
+    fn add_values(&self, mut total: i64) -> i64 {
+        for model_ptr in self.model.models {
+            let m:&Model1 = self.model.model_storage.model_storage.get(model_ptr).unwrap();
+            total += i64::from(m.value());
+        }
+        total
+    }
+
+    fn increment(&mut self) {
+        for model_ptr in self.model.models {
+            let m:&mut Model1 = self.model.model_storage.model_storage.get_mut(model_ptr).unwrap();
+            m.increment_value()
+        }
+    }
+}
+
+//--------------------------------------------------
+
 fn run_test<T>(test_name: &str, with_increment: bool, test_run: &mut T)
 where T: TestRun
 {
@@ -706,6 +769,7 @@ fn main() {
     RunRefCell::run(false);
     RunMap::run(false);
     RunSlotMap::run(false);
+    RunSlotMapBox::run(false);
     println!("Running with reads and writes");
     RunArray::run(true);
     RunVector::run(true);
@@ -718,4 +782,5 @@ fn main() {
     RunRefCell::run(true);
     RunMap::run(true);
     RunSlotMap::run(true);
+    RunSlotMapBox::run(true);
 }
