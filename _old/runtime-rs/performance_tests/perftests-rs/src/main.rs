@@ -11,6 +11,7 @@ use std::rc::{Rc};
 use std::cell::{RefCell};
 use std::sync::{Arc};
 use nohash_hasher::IntMap;
+use slotmap::{SlotMap, DefaultKey};
 
 const OBJ_COUNT:usize = 100;
 const ITERATIONS:u32 = 1000000;
@@ -610,6 +611,69 @@ impl TestRun for RunMap {
 
 //--------------------------------------------------
 
+// map - the model objects are stored in a SlotMap
+
+struct RunSlotMap {
+    model: RunSlotMapModel
+}
+
+struct RunSlotMapModel {
+    models: [DefaultKey; OBJ_COUNT],
+    model_storage: RunSlotMapStorage
+}
+
+struct RunSlotMapStorage {
+    model_storage: SlotMap<DefaultKey, Model1>
+}
+
+impl RunSlotMapStorage {
+    fn new() -> RunSlotMapStorage {
+        let model_storage: SlotMap<DefaultKey, Model1> = SlotMap::new();
+        RunSlotMapStorage {model_storage}
+    }
+}
+
+impl RunSlotMap {
+    fn new() -> RunSlotMap {
+        let mut model_storage = RunSlotMapStorage::new();
+        let mut models:[DefaultKey; OBJ_COUNT] = [DefaultKey::default(); OBJ_COUNT];
+
+        for i in 0..OBJ_COUNT {
+            let model = Model1::new(i.try_into().unwrap());
+            models[i] = model_storage.model_storage.insert(model);
+        }
+
+        let model = RunSlotMapModel {models, model_storage};
+
+        RunSlotMap {
+            model: model
+        }
+    }
+
+    fn run(with_increment: bool) {
+        run_test("slotmap", with_increment, &mut RunSlotMap::new());
+    }
+}
+
+impl TestRun for RunSlotMap {
+    fn add_values(&self, mut total: i64) -> i64 {
+        for model_ptr in self.model.models {
+            let m:&Model1 = self.model.model_storage.model_storage.get(model_ptr).unwrap();
+            total += i64::from(m.value());
+        }
+        total
+    }
+
+    fn increment(&mut self) {
+        for model_ptr in self.model.models {
+            let m:&mut Model1 = self.model.model_storage.model_storage.get_mut(model_ptr).unwrap();
+            m.increment_value()
+        }
+    }
+}
+
+//--------------------------------------------------
+
 fn run_test<T>(test_name: &str, with_increment: bool, test_run: &mut T)
 where T: TestRun
 {
@@ -641,6 +705,7 @@ fn main() {
     RunArc::run(false);
     RunRefCell::run(false);
     RunMap::run(false);
+    RunSlotMap::run(false);
     println!("Running with reads and writes");
     RunArray::run(true);
     RunVector::run(true);
@@ -652,4 +717,5 @@ fn main() {
     RunArc::run(true);
     RunRefCell::run(true);
     RunMap::run(true);
+    RunSlotMap::run(true);
 }
