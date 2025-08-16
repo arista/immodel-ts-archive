@@ -611,7 +611,7 @@ impl TestRun for RunMap {
 
 //--------------------------------------------------
 
-// map - the model objects are stored in a SlotMap
+// slotmap - the model objects are stored in a SlotMap
 
 struct RunSlotMap {
     model: RunSlotMapModel
