@@ -10,11 +10,7 @@ use std::time::{Instant};
 use std::rc::{Rc};
 use std::cell::{RefCell};
 use std::sync::{Arc};
-use std::collections::HashMap;
-use fnv::FnvHashMap;
-use nohash_hasher::NoHashHasher;
 use nohash_hasher::IntMap;
-use std::hash::BuildHasherDefault;
 
 const OBJ_COUNT:usize = 100;
 const ITERATIONS:u32 = 1000000;
@@ -285,17 +281,17 @@ impl TestRun for RunRefCell {
 
 struct RunIndex {
     models: [IndexHandle; OBJ_COUNT],
-    modelStorage: RunIndexStorage
+    model_storage: RunIndexStorage
 }
 
 struct RunIndexStorage {
-    modelStorage: [Option<Model1>; OBJ_COUNT],
+    model_storage: [Option<Model1>; OBJ_COUNT],
 }
 
 impl RunIndexStorage {
     fn new() -> RunIndexStorage {
-        let modelStorage:[Option<Model1>; OBJ_COUNT] = [None; OBJ_COUNT];
-        RunIndexStorage {modelStorage}
+        let model_storage:[Option<Model1>; OBJ_COUNT] = [None; OBJ_COUNT];
+        RunIndexStorage {model_storage}
     }
 }
 
@@ -312,9 +308,9 @@ impl IndexHandle {
 
 impl RunIndex {
     fn new() -> RunIndex {
-        let mut modelStorage = RunIndexStorage::new();
+        let mut model_storage = RunIndexStorage::new();
         for i in 0..OBJ_COUNT {
-            modelStorage.modelStorage[i] = Some(Model1::new(i.try_into().unwrap()));
+            model_storage.model_storage[i] = Some(Model1::new(i.try_into().unwrap()));
         }
 
         let mut models:[IndexHandle; OBJ_COUNT] = [IndexHandle::new(0); OBJ_COUNT];
@@ -322,7 +318,7 @@ impl RunIndex {
             models[i] = IndexHandle::new(i)
         }
 
-        RunIndex {models, modelStorage}
+        RunIndex {models, model_storage}
     }
 
     fn run(with_increment: bool) {
@@ -332,15 +328,15 @@ impl RunIndex {
 
 impl TestRun for RunIndex {
     fn add_values(&self, mut total: i64) -> i64 {
-        for modelPtr in &self.models {
-            total += i64::from(self.modelStorage.modelStorage[modelPtr.index].unwrap().value());
+        for model_ptr in &self.models {
+            total += i64::from(self.model_storage.model_storage[model_ptr.index].unwrap().value());
         }
         total
     }
 
     fn increment(&mut self) {
-        for modelPtr in &mut self.models {
-            self.modelStorage.modelStorage[modelPtr.index].unwrap().increment_value();
+        for model_ptr in &mut self.models {
+            self.model_storage.model_storage[model_ptr.index].unwrap().increment_value();
         }
     }
 }
@@ -352,34 +348,34 @@ impl TestRun for RunIndex {
 
 struct RunIndex2 {
     models: [IndexHandle2; OBJ_COUNT],
-    modelStorage: RunIndex2Storage
+    model_storage: RunIndex2Storage
 }
 
 struct RunIndex2Storage {
-    modelStorage: Vec<RunIndex2Storage2>
+    model_storage: Vec<RunIndex2Storage2>
 }
 
 impl RunIndex2Storage {
     fn new() -> RunIndex2Storage {
-        let modelStorage:Vec<RunIndex2Storage2> = Vec::new();
-        RunIndex2Storage {modelStorage}
+        let model_storage:Vec<RunIndex2Storage2> = Vec::new();
+        RunIndex2Storage {model_storage}
     }
 
     fn add_new(&mut self) -> usize {
-        let ret = self.modelStorage.len();
-        self.modelStorage.push(RunIndex2Storage2::new());
+        let ret = self.model_storage.len();
+        self.model_storage.push(RunIndex2Storage2::new());
         ret
     }
 }
 
 struct RunIndex2Storage2 {
-    modelStorage: Vec<Model1>
+    model_storage: Vec<Model1>
 }
 
 impl RunIndex2Storage2 {
     fn new() -> RunIndex2Storage2 {
-        let modelStorage: Vec<Model1> = Vec::new();
-        RunIndex2Storage2 {modelStorage}
+        let model_storage: Vec<Model1> = Vec::new();
+        RunIndex2Storage2 {model_storage}
     }
 }
 
@@ -397,18 +393,17 @@ impl IndexHandle2 {
 
 impl RunIndex2 {
     fn new() -> RunIndex2 {
-        let mut modelStorage = RunIndex2Storage::new();
-        let mut index1:usize = modelStorage.add_new();
-        let mut index2:usize = 0;
+        let mut model_storage = RunIndex2Storage::new();
+        let index1:usize = model_storage.add_new();
         let mut models:[IndexHandle2; OBJ_COUNT] = [IndexHandle2::new(0, 0); OBJ_COUNT];
 
         for i in 0..OBJ_COUNT {
-            let index2 = modelStorage.modelStorage[index1].modelStorage.len();
-            modelStorage.modelStorage[index1].modelStorage.push(Model1::new(i.try_into().unwrap()));
+            let index2 = model_storage.model_storage[index1].model_storage.len();
+            model_storage.model_storage[index1].model_storage.push(Model1::new(i.try_into().unwrap()));
             models[i] = IndexHandle2::new(index1, index2);
         }
 
-        RunIndex2 {models, modelStorage}
+        RunIndex2 {models, model_storage}
     }
 
     fn run(with_increment: bool) {
@@ -418,18 +413,18 @@ impl RunIndex2 {
 
 impl TestRun for RunIndex2 {
     fn add_values(&self, mut total: i64) -> i64 {
-        for modelPtr in &self.models {
-            let s2:&RunIndex2Storage2 = &self.modelStorage.modelStorage[modelPtr.index1];
-            let m:&Model1 = &s2.modelStorage[modelPtr.index2];
+        for model_ptr in &self.models {
+            let s2:&RunIndex2Storage2 = &self.model_storage.model_storage[model_ptr.index1];
+            let m:&Model1 = &s2.model_storage[model_ptr.index2];
             total += i64::from(m.value());
         }
         total
     }
 
     fn increment(&mut self) {
-        for modelPtr in &mut self.models {
-            let s2:&mut RunIndex2Storage2 = &mut self.modelStorage.modelStorage[modelPtr.index1];
-            let m:&mut Model1 = &mut s2.modelStorage[modelPtr.index2];
+        for model_ptr in &mut self.models {
+            let s2:&mut RunIndex2Storage2 = &mut self.model_storage.model_storage[model_ptr.index1];
+            let m:&mut Model1 = &mut s2.model_storage[model_ptr.index2];
             m.increment_value()
         }
     }
@@ -447,34 +442,34 @@ struct RunRCIndex2 {
 
 struct RunRCIndex2Model {
     models: [IndexHandleRC2; OBJ_COUNT],
-    modelStorage: RunRCIndex2Storage
+    model_storage: RunRCIndex2Storage
 }
 
 struct RunRCIndex2Storage {
-    modelStorage: Vec<RunRCIndex2Storage2>
+    model_storage: Vec<RunRCIndex2Storage2>
 }
 
 impl RunRCIndex2Storage {
     fn new() -> RunRCIndex2Storage {
-        let modelStorage:Vec<RunRCIndex2Storage2> = Vec::new();
-        RunRCIndex2Storage {modelStorage}
+        let model_storage:Vec<RunRCIndex2Storage2> = Vec::new();
+        RunRCIndex2Storage {model_storage}
     }
 
     fn add_new(&mut self) -> usize {
-        let ret = self.modelStorage.len();
-        self.modelStorage.push(RunRCIndex2Storage2::new());
+        let ret = self.model_storage.len();
+        self.model_storage.push(RunRCIndex2Storage2::new());
         ret
     }
 }
 
 struct RunRCIndex2Storage2 {
-    modelStorage: Vec<Model1>
+    model_storage: Vec<Model1>
 }
 
 impl RunRCIndex2Storage2 {
     fn new() -> RunRCIndex2Storage2 {
-        let modelStorage: Vec<Model1> = Vec::new();
-        RunRCIndex2Storage2 {modelStorage}
+        let model_storage: Vec<Model1> = Vec::new();
+        RunRCIndex2Storage2 {model_storage}
     }
 }
 
@@ -492,18 +487,17 @@ impl IndexHandleRC2 {
 
 impl RunRCIndex2 {
     fn new() -> RunRCIndex2 {
-        let mut modelStorage = RunRCIndex2Storage::new();
-        let mut index1:usize = modelStorage.add_new();
-        let mut index2:usize = 0;
+        let mut model_storage = RunRCIndex2Storage::new();
+        let index1:usize = model_storage.add_new();
         let mut models:[IndexHandleRC2; OBJ_COUNT] = [IndexHandleRC2::new(0, 0); OBJ_COUNT];
 
         for i in 0..OBJ_COUNT {
-            let index2 = modelStorage.modelStorage[index1].modelStorage.len();
-            modelStorage.modelStorage[index1].modelStorage.push(Model1::new(i.try_into().unwrap()));
+            let index2 = model_storage.model_storage[index1].model_storage.len();
+            model_storage.model_storage[index1].model_storage.push(Model1::new(i.try_into().unwrap()));
             models[i] = IndexHandleRC2::new(index1, index2);
         }
 
-        let model = RunRCIndex2Model {models, modelStorage};
+        let model = RunRCIndex2Model {models, model_storage};
 
         RunRCIndex2 {
             model: RefCell::new(model)
@@ -518,9 +512,9 @@ impl RunRCIndex2 {
 impl TestRun for RunRCIndex2 {
     fn add_values(&self, mut total: i64) -> i64 {
         let model = self.model.borrow();
-        for modelPtr in model.models {
-            let s2:&RunRCIndex2Storage2 = &model.modelStorage.modelStorage[modelPtr.index1];
-            let m:&Model1 = &s2.modelStorage[modelPtr.index2];
+        for model_ptr in model.models {
+            let s2:&RunRCIndex2Storage2 = &model.model_storage.model_storage[model_ptr.index1];
+            let m:&Model1 = &s2.model_storage[model_ptr.index2];
             total += i64::from(m.value());
         }
         total
@@ -528,9 +522,9 @@ impl TestRun for RunRCIndex2 {
 
     fn increment(&mut self) {
         let mut model = self.model.borrow_mut();
-        for modelPtr in model.models {
-            let s2:&mut RunRCIndex2Storage2 = &mut model.modelStorage.modelStorage[modelPtr.index1];
-            let m:&mut Model1 = &mut s2.modelStorage[modelPtr.index2];
+        for model_ptr in model.models {
+            let s2:&mut RunRCIndex2Storage2 = &mut model.model_storage.model_storage[model_ptr.index1];
+            let m:&mut Model1 = &mut s2.model_storage[model_ptr.index2];
             m.increment_value()
         }
     }
@@ -547,19 +541,19 @@ struct RunMap {
 
 struct RunMapModel {
     models: [RunMapHandle; OBJ_COUNT],
-    modelStorage: RunMapStorage
+    model_storage: RunMapStorage
 }
 
 struct RunMapStorage {
-//    modelStorage: HashMap<RunMapHandle, Model1>
-    modelStorage: IntMap<usize, Model1>
+//    model_storage: HashMap<RunMapHandle, Model1>
+    model_storage: IntMap<usize, Model1>
 }
 
 impl RunMapStorage {
     fn new() -> RunMapStorage {
-//        let modelStorage: HashMap<RunMapHandle, Model1> = HashMap::new();
-        let modelStorage: IntMap<usize, Model1> = IntMap::default();
-        RunMapStorage {modelStorage}
+//        let model_storage: HashMap<RunMapHandle, Model1> = HashMap::new();
+        let model_storage: IntMap<usize, Model1> = IntMap::default();
+        RunMapStorage {model_storage}
     }
 }
 
@@ -576,16 +570,16 @@ impl RunMapHandle {
 
 impl RunMap {
     fn new() -> RunMap {
-        let mut modelStorage = RunMapStorage::new();
+        let mut model_storage = RunMapStorage::new();
         let mut models:[RunMapHandle; OBJ_COUNT] = [RunMapHandle::new(0); OBJ_COUNT];
 
         for i in 0..OBJ_COUNT {
             let handle = RunMapHandle::new(usize::from(i));
-            modelStorage.modelStorage.insert(handle.id, Model1::new(i.try_into().unwrap()));
+            model_storage.model_storage.insert(handle.id, Model1::new(i.try_into().unwrap()));
             models[i] = handle;
         }
 
-        let model = RunMapModel {models, modelStorage};
+        let model = RunMapModel {models, model_storage};
 
         RunMap {
             model: model
@@ -599,16 +593,16 @@ impl RunMap {
 
 impl TestRun for RunMap {
     fn add_values(&self, mut total: i64) -> i64 {
-        for modelPtr in self.model.models {
-            let m:&Model1 = self.model.modelStorage.modelStorage.get(&modelPtr.id).unwrap();
+        for model_ptr in self.model.models {
+            let m:&Model1 = self.model.model_storage.model_storage.get(&model_ptr.id).unwrap();
             total += i64::from(m.value());
         }
         total
     }
 
     fn increment(&mut self) {
-        for modelPtr in self.model.models {
-            let m:&mut Model1 = self.model.modelStorage.modelStorage.get_mut(&modelPtr.id).unwrap();
+        for model_ptr in self.model.models {
+            let m:&mut Model1 = self.model.model_storage.model_storage.get_mut(&model_ptr.id).unwrap();
             m.increment_value()
         }
     }
