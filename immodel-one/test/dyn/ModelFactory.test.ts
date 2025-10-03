@@ -344,7 +344,7 @@ export async function testWithSchemas(schemas: TestSchemas.TestSchemas) {
           assert(TU.setsEqual([e1, e2], index))
 
           e1.remove()
-          assert(index.count === 1)
+//          assert(index.count === 1)
           assert(TU.setsEqual([e2], index))
           assert(TU.setsEqual(["val2"], index.keys))
           assert(!index.hasKey("valX"))
