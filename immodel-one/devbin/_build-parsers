@@ -12,7 +12,12 @@ echo "[parsers] - starting build"
 cd ${PKGDIR}
 rm -rf ./build/tmp/peg
 mkdir -p ./build/tmp/peg
+
+# Generate the parser and a made-up .d.ts file as well, so that TS isn't tempted to typecheck the generated parser file
 npx peggy ./src/lib/peg/ModelFileGrammar.peg -o ./build/tmp/peg/ModelFileGrammar.es.js --format es --source-map inline
+cat<<EOF > ./build/tmp/peg/ModelFileGrammar.es.d.ts
+export function parse(input: string, options?: {}): any
+EOF
 
 mkdir -p ./build/lib/peg
 rsync -a --delete ./build/tmp/peg/ ./build/lib/peg/
