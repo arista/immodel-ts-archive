@@ -40,7 +40,8 @@
   "scripts": {
     "dev": "./devbin/build -c -w",
     "dev-test": "./devbin/build -c -w -t",
-    "build": "./devbin/build -c"
+    "build": "./devbin/build -c",
+    "prettier": "./devbin/prettier"
   },
   "dependencies": {
     "hanbok": "file:../../hanbok",
@@ -60,6 +61,7 @@
     "chokidar-cli": "^3.0.0",
     "esbuild": "^0.25.10",
     "peggy": "^5.0.6",
+    "prettier": "^3.6.2",
     "source-map-support": "^0.5.21",
     "typescript": "^5.9.3"
   }
