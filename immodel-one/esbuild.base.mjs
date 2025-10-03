@@ -1,8 +1,9 @@
 import * as esbuild from 'esbuild'
 
-export async function runESBuild(builds) {
+export async function runESBuild(builds, watch) {
+  watch = true
   for (const build of builds) {
-    await esbuild.build({
+    const config = {
       "entryPoints": [build.entryPoint],
       "bundle": true,
       "outfile": build.outfile,
@@ -21,6 +22,21 @@ export async function runESBuild(builds) {
         }
       },
       "metafile": false
-    })
+    }
+    console.log(`[esbuild] Running initial build`)
+    const context = await esbuild.context(config)
+    await context.rebuild()
+    console.log(`[esbuild] Initial build complete`)
+    if (watch) {
+      await context.watch()
+
+      return async () => {
+        console.log("[esbuild] Cleaning up...")
+        await context.dispose()
+      }
+    }
+    else {
+      await context.dispose()
+    }
   }
 }
