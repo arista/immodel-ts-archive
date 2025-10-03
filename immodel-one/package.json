@@ -37,7 +37,11 @@
     ],
     "topicSeparator": " "
   },
-  "scripts": {},
+  "scripts": {
+    "dev": "./devbin/build -c -w",
+    "dev-test": "./devbin/build -c -w -t",
+    "build": "./devbin/build -c"
+  },
   "dependencies": {
     "hanbok": "file:../../hanbok",
     "minicodegen": "^0.0.5",
