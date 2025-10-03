@@ -1,0 +1,22 @@
+#!/bin/bash
+
+# Fail on command failure, undefined variables, and piped command
+# failures, get the package directory
+set -euo pipefail
+DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+PKGDIR=${DIR}/..
+
+# To avoid complaints from other watch processes, build to a temporary directory, then rsync to the real directory
+
+echo "[test-schemas] - starting build"
+cd ${PKGDIR}
+rm -rf ./build/tmp/test-schemas
+mkdir -p ./build/tmp/test-schemas
+
+${PKGDIR}/bin/immodel generate ./test/test-schemas/test-schema1.ts ./build/tmp/test-schemas/test-schema1
+
+mkdir -p ./build/tests/generated-models
+rsync -a --delete ./build/tmp/test-schemas/ ./build/tests/generated-models/
+
+echo "[test-schemas] - ending build"
+

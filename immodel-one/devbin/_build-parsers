@@ -1,0 +1,19 @@
+#!/bin/bash
+
+# Fail on command failure, undefined variables, and piped command
+# failures, get the package directory
+set -euo pipefail
+DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+PKGDIR=${DIR}/..
+
+# To avoid complaints from other watch processes, build to a temporary directory, then rsync to the real directory
+
+echo "[parsers] - starting build"
+cd ${PKGDIR}
+rm -rf ./build/tmp/peg
+mkdir -p ./build/tmp/peg
+npx peggy ./src/lib/peg/ModelFileGrammar.peg -o ./build/tmp/peg/ModelFileGrammar.es.js --format es --source-map inline
+
+mkdir -p ./build/lib/peg
+rsync -a --delete ./build/tmp/peg/ ./build/lib/peg/
+echo "[parsers] - ending build"

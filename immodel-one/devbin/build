@@ -8,9 +8,48 @@ PKGDIR=${DIR}/..
 
 cd ${PKGDIR}
 
+# Parse args
+watch_mode=false
+clean=false
+npm_clean=false
+run_tests=false
+for arg in "$@"; do
+  case "$arg" in
+    -w|--watch)
+      watch_mode=true
+      ;;
+    -c|--clean)
+      clean=true
+      ;;
+    --npm-clean)
+      npm_clean=true
+      ;;
+    -t|--run-tests)
+      run_tests=true
+      ;;
+  esac
+done
+
+if [ "$clean" = true ]; then
+    echo "Clean - Removing ./build ./dist"
+    rm -rf ./build ./dist
+fi
+
+if [ "$npm_clean" = true ]; then
+    echo "Clean - rebuilding node_modules"
+    rm -rf node_modules package-lock.json
+    npm install
+fi
+
 # Build the parser
-mkdir -p ./build/lib/peg
-npx peggy src/lib/peg/ModelFileGrammar.peg -o build/lib/peg/ModelFileGrammar.es.js --format es --source-map inline
+echo "Building parser"
+# Run once synchronously to make sure the file exists for the latter build steps
+${DIR}/_build-parsers
+if [ "$watch_mode" = true ]; then
+    SHELL=/bin/bash npx chokidar "${PKGDIR}/src/lib/peg/ModelFileGrammar.peg" -c "${DIR}/_build-parsers" &
+    PARSER_WATCH_PID=$!
+    trap "echo '[chokidar] parser - ending watch'; kill ${PARSER_WATCH_PID}" EXIT INT TERM
+fi
 
 # Write a made-up .d.ts file as well, so that TS isn't
 # tempted to typecheck the generated parser file
@@ -19,13 +58,48 @@ export function parse(input: string, options?: {}): any
 EOF
 
 # Compile the lib and cli files
+echo "Building lib and cli"
+# Run once synchronously to make sure the file exists for the latter build steps
 node ./esbuild.mjs
+if [ "$watch_mode" = true ]; then
+    node ./esbuild.mjs -w &
+fi
 
 # Generate the test schemas
-./devbin/prepare-tests
-
-# Type check
-npx tsc
+echo "Using cli to create test source files from test schema definitions"
+# Run once synchronously to make sure the file exists for the latter build steps
+${DIR}/_build-test-schemas
+if [ "$watch_mode" = true ]; then
+    SHELL=/bin/bash npx chokidar "${PKGDIR}/dist/cli/cli.es.js" -c "${DIR}/_build-test-schemas" &
+    TEST_SCHEMAS_WATCH_PID=$!
+    trap "echo '[chokidar] test-schemas - ending watch'; kill ${TEST_SCHEMAS_WATCH_PID}" EXIT INT TERM
+fi
 
 # Compile the tests
+echo "Building tests"
+# Run once synchronously to make sure the file exists for the latter build steps
 node ./esbuild.test.mjs
+if [ "$watch_mode" = true ]; then
+    node ./esbuild.test.mjs -w &
+fi
+
+# Run tests
+if [ "$run_tests" = true ]; then
+    node ./dist/test/test.es.js
+    if [ "$watch_mode" = true ]; then
+        SHELL=/bin/bash npx chokidar "${PKGDIR}/dist/test/test.es.js" -c "node ${PKGDIR}/dist/test/test.es.js" &
+        TEST_WATCH_PID=$!
+        trap "echo '[chokidar] test - ending watch'; kill ${TEST_WATCH_PID}" EXIT INT TERM
+    fi
+fi
+
+# Type check
+echo "Running type check"
+if [ "$watch_mode" = true ]; then
+    npx tsc -w --preserveWatchOutput &
+else
+    npx tsc
+fi
+
+# Don't exit until background processes (e.g., chokidar) exit
+wait
